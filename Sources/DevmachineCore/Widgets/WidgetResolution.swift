@@ -110,7 +110,7 @@ public struct ResolvedSource: Equatable, Sendable {
         self.trust = trust
         self.packageCommit = packageCommit
         self.packageSourceURL = packageSourceURL
-        self.contextReads = ContextReads(source: source, declared: contextKeys)
+        self.contextReads = ContextReads(source: source, view: view, declared: contextKeys)
     }
 
     /// Only the context keys the source reads go in, so a shell line gets,
@@ -124,6 +124,16 @@ public struct ResolvedSource: Equatable, Sendable {
     /// A command's process comes from `command(context:)`, never from this.
     public func resolved(context: [String: String]) throws -> WidgetSource {
         try source.resolved(with: values(context: context))
+    }
+
+    /// One of the view's commands as it runs on a press, its templates
+    /// filled with the same context the approval hashed; nil when the view
+    /// has no such command.
+    public func action(_ key: String, context: [String: String]) throws -> (command: CommandSource, process: TargetCommand)? {
+        guard let action = view.action(key) else { return nil }
+        let values = values(context: context)
+        guard case let .command(filled) = try WidgetSource.command(action.command).resolved(with: values) else { return nil }
+        return (filled, try ArgvBuilder.command(action.command, values: values, package: nil, packagePath: nil))
     }
 
     /// The process of a command source; nil for any other kind.
@@ -263,13 +273,14 @@ public enum WidgetResolution: Equatable, Sendable {
             .merging(instance.with.filter { widget.inputs[$0.key] != nil }.mapValues(\.text)) { _, chosen in chosen }
         let every = floored(source.every, kind: source.kind, contract: contract)
         let thirdParty = widget.trust == .thirdParty
-        if thirdParty, source.runsCode, catalog.isStale { return .waitingForCatalog(type: widget.name) }
+        let runsCode = source.runsCode || !view.actions.isEmpty
+        if thirdParty, runsCode, catalog.isStale { return .waitingForCatalog(type: widget.name) }
         return .ready(ResolvedWidget(
             widget: widget, provider: "", viewKind: view.kind, arguments: [:], every: every.seconds ?? 0,
             minimum: CanvasLayout.minimumSize(
                 sizes: widget.sizes, grows: contract.viewGrows(view.kind), contract: contract),
             source: ResolvedSource(
-                source: source, view: view, every: every, needsApproval: thirdParty && source.runsCode,
+                source: source, view: view, every: every, needsApproval: thirdParty && runsCode,
                 package: widget.package, packagePath: widget.packagePath, inputs: inputs,
                 contextKeys: Set(widget.context.keys), trust: widget.trust,
                 packageCommit: thirdParty ? widget.packageSource?.commit ?? "" : nil,
@@ -314,7 +325,8 @@ public enum WidgetResolution: Equatable, Sendable {
             minimum: minimum,
             source: ResolvedSource(
                 source: source, view: inline.view, every: every,
-                needsApproval: source.runsCode || contract.needsApproval(source.kind), package: nil, packagePath: nil,
+                needsApproval: source.runsCode || contract.needsApproval(source.kind) || !inline.view.actions.isEmpty,
+                package: nil, packagePath: nil,
                 trust: thirdParty.map { _ in .thirdParty }, packageCommit: thirdParty.map { $0.packageSource?.commit ?? "" },
                 packageSourceURL: thirdParty?.packageSource?.url),
             title: inline.title))

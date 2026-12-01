@@ -121,6 +121,8 @@ public struct SourceWidgetState: Equatable, Sendable {
     public var lastSuccess: Date?
     public var lines: [String] = []
     public var ended = false
+    /// How the last press of each of a control view's commands went, by key.
+    public var actions: [String: ActionRunState] = [:]
 
     public init() {}
 }

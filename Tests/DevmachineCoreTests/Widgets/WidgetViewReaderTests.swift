@@ -226,4 +226,80 @@ final class WidgetViewReaderTests: XCTestCase {
             problem(["kind": .string("text"), "icon": .string("bolt")], command(.text))?.message,
             "view.icon is not a field of a text view")
     }
+
+    private func toggleFields(_ extra: [String: WidgetValue] = [:]) -> [String: WidgetValue] {
+        var fields: [String: WidgetValue] = [
+            "kind": .string("toggle"),
+            "turn_on": .object(["run": .string("lamp"), "args": .list([.string("on")])]),
+            "turn_off": .object(["run": .string("lamp off"), "shell": .bool(true)]),
+        ]
+        fields.merge(extra) { _, new in new }
+        return fields
+    }
+
+    func testAToggleReadsItsRuleAndItsTwoCommands() throws {
+        let view = try read(toggleFields(["is_on": .string("== \"lit\"")]), command(.text))
+        XCTAssertEqual(view.isOnRule, StatusRule(op: .eq, operand: .text("lit")))
+        XCTAssertEqual(view.turnOn?.run, "lamp")
+        XCTAssertEqual(view.turnOn?.args, ["on"])
+        XCTAssertEqual(view.turnOn?.every, .manual)
+        XCTAssertEqual(view.turnOn?.target, .local)
+        XCTAssertEqual(view.turnOff?.shell, true)
+        XCTAssertEqual(view.actions.map(\.key), ["turn_on", "turn_off"])
+        XCTAssertTrue(WidgetView(kind: "text").actions.isEmpty)
+    }
+
+    func testAToggleNeedsBothCommands() {
+        var fields = toggleFields()
+        fields["turn_off"] = nil
+        XCTAssertEqual(
+            problem(fields, command(.text))?.message,
+            "a toggle view needs view.turn_off: the command a press runs, such as {run: say, args: [hello]}")
+        XCTAssertEqual(
+            problem(toggleFields(["turn_on": .object(["args": .list([])])]), command(.text))?.message,
+            "view.turn_on needs run: the program or shell line it runs")
+        XCTAssertEqual(
+            problem(toggleFields(["turn_on": .string("lamp on")]), command(.text))?.message,
+            "view.turn_on must be a mapping with run, the program or shell line it runs")
+    }
+
+    func testAPressFollowsTheRulesOfACommandSource() {
+        let cases: [([String: WidgetValue], [String], String)] = [
+            (["run": .string("lamp on")], ["turn_on", "run"],
+             "view.turn_on.run \"lamp on\" has spaces: put each argument in view.turn_on.args, or set shell: true to run it as a shell line"),
+            (["run": .string("lamp"), "script": .string("/bin/x")], ["turn_on", "script"],
+             "view.turn_on.script is not a field of what a press runs: it takes args, run, shell, target, timeout"),
+            (["run": .string("lamp"), "every": .string("5s")], ["turn_on", "every"],
+             "view.turn_on.every is not a field of what a press runs: it takes args, run, shell, target, timeout"),
+            (["run": .string("{{context.tool}}")], ["turn_on", "run"],
+             "template {{context.tool}} in view.turn_on.run needs context.tool to be declared"),
+            (["run": .string("lamp"), "args": .list([.string("{{inputs.x}}")])], ["turn_on", "args", "0"],
+             "template {{inputs.x}} in view.turn_on.args[0]: a widget written in a board has no inputs"),
+            (["run": .string("lamp"), "timeout": .string("1h")], ["turn_on", "timeout"],
+             "view.turn_on.timeout 1h is above the 10m maximum"),
+            (["run": .string("lamp"), "target": .string("moon")], ["turn_on", "target"],
+             "view.turn_on.target \"moon\": write local, {machine: <name>} or {workspace: <name>}"),
+        ]
+        for (action, path, message) in cases {
+            let found = problem(toggleFields(["turn_on": .object(action)]), command(.text))
+            XCTAssertEqual(found?.message, message)
+            XCTAssertEqual(found?.path, path, message)
+        }
+    }
+
+    func testAToggleRuleFollowsTheStatusRules() {
+        XCTAssertEqual(
+            problem(toggleFields(["is_on": .string("lit")]), command(.text))?.message,
+            "view.is_on \"lit\" is not a rule such as < 300 or == \"ok\"")
+        XCTAssertEqual(
+            problem(toggleFields(["is_on": .string("> 0")]), command(.text))?.message,
+            "view.is_on \"> 0\" compares by size, and this command source gives text: use == or !=")
+        XCTAssertNil(problem(toggleFields(["is_on": .string("> 0")]), command(.number)))
+        XCTAssertEqual(
+            problem(toggleFields(), command(.json))?.message,
+            "view.value picks what to show out of the JSON: write it like \"{{json.used}}\"")
+        XCTAssertEqual(
+            problem(toggleFields(), command(.lines))?.message,
+            "view.kind \"toggle\" takes text, number, json, and this command source gives lines")
+    }
 }

@@ -328,6 +328,16 @@ extension WidgetContract {
     private static let target = FieldSpec(type: "target", defaultValue: .string("local"))
     private static let timeout = FieldSpec(type: "duration", defaultValue: .string("30s"), max: .string("10m"))
 
+    /// What a control view runs on a press: a command source's own fields,
+    /// without a schedule, a script or a way to read its output.
+    private static let action = FieldSpec(type: "object", required: true, fields: [
+        "run": FieldSpec(type: "string", required: true),
+        "args": FieldSpec(type: "list"),
+        "shell": FieldSpec(type: "bool", defaultValue: .bool(false)),
+        "target": target,
+        "timeout": timeout,
+    ])
+
     public static let engine17 = WidgetContract(
         engine: "1.8",
         layouts: ["canvas", "stack", "slot", "tabs"],
@@ -474,6 +484,14 @@ extension WidgetContract {
                 "hold": FieldSpec(type: "bool", defaultValue: .bool(false)),
                 "icon": FieldSpec(type: "string"),
                 "label": FieldSpec(type: "string"),
+            ]),
+            "toggle": ViewSpec(accepts: ["text", "number", "json"], fields: [
+                "value": FieldSpec(type: "template"),
+                "is_on": FieldSpec(type: "rule"),
+                "icon": FieldSpec(type: "string"),
+                "label": FieldSpec(type: "string"),
+                "turn_on": action,
+                "turn_off": action,
             ]),
         ],
         sourceKinds: ["provider", "command", "url", "prompt", "session"],

@@ -9,12 +9,15 @@ final class InlineWidgetFormTests: XCTestCase {
         form.url = "https://example.com"
         form.prompt = "Summarise the log"
         form.session = "main"
+        form.shellLine = "cat /tmp/lamp"
+        form.turnOnLine = "echo on > /tmp/lamp"
+        form.turnOffLine = "echo off > /tmp/lamp"
         return form
     }
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command",
+        .button: "command", .toggle: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -271,7 +274,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -396,6 +399,56 @@ final class InlineWidgetFormTests: XCTestCase {
         let inline = try form.read(surface: "home", id: "check").get()
         XCTAssertTrue(inline.view.hold)
         XCTAssertEqual(InlineWidgetForm(inline: inline, surface: "home")?.hold, true)
+    }
+
+    func testAToggleIsThreeShellLinesOnOneTarget() throws {
+        var form = filled(.toggle)
+        form.target = .workspace("acme")
+        form.isOn = "== \"on\""
+        XCTAssertEqual(form.fields, ["title", "shellLine", "isOn", "turnOnLine", "turnOffLine", "target", "every", "icon", "label"])
+        let inline = try form.read(surface: "home", id: "check").get()
+        guard case let .command(state) = inline.source else { return XCTFail("expected a command") }
+        XCTAssertEqual(state.run, "cat /tmp/lamp")
+        XCTAssertTrue(state.shell)
+        XCTAssertEqual(state.every, .interval(10))
+        XCTAssertEqual(inline.view.turnOn?.run, "echo on > /tmp/lamp")
+        XCTAssertEqual(inline.view.turnOff?.run, "echo off > /tmp/lamp")
+        XCTAssertEqual(inline.view.actions.map(\.command.target), [.workspace("acme"), .workspace("acme")])
+        XCTAssertEqual(inline.view.isOnRule, StatusRule(op: .eq, operand: .text("on")))
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .toggle)
+        XCTAssertEqual(again.turnOffLine, "echo off > /tmp/lamp")
+        XCTAssertEqual(again.isOn, "== \"on\"")
+        XCTAssertEqual(again.target, .workspace("acme"))
+    }
+
+    func testAToggleProblemLandsOnTheLineItIsAbout() {
+        var form = filled(.toggle)
+        form.turnOffLine = ""
+        guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(problem.field, "turnOffLine")
+        form = filled(.toggle)
+        form.isOn = "sometimes"
+        guard case let .failure(rule) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(rule.field, "isOn")
+    }
+
+    func testAToggleWrittenByHandWithProgramsHasNoForm() throws {
+        let board = try BoardCodec.decode("""
+            format: 1
+            surface: home
+            widgets:
+              - id: lamp
+                title: Lamp
+                source: {kind: command, run: cat, args: [/tmp/lamp], every: 10s}
+                view: {kind: toggle, turn_on: {run: lamp, args: ["on"]}, turn_off: {run: lamp, args: ["off"]}}
+                frame: {x: 0, y: 0, w: 160, h: 160}
+                size: small
+                minimized: false
+                z: 1
+
+            """)
+        XCTAssertNil(InlineWidgetForm(inline: try XCTUnwrap(board.widgets[0].inline), surface: "home"))
     }
 
     func testAButtonWithoutWordsWritesNoIconOrLabel() {

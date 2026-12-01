@@ -8,6 +8,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case prompt
     case session
     case button
+    case toggle
 
     public var id: String { rawValue }
 
@@ -19,6 +20,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .prompt: return "Prompt"
         case .session: return "Session"
         case .button: return "Button"
+        case .toggle: return "Toggle"
         }
     }
 
@@ -30,6 +32,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .prompt: return "Ask a coding agent and show the answer."
         case .session: return "Show the screen of a session."
         case .button: return "Run a command when you press a tile."
+        case .toggle: return "Show on or off, and switch it when you press the tile."
         }
     }
 
@@ -42,13 +45,14 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .prompt: return "prompt"
         case .session: return "session"
         case .button: return "button"
+        case .toggle: return "toggle"
         }
     }
 
     public var preset: String {
         switch self {
         case .webPage, .session: return "large"
-        case .button: return "small"
+        case .button, .toggle: return "small"
         case .command, .urlStatus, .prompt: return "medium"
         }
     }
@@ -56,7 +60,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     /// A tile to press, not an output to read.
     public var isControl: Bool {
         switch self {
-        case .button: return true
+        case .button, .toggle: return true
         case .command, .urlStatus, .webPage, .prompt, .session: return false
         }
     }
@@ -107,6 +111,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var icon = ""
     public var label = ""
     public var hold = false
+    /// A toggle's three commands are shell lines: `shellLine` reads the
+    /// state, and these switch it.
+    public var isOn = ""
+    public var turnOnLine = ""
+    public var turnOffLine = ""
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -127,6 +136,10 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .button:
             every = "manual"
             view = ControlViews.button
+        case .toggle:
+            every = "10s"
+            view = ControlViews.toggle
+            commandStyle = .shell
         }
     }
 
@@ -137,7 +150,19 @@ public struct InlineWidgetForm: Equatable, Sendable {
         switch inline.source {
         case let .command(command):
             guard command.script == nil, command.mode == .poll else { return nil }
-            form = InlineWidgetForm(template: inline.view.kind == ControlViews.button ? .button : .command)
+            switch inline.view.kind {
+            case ControlViews.button:
+                form = InlineWidgetForm(template: .button)
+            case ControlViews.toggle:
+                guard command.shell, let on = inline.view.turnOn, let off = inline.view.turnOff, on.shell, off.shell
+                else { return nil }
+                form = InlineWidgetForm(template: .toggle)
+                form.turnOnLine = on.run ?? ""
+                form.turnOffLine = off.run ?? ""
+                form.isOn = inline.viewTree.value["is_on"]?.text ?? ""
+            default:
+                form = InlineWidgetForm(template: .command)
+            }
             if command.shell {
                 form.commandStyle = .shell
                 form.shellLine = command.run ?? ""
@@ -194,6 +219,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .button:
             shown.formUnion(commandStyle == .shell ? ["shellLine"] : ["run", "args"])
             shown.formUnion(["target", "icon", "label", "hold"])
+        case .toggle:
+            shown.formUnion(["shellLine", "isOn", "turnOnLine", "turnOffLine", "target", "every", "icon", "label"])
         }
         return shown
     }
@@ -209,7 +236,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button: kind = "command"
+        case .command, .button, .toggle: kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
         case .session: kind = "session"
@@ -309,6 +336,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         let mainField: String
         switch template {
         case .command, .button: mainField = commandStyle == .shell ? "shellLine" : "run"
+        case .toggle: mainField = "shellLine"
         case .urlStatus, .webPage: mainField = "url"
         case .prompt: mainField = "prompt"
         case .session: mainField = "session"
@@ -328,6 +356,12 @@ public struct InlineWidgetForm: Equatable, Sendable {
             add("      target: \(targetText)", "target")
             add("      every: \(Self.block(template.isControl ? "manual" : every))", "every")
             if !template.isControl { add("      parse: \(Self.block(parse))", "parse") }
+        case .toggle:
+            add("      kind: command", "shellLine")
+            add("      run: \(Self.block(shellLine))", "shellLine")
+            add("      shell: true", "shellLine")
+            add("      target: \(targetText)", "target")
+            add("      every: \(Self.block(every))", "every")
         case .urlStatus, .webPage:
             add("      kind: url", "url")
             add("      url: \(Self.block(url))", "url")
@@ -355,6 +389,15 @@ public struct InlineWidgetForm: Equatable, Sendable {
             if let icon = Self.trimmed(icon) { add("      icon: \(Self.block(icon))", "icon") }
             if let label = Self.trimmed(label) { add("      label: \(Self.block(label))", "label") }
             if template == .button, hold { add("      hold: true", "hold") }
+        }
+        if template == .toggle {
+            if let rule = Self.trimmed(isOn) { add("      is_on: \(Self.block(rule))", "isOn") }
+            for (key, line, field) in [("turn_on", turnOnLine, "turnOnLine"), ("turn_off", turnOffLine, "turnOffLine")] {
+                add("      \(key):", field)
+                add("        run: \(Self.block(line))", field)
+                add("        shell: true", field)
+                add("        target: \(targetText)", "target")
+            }
         }
         if contract.layout(of: surface) == "canvas" {
             let grows = contract.viewGrows(view)

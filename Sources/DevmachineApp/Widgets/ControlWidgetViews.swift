@@ -19,9 +19,48 @@ struct ControlWidgetView: View {
     let state: SourceWidgetState
     let size: CGSize
     let onRun: () -> Void
+    var onAction: (String) -> Void = { _ in }
     @State private var now = Date()
 
     var body: some View {
+        switch source.view.kind {
+        case ControlViews.toggle: toggle
+        default: button
+        }
+    }
+
+    private var icon: String {
+        ControlSymbol.name(source.view.icon, fallback: ControlViews.defaultIcon(source.view.kind))
+    }
+
+    /// Unknown until the state command answers; a press then reads it again
+    /// instead of guessing which way to switch.
+    private var isOn: Bool? {
+        state.output.flatMap { try? ToggleModel.isOn(output: $0, view: source.view) }
+    }
+
+    private var lastPress: Date? {
+        state.actions.values.compactMap { press -> Date? in
+            if case let .succeeded(date) = press { return date }
+            return nil
+        }.max()
+    }
+
+    private var toggle: some View {
+        let isOn = isOn
+        return ControlTile(
+            icon: icon, label: source.view.label ?? title,
+            caption: isOn.map { $0 ? "On" : "Off" } ?? "Unknown", status: ToggleModel.status(state, now: now),
+            size: size, switchState: isOn.map { $0 ? .on : .off } ?? .unknown, onRetry: onRun,
+            action: { if let isOn { onAction(ToggleModel.action(whenOn: isOn)) } else { onRun() } })
+            .task(id: lastPress) {
+                now = Date()
+                try? await Task.sleep(for: .seconds(TileStatus.successShownFor))
+                now = Date()
+            }
+    }
+
+    private var button: some View {
         ControlTile(
             icon: ControlSymbol.name(source.view.icon, fallback: ControlViews.defaultIcon(source.view.kind)),
             label: source.view.label ?? title, caption: TileCaption.firstLine(of: state.output),
@@ -33,6 +72,30 @@ struct ControlWidgetView: View {
                 try? await Task.sleep(for: .seconds(TileStatus.successShownFor))
                 now = Date()
             }
+    }
+}
+
+enum ControlSwitchState: Equatable {
+    case on, off, unknown
+}
+
+/// The drawing of a switch; the whole tile is what is pressed.
+struct ControlSwitch: View {
+    let state: ControlSwitchState
+    @Environment(\.dmMetrics) private var m
+
+    var body: some View {
+        Capsule()
+            .fill(state == .on ? WidgetLevelColor.color(.ok) : Color.dmStroke)
+            .frame(width: m.pt(40), height: m.pt(24))
+            .overlay(alignment: state == .on ? .trailing : state == .off ? .leading : .center) {
+                Circle()
+                    .fill(state == .unknown ? Color.dmMuted : Color.dmRowText)
+                    .frame(width: m.pt(18), height: m.pt(18))
+                    .padding(m.pt(3))
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -48,6 +111,8 @@ struct ControlTile: View {
     let status: TileStatus
     let size: CGSize
     var hold = false
+    /// Set for a toggle: the switch drawn beside or under the words.
+    var switchState: ControlSwitchState?
     var onRetry: (() -> Void)?
     let action: () -> Void
     @State private var showsError = false
@@ -108,12 +173,14 @@ struct ControlTile: View {
                 HStack(spacing: m.space.md) {
                     glyph
                     words(alignment: .leading)
-                    Spacer(minLength: status == .idle ? 0 : m.pt(DMIconSize.lg))
+                    Spacer(minLength: status == .idle || switchState != nil ? 0 : m.pt(DMIconSize.lg))
+                    if let switchState { ControlSwitch(state: switchState) }
                 }
             case .stacked:
                 VStack(spacing: m.space.md) {
                     glyph
                     words(alignment: .center)
+                    if let switchState { ControlSwitch(state: switchState) }
                 }
             }
         }
@@ -125,7 +192,7 @@ struct ControlTile: View {
     private var glyph: some View {
         Image(systemName: icon)
             .font(.dm(layout.iconSize, weight: .medium))
-            .foregroundStyle(Color.dmRowText)
+            .foregroundStyle(switchState == nil || switchState == .on ? Color.dmRowText : Color.dmMuted)
             .accessibilityHidden(true)
     }
 
@@ -137,7 +204,7 @@ struct ControlTile: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
-            if let line = layout.showsCaption ? caption ?? hint : hint {
+            if let line = layout.showsCaption || switchState != nil ? caption ?? hint : hint {
                 Text(verbatim: line)
                     .font(.dm(11))
                     .foregroundStyle(Color.dmMuted)

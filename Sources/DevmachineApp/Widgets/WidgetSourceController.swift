@@ -49,6 +49,10 @@ final class WidgetSourceController: ObservableObject {
     private var heldStreams: Set<String> = []
     private var histories: [String: SparklineHistory] = [:]
     private var runs: [String: (token: UUID, task: Task<Void, Never>)] = [:]
+    /// A press whose command worked and whose widget reads its state again:
+    /// the press stays "running" until that read answers, so a toggle never
+    /// shows its old position as the result.
+    private var awaitedReads: [String: String] = [:]
     private var timer: Timer?
     private var approvalsChange: AnyCancellable?
     private var isStarted = false
@@ -224,6 +228,81 @@ final class WidgetSourceController: ObservableObject {
         if streams[id] == nil { startStream(id) }
     }
 
+    /// A press on a control view: runs one of the view's own commands
+    /// through the command runner, which checks the widget's approval first.
+    /// One run in flight per widget: a press waits for the press before it,
+    /// and takes the place of a state read.
+    func runAction(_ id: String, _ key: String) {
+        guard isStarted, !isDemo, let entry = entries[id], entry.isVisible, entry.source.view.action(key) != nil,
+              approvalState(id).canRun, case .success = hashes[id] ?? .success(nil), !isHeld(entry.source),
+              !state(id).actions.values.contains(.running)
+        else { return }
+        cancelRun(id)
+        if let machine = actionMachine(of: entry, key), let hold = loginHolds.hold(for: machine) {
+            setAction(id, key, .failed(.refused("\(hold.title) on \(machine). \(hold.message)")))
+            return
+        }
+        schedule.begin(id, at: now())
+        setAction(id, key, .running)
+        let request = SourceRunRequest(
+            instanceID: id, source: entry.source, context: context(for: entry.source), approvals: approvals, action: key)
+        let runner = runners.command
+        let token = UUID()
+        let task = Task { [weak self] in
+            let outcome: Outcome
+            do {
+                outcome = .result(try await runner.fetch(request))
+            } catch is CancellationError {
+                outcome = .cancelled
+            } catch let error as SourceError {
+                outcome = .failure(error)
+            } catch {
+                outcome = .failure(.cannotStart(error.localizedDescription))
+            }
+            self?.finishAction(id, key, token: token, outcome: Task.isCancelled ? .cancelled : outcome)
+        }
+        runs[id] = (token, task)
+    }
+
+    private func actionMachine(of entry: SourceWidgetEntry, _ key: String) -> String? {
+        guard let target = (try? entry.source.action(key, context: context(for: entry.source)))?.command.target else { return nil }
+        return loginHolds.machine(for: target)
+    }
+
+    private func setAction(_ id: String, _ key: String, _ value: ActionRunState?) {
+        var state = self.state(id)
+        state.actions[key] = value
+        if states[id] != state { states[id] = state }
+    }
+
+    private func finishAction(_ id: String, _ key: String, token: UUID, outcome: Outcome) {
+        guard runs[id]?.token == token else { return }
+        runs[id] = nil
+        schedule.finish(id)
+        guard let entry = entries[id] else { return }
+        let machine = actionMachine(of: entry, key)
+        switch outcome {
+        case .cancelled:
+            setAction(id, key, nil)
+        case .result(.output):
+            if let machine { loginHolds.recordSuccess(machine: machine) }
+            if runners.runner(for: entry.source.source) != nil, schedule.canRunNow(id) {
+                awaitedReads[id] = key
+                run(id)
+            } else {
+                setAction(id, key, .succeeded(now()))
+            }
+        case let .result(.needsApproval(approval)):
+            setAction(id, key, nil)
+            schedule.pause(id, for: approval)
+            Self.log.info("widget \(id) waits for approval")
+        case let .failure(error):
+            setAction(id, key, .failed(error))
+            if let machine { loginHolds.record(message: error.details, machine: machine) }
+            Self.log.error("widget \(id) \(key): \(error.title): \(error.details)")
+        }
+    }
+
     /// The card reads what the hash covers: the source filled with this
     /// area's context, the same way the run fills it.
     func approvalPrompt(for source: ResolvedSource) -> ApprovalPrompt {
@@ -360,6 +439,10 @@ final class WidgetSourceController: ObservableObject {
         run.task.cancel()
         schedule.cancel(id)
         if states[id]?.isRunning == true { states[id]?.isRunning = false }
+        if let key = awaitedReads.removeValue(forKey: id) { setAction(id, key, .succeeded(now())) }
+        if let running = states[id]?.actions.filter({ $0.value == .running }).keys, !running.isEmpty {
+            for key in running { states[id]?.actions[key] = nil }
+        }
     }
 
     private func finish(_ id: String, token: UUID, outcome: Outcome) {
@@ -369,6 +452,7 @@ final class WidgetSourceController: ObservableObject {
         guard let entry = entries[id] else { return }
         var state = self.state(id)
         state.isRunning = false
+        if let key = awaitedReads.removeValue(forKey: id) { state.actions[key] = .succeeded(now()) }
         switch outcome {
         case .cancelled:
             break

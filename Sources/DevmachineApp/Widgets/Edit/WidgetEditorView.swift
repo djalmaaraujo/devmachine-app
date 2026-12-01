@@ -143,6 +143,22 @@ struct WidgetEditorView: View {
             commandFields(form, old: old)
             targetPicker(form.target) { v in set { $0.target = v } }
             tileFields(form, old: old)
+        case .toggle:
+            field("Shell line that prints the state", "shellLine") {
+                TextField("pmset -g | grep -c 'sleep 0'", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()
+            }
+            field("It is on when the output is", "isOn") {
+                TextField("on, true, yes or 1; or a rule such as == \"up\" or > 0", text: Binding(get: { form.isOn }, set: { v in set { $0.isOn = v } })).dmField()
+            }
+            field("Shell line that turns it on", "turnOnLine") {
+                TextField("caffeinate -d &", text: Binding(get: { form.turnOnLine }, set: { v in set { $0.turnOnLine = v } })).dmField()
+            }
+            field("Shell line that turns it off", "turnOffLine") {
+                TextField("killall caffeinate", text: Binding(get: { form.turnOffLine }, set: { v in set { $0.turnOffLine = v } })).dmField()
+            }
+            targetPicker(form.target) { v in set { $0.target = v } }
+            everyField(form.every, label: form.everyLabel()) { v in set { $0.every = v } }
+            tileFields(form, old: old)
         }
     }
 

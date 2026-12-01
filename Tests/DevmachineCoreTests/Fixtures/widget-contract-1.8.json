@@ -134,7 +134,24 @@
     "button": {"accepts": ["kind:command"], "fields": {
       "hold": {"type": "bool", "default": false},
       "icon": {"type": "string"},
-      "label": {"type": "string"}}}
+      "label": {"type": "string"}}},
+    "toggle": {"accepts": ["text", "number", "json"], "fields": {
+      "value": {"type": "template"},
+      "is_on": {"type": "rule"},
+      "icon": {"type": "string"},
+      "label": {"type": "string"},
+      "turn_on": {"type": "object", "required": true, "fields": {
+        "run": {"type": "string", "required": true},
+        "args": {"type": "list"},
+        "shell": {"type": "bool", "default": false},
+        "target": {"type": "target", "default": "local"},
+        "timeout": {"type": "duration", "default": "30s", "max": "10m"}}},
+      "turn_off": {"type": "object", "required": true, "fields": {
+        "run": {"type": "string", "required": true},
+        "args": {"type": "list"},
+        "shell": {"type": "bool", "default": false},
+        "target": {"type": "target", "default": "local"},
+        "timeout": {"type": "duration", "default": "30s", "max": "10m"}}}}}
   },
   "source_kinds": ["provider", "command", "url", "prompt", "session"],
   "sources": {

@@ -3,14 +3,18 @@ import Foundation
 /// The views that are a control to press instead of an output to read.
 public enum ControlViews {
     public static let button = "button"
+    public static let toggle = "toggle"
 
-    public static let kinds: Set<String> = [button]
+    public static let kinds: Set<String> = [button, toggle]
 
     public static func isControl(_ kind: String) -> Bool { kinds.contains(kind) }
 
     /// The SF Symbol a tile draws when its view names none.
     public static func defaultIcon(_ kind: String) -> String {
-        "play.fill"
+        switch kind {
+        case toggle: return "power"
+        default: return "play.fill"
+        }
     }
 }
 
@@ -105,4 +109,52 @@ public enum HoldToConfirm {
     }
 
     public static let hint = "Hold to run"
+}
+
+/// How one press of a control went. A failure stays until the next press.
+public enum ActionRunState: Equatable, Sendable {
+    case running
+    case succeeded(Date)
+    case failed(SourceError)
+}
+
+/// A toggle reads on or off from its source and runs one of two commands
+/// when pressed.
+public enum ToggleModel {
+    public static let turnOn = "turn_on"
+    public static let turnOff = "turn_off"
+
+    /// What reads as on when the view has no `is_on` rule.
+    public static let onWords: Set<String> = ["on", "true", "yes", "1"]
+
+    public static func isOn(output: SourceOutput, view: WidgetView) throws -> Bool {
+        let value = try ValueExtraction.value(from: output, view: view)
+        if let rule = view.isOnRule { return rule.matches(number: value.number, text: value.text) }
+        if case let .bool(flag) = value { return flag }
+        if case .string = value {
+            return onWords.contains(value.text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+        }
+        return (value.number ?? 0) != 0
+    }
+
+    /// The command a press runs: the one that leaves the state it shows.
+    public static func action(whenOn isOn: Bool) -> String {
+        isOn ? turnOff : turnOn
+    }
+
+    /// The tile spins only for a press, or for the first read: a state read
+    /// again on a timer would flash it every few seconds.
+    public static func status(_ state: SourceWidgetState, now: Date) -> TileStatus {
+        let presses = [turnOn, turnOff].compactMap { state.actions[$0] }
+        if presses.contains(.running) || (state.isRunning && state.output == nil) { return .running }
+        for press in presses {
+            if case let .failed(error) = press { return .failed(error) }
+        }
+        if let error = state.error { return .failed(error) }
+        let last = presses.compactMap { press -> Date? in
+            if case let .succeeded(date) = press { return date }
+            return nil
+        }.max()
+        return TileStatus.of(isRunning: false, error: nil, lastSuccess: last, now: now)
+    }
 }

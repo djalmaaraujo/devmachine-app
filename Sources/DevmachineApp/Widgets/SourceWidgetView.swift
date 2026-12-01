@@ -68,6 +68,7 @@ struct SourceWidgetContent: View {
     let history: [SparklinePoint]
     let size: CGSize
     let onRun: () -> Void
+    var onAction: (String) -> Void = { _ in }
     var onOpenSession: (() -> Void)?
     var webAddress: Result<URL, SourceError>?
     var hugs = false
@@ -89,7 +90,7 @@ struct SourceWidgetContent: View {
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
                 .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
         } else if ControlViews.isControl(source.view.kind) {
-            ControlWidgetView(title: title, source: source, state: state, size: size, onRun: onRun)
+            ControlWidgetView(title: title, source: source, state: state, size: size, onRun: onRun, onAction: onAction)
         } else {
             card
         }

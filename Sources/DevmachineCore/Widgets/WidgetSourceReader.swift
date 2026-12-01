@@ -42,6 +42,38 @@ public enum WidgetSourceReader {
         }
     }
 
+    /// One command a control view runs on a press, read with the rules of a
+    /// command source. It has no schedule, no script and no parse: it runs
+    /// when pressed, and only whether it worked is shown. `label` names it in
+    /// a problem, such as `view.turn_on`.
+    static func readAction(
+        _ value: WidgetValue, at path: [String], label: String, scope: WidgetScope, contract: WidgetContract,
+        allowed: [String: WidgetContract.FieldSpec]
+    ) throws -> CommandSource {
+        guard let fields = value.object else {
+            throw WidgetSpecProblem(path, "\(label) must be a mapping with run, the program or shell line it runs")
+        }
+        let names = allowed.keys.sorted().joined(separator: ", ")
+        for key in fields.keys.sorted() where allowed[key] == nil {
+            throw WidgetSpecProblem(path + [key], "\(label).\(key) is not a field of what a press runs: it takes \(names)")
+        }
+        guard let spec = contract.sources["command"] else {
+            throw WidgetSpecProblem(path, "\(label): this app has no command source")
+        }
+        do {
+            try checkTemplates(fields, path: [], scope: scope)
+            var whole = fields
+            whole["every"] = .string("manual")
+            let reader = Fields(fields: whole, spec: spec, kind: "command", contract: contract)
+            guard try reader.text("run") != nil else {
+                throw WidgetSpecProblem(["run"], "\(label) needs run: the program or shell line it runs")
+            }
+            return try reader.command(scope: scope)
+        } catch let problem as WidgetSpecProblem {
+            throw WidgetSpecProblem(path + problem.path, problem.message.replacingOccurrences(of: "source.", with: label + "."))
+        }
+    }
+
     /// The CLI's message for the first template in `text` it refuses, or nil.
     static func templateProblem(in text: String, label: String, scope: WidgetScope) -> String? {
         for match in text.matches(of: templatePattern) {

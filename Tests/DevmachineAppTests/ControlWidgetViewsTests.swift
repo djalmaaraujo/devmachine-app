@@ -51,6 +51,27 @@ final class ControlWidgetViewsTests: XCTestCase {
         }
     }
 
+    private func toggle(_ label: String = "Desk lamp") -> ResolvedSource {
+        var view = WidgetView(kind: "toggle")
+        view.icon = "lightbulb.fill"
+        view.label = label
+        view.turnOn = CommandSource(
+            run: "lamp", script: nil, args: ["on"], shell: false, target: .local, every: .manual, timeout: 30, mode: .poll,
+            keep: 200, parse: .text)
+        view.turnOff = view.turnOn
+        return source(view)
+    }
+
+    func testAToggleFitsOnOffAndBeforeItKnows() {
+        for output in [SourceOutput.text("on"), .text("off"), nil] {
+            var state = SourceWidgetState()
+            state.output = output
+            assertFits("toggle \(String(describing: output))") { size in
+                ControlWidgetView(title: "Lamp", source: toggle("The lamp over the desk"), state: state, size: size, onRun: {})
+            }
+        }
+    }
+
     func testAFailedButtonStillFits() {
         var state = SourceWidgetState()
         state.error = .exited(status: 1, stderr: "no such voice")
@@ -116,7 +137,13 @@ final class ControlWidgetViewsTests: XCTestCase {
         held.icon = "trash.fill"
         held.label = "Empty trash"
         held.hold = true
+        var on = SourceWidgetState()
+        on.output = .text("on")
+        var off = SourceWidgetState()
+        off.output = .text("off")
         return [
+            { size in AnyView(ControlWidgetView(title: "Lamp", source: self.toggle(), state: on, size: size, onRun: {})) },
+            { size in AnyView(ControlWidgetView(title: "Lamp", source: self.toggle(), state: off, size: size, onRun: {})) },
             { size in AnyView(ControlWidgetView(title: "Say", source: self.source(button), state: answered, size: size, onRun: {})) },
             { size in AnyView(ControlWidgetView(title: "Trash", source: self.source(held), state: SourceWidgetState(), size: size, onRun: {})) },
             { size in AnyView(ControlWidgetView(title: "Say", source: self.source(button), state: failed, size: size, onRun: {})) },

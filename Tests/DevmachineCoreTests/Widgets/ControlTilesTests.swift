@@ -82,7 +82,58 @@ final class ControlTilesTests: XCTestCase {
         XCTAssertEqual(HoldToConfirm.progress(elapsed: 9), 1)
     }
 
+    private func toggle(_ rule: String? = nil, value: String? = nil) -> WidgetView {
+        var view = WidgetView(kind: "toggle")
+        view.isOnRule = rule.flatMap(StatusRule.parse)
+        view.value = value
+        return view
+    }
+
+    func testAToggleWithNoRuleReadsTheCommonWords() throws {
+        for text in ["on", " ON\n", "true", "yes", "1"] {
+            XCTAssertTrue(try ToggleModel.isOn(output: .text(text), view: toggle()), text)
+        }
+        for text in ["off", "", "0", "no", "enabled?"] {
+            XCTAssertFalse(try ToggleModel.isOn(output: .text(text), view: toggle()), text)
+        }
+        XCTAssertTrue(try ToggleModel.isOn(output: .number(2), view: toggle()))
+        XCTAssertFalse(try ToggleModel.isOn(output: .number(0), view: toggle()))
+    }
+
+    func testAToggleRuleDecidesWhenThereIsOne() throws {
+        XCTAssertTrue(try ToggleModel.isOn(output: .text("lit\n"), view: toggle("== \"lit\"")))
+        XCTAssertFalse(try ToggleModel.isOn(output: .text("on"), view: toggle("== \"lit\"")))
+        XCTAssertTrue(try ToggleModel.isOn(output: .number(3), view: toggle("> 0")))
+        let json = SourceOutput.json(.object(["lamp": .object(["lit": .bool(true)])]))
+        XCTAssertTrue(try ToggleModel.isOn(output: json, view: toggle(value: "{{json.lamp.lit}}")))
+        XCTAssertThrowsError(try ToggleModel.isOn(output: json, view: toggle(value: "{{json.lamp.missing}}")))
+    }
+
+    func testAPressRunsTheCommandThatLeavesTheStateShown() {
+        XCTAssertEqual(ToggleModel.action(whenOn: true), "turn_off")
+        XCTAssertEqual(ToggleModel.action(whenOn: false), "turn_on")
+    }
+
+    func testAToggleSpinsForAPressAndTheFirstReadOnly() {
+        var state = SourceWidgetState()
+        state.isRunning = true
+        XCTAssertEqual(ToggleModel.status(state, now: start), .running)
+        state.output = .text("on")
+        XCTAssertEqual(ToggleModel.status(state, now: start), .idle, "a state read on a timer does not flash the tile")
+        state.actions["turn_off"] = .running
+        XCTAssertEqual(ToggleModel.status(state, now: start), .running)
+        state.actions["turn_off"] = .succeeded(start)
+        XCTAssertEqual(ToggleModel.status(state, now: start.addingTimeInterval(1)), .succeeded)
+        XCTAssertEqual(ToggleModel.status(state, now: start.addingTimeInterval(10)), .idle)
+        state.actions["turn_off"] = .failed(.timedOut(30))
+        XCTAssertEqual(ToggleModel.status(state, now: start), .failed(.timedOut(30)))
+        state.actions = [:]
+        state.error = .exited(status: 2, stderr: "")
+        XCTAssertEqual(ToggleModel.status(state, now: start), .failed(.exited(status: 2, stderr: "")))
+    }
+
     func testAButtonIsAControlAndTextIsNot() {
+        XCTAssertTrue(ControlViews.isControl("toggle"))
         XCTAssertTrue(ControlViews.isControl("button"))
         XCTAssertFalse(ControlViews.isControl("text"))
     }

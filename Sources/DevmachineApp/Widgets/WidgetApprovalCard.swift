@@ -66,6 +66,11 @@ enum WidgetApprovalText {
         return source.kind
     }
 
+    /// A control is named by what it is, not by the source under it.
+    static func kind(_ source: ResolvedSource) -> String {
+        ControlViews.isControl(source.view.kind) ? source.view.kind : kind(source.source)
+    }
+
     static func thirdParty(url: String) -> String {
         url.isEmpty ? "From a third-party package." : "From a third-party package: \(url)"
     }
@@ -107,7 +112,7 @@ struct WidgetApprovalCard: View {
             Text(verbatim: what)
                 .font(.dm(11, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.9))
-                .lineLimit(4)
+                .lineLimit(max(4, what.split(separator: "\n").count))
                 .truncationMode(.middle)
                 .textSelection(.enabled)
                 .help(Text(verbatim: what))
@@ -180,7 +185,7 @@ struct SourceWidgetCard: View {
         case .approval:
             let shown = Self.shownHash(approval)
             WidgetApprovalCard(
-                kind: WidgetApprovalText.kind(source.source), prompt: controller.approvalPrompt(for: source), state: approval == .notNeeded ? .waiting(hash: "") : approval,
+                kind: WidgetApprovalText.kind(source), prompt: controller.approvalPrompt(for: source), state: approval == .notNeeded ? .waiting(hash: "") : approval,
                 surface: controller.surface, size: size, hugs: hugs,
                 onAllow: { controller.approve(id, hash: shown) }, onDeny: { controller.deny(id, hash: shown) })
         case .demo:
@@ -189,7 +194,8 @@ struct SourceWidgetCard: View {
         case .content:
             SourceWidgetContent(
                 title: title, source: source, state: controller.state(id), history: controller.history(id), size: size,
-                onRun: { controller.runNow(id) }, onOpenSession: sessionAction, webAddress: webAddress, hugs: hugs)
+                onRun: { controller.runNow(id) }, onAction: { controller.runAction(id, $0) },
+                onOpenSession: sessionAction, webAddress: webAddress, hugs: hugs)
         }
     }
 

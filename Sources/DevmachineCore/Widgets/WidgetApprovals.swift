@@ -34,9 +34,54 @@ public enum ApprovalSubject {
     /// What a control view adds to what runs. A button that must be held is
     /// part of it: a board edit that drops the hold from an approved
     /// button asks again.
+    ///
+    /// Every command a press can run is part of it too, filled the way the
+    /// run fills it, so an edit to any of them asks again: an approval of a
+    /// toggle is an approval of its state command, its on and its off.
     static func viewSubject(_ view: WidgetView, values: TemplateValues) throws -> [String: WidgetValue] {
         var fields: [String: WidgetValue] = [:]
         if view.kind == ControlViews.button, view.hold { fields["hold"] = .bool(true) }
+        let actions = try filledActions(view, values: values)
+        if !actions.isEmpty {
+            fields["actions"] = .object(Dictionary(
+                actions.map { ($0.action.key, .object(commandFields($0.action.command, environment: $0.environment))) },
+                uniquingKeysWith: { first, _ in first }))
+        }
+        return fields
+    }
+
+    /// A view's commands with their templates filled and, for a shell line,
+    /// the values it reads: what the hash covers and the card shows.
+    static func filledActions(
+        _ view: WidgetView, values: TemplateValues
+    ) throws -> [(action: ViewAction, environment: [String: String])] {
+        try view.actions.map { action in
+            guard case let .command(filled) = try WidgetSource.command(action.command).resolved(with: values) else {
+                throw WidgetCommandError.nothingToRun
+            }
+            return (
+                ViewAction(key: action.key, label: action.label, hold: action.hold, command: filled),
+                action.command.shell ? values.environment : [:])
+        }
+    }
+
+    private static func target(_ target: WidgetTarget) -> WidgetValue {
+        switch target {
+        case .local: return .string("local")
+        case let .machine(name): return .object(["machine": .string(name)])
+        case let .workspace(name): return .object(["workspace": .string(name)])
+        }
+    }
+
+    /// What one command runs and where, without the `kind` a source adds.
+    private static func commandFields(_ command: CommandSource, environment: [String: String]) -> [String: WidgetValue] {
+        var fields: [String: WidgetValue] = [
+            "args": .list(command.args.map(WidgetValue.string)), "shell": .bool(command.shell),
+            "target": target(command.target),
+        ]
+        if let run = command.run { fields["run"] = .string(run) }
+        if let script = command.script { fields["script"] = .string(script) }
+        if !environment.isEmpty { fields["env"] = .object(environment.mapValues(WidgetValue.string)) }
         return fields
     }
 
@@ -46,25 +91,14 @@ public enum ApprovalSubject {
         _ source: WidgetSource, environment: [String: String] = [:], packageCommit: String? = nil,
         view: [String: WidgetValue] = [:]
     ) -> String? {
-        func target(_ target: WidgetTarget) -> WidgetValue {
-            switch target {
-            case .local: return .string("local")
-            case let .machine(name): return .object(["machine": .string(name)])
-            case let .workspace(name): return .object(["workspace": .string(name)])
-            }
-        }
         var fields: [String: WidgetValue]
         switch source {
         case .provider, .url:
-            return nil
+            guard view["actions"] != nil else { return nil }
+            fields = ["kind": .string(source.kind)]
         case let .command(command):
-            fields = [
-                "kind": .string("command"), "args": .list(command.args.map(WidgetValue.string)),
-                "shell": .bool(command.shell), "target": target(command.target),
-            ]
-            if let run = command.run { fields["run"] = .string(run) }
-            if let script = command.script { fields["script"] = .string(script) }
-            if !environment.isEmpty { fields["env"] = .object(environment.mapValues(WidgetValue.string)) }
+            fields = commandFields(command, environment: environment)
+            fields["kind"] = .string("command")
         case let .prompt(prompt):
             fields = [
                 "kind": .string("prompt"), "harness": .string(prompt.harness.rawValue), "prompt": .string(prompt.prompt),
@@ -254,10 +288,50 @@ public enum ApprovalCopy {
         }
     }
 
-    /// A button says how it is pressed instead of naming ▶, which it has not.
+    /// A control says how it is pressed instead of naming ▶, which it has not.
     public static func howOften(_ every: WidgetEvery, view: WidgetView) -> String {
-        guard view.kind == ControlViews.button else { return howOften(every) }
-        return view.hold ? "when you hold its tile for a second" : "when you press its tile"
+        switch view.kind {
+        case ControlViews.button:
+            return view.hold ? "when you hold its tile for a second" : "when you press its tile"
+        case ControlViews.toggle:
+            return "the state \(howOften(every)), on and off when you press its tile"
+        default:
+            return howOften(every)
+        }
+    }
+
+    /// A view that runs several commands lists each one on its own line,
+    /// named, so the card shows everything the approval covers. Where they
+    /// run is said once when they all run in one place, else on each line.
+    static func listed(
+        _ source: WidgetSource, environment: [String: String], view: WidgetView,
+        actions: [(action: ViewAction, environment: [String: String])]
+    ) -> (what: String, place: String) {
+        var rows: [(name: String, what: String, target: WidgetTarget?)] = []
+        switch source {
+        case .command, .prompt, .session, .packageProvider, .url:
+            rows.append(("State", what(source, environment: environment), source.target))
+        case .provider:
+            break
+        }
+        for item in actions {
+            rows.append((
+                actionName(item.action), what(.command(item.action.command), environment: item.environment),
+                item.action.command.target))
+        }
+        let targets = Set(rows.map { $0.target ?? .local })
+        let lines = rows.map { row in
+            targets.count > 1 ? "\(row.name): \(row.what) (\(place(row.target)))" : "\(row.name): \(row.what)"
+        }
+        return (lines.joined(separator: "\n"), targets.count > 1 ? "where each line says" : place(targets.first))
+    }
+
+    static func actionName(_ action: ViewAction) -> String {
+        switch action.key {
+        case ToggleModel.turnOn: return "On"
+        case ToggleModel.turnOff: return "Off"
+        default: return action.label ?? action.key
+        }
     }
 
     private static func word(_ text: String) -> String {
@@ -281,10 +355,19 @@ public struct ApprovalPrompt: Equatable, Sendable {
     public var summary: String { "\(what) \(place), \(howOften)" }
 
     public init(_ resolved: ResolvedSource, context: [String: String]) {
-        let shown = (try? ApprovalSubject.subject(resolved.source, values: resolved.values(context: context)))
+        let values = resolved.values(context: context)
+        let shown = (try? ApprovalSubject.subject(resolved.source, values: values))
             ?? (source: resolved.source, environment: [:])
-        what = ApprovalCopy.what(shown.source, environment: shown.environment)
-        place = ApprovalCopy.place(shown.source.target)
+        let actions = (try? ApprovalSubject.filledActions(resolved.view, values: values))
+            ?? resolved.view.actions.map { (action: $0, environment: [:]) }
+        if actions.isEmpty {
+            what = ApprovalCopy.what(shown.source, environment: shown.environment)
+            place = ApprovalCopy.place(shown.source.target)
+        } else {
+            let listed = ApprovalCopy.listed(shown.source, environment: shown.environment, view: resolved.view, actions: actions)
+            what = listed.what
+            place = listed.place
+        }
         howOften = ApprovalCopy.howOften(resolved.every, view: resolved.view)
         thirdPartySource = resolved.trust == .thirdParty ? resolved.packageSourceURL ?? "" : nil
         if case let .prompt(prompt) = shown.source, let mode = prompt.permissionMode, PermissionModes.isDangerous(mode) {

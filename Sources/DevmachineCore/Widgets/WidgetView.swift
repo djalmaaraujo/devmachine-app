@@ -73,6 +73,22 @@ public struct ListItemTemplate: Hashable, Sendable {
     }
 }
 
+/// One command a control view runs on a press. `key` names it to the
+/// runner; `label` is what its tile says, when it has its own.
+public struct ViewAction: Hashable, Sendable {
+    public let key: String
+    public let label: String?
+    public let hold: Bool
+    public let command: CommandSource
+
+    public init(key: String, label: String? = nil, hold: Bool = false, command: CommandSource) {
+        self.key = key
+        self.label = label
+        self.hold = hold
+        self.command = command
+    }
+}
+
 public struct WidgetView: Hashable, Sendable {
     public var kind: String
     public var wrap = true
@@ -98,10 +114,29 @@ public struct WidgetView: Hashable, Sendable {
     /// A button that fires only after being held, for a command that ends
     /// or removes something.
     public var hold = false
+    /// A toggle is on when its source's value matches; nil reads the
+    /// common words (`ToggleModel.onWords`).
+    public var isOnRule: StatusRule?
+    public var turnOn: CommandSource?
+    public var turnOff: CommandSource?
 
     public init(kind: String) {
         self.kind = kind
         if kind == "gauge" { max = 100 }
+    }
+
+    /// Every command a press on this view can run, beside its source. The
+    /// approval covers all of them.
+    public var actions: [ViewAction] {
+        guard kind == ControlViews.toggle else { return [] }
+        return [
+            turnOn.map { ViewAction(key: ToggleModel.turnOn, command: $0) },
+            turnOff.map { ViewAction(key: ToggleModel.turnOff, command: $0) },
+        ].compactMap { $0 }
+    }
+
+    public func action(_ key: String) -> ViewAction? {
+        actions.first { $0.key == key }
     }
 }
 
@@ -186,6 +221,11 @@ public enum WidgetViewReader {
             view.hold = flag
         }
         if kind == "button" { try checkButton(source) }
+        if kind == ControlViews.toggle {
+            view.isOnRule = try rule(fields, "is_on", source: source)
+            view.turnOn = try action(fields, ToggleModel.turnOn, spec: known, kind: kind, scope: scope, contract: contract)
+            view.turnOff = try action(fields, ToggleModel.turnOff, spec: known, kind: kind, scope: scope, contract: contract)
+        }
         if let item = fields["item"] {
             guard let itemFields = item.object else { throw WidgetSpecProblem(["item"], "view.item must be a mapping") }
             for key in itemFields.keys.sorted() where !["title", "subtitle", "status", "link"].contains(key) {
@@ -214,6 +254,17 @@ public enum WidgetViewReader {
         if command.every != .manual {
             throw WidgetSpecProblem(["kind"], "a button runs its command when it is pressed: write source.every: manual")
         }
+    }
+
+    private static func action(
+        _ fields: [String: WidgetValue], _ key: String, spec: [String: WidgetContract.FieldSpec], kind: String,
+        scope: WidgetScope, contract: WidgetContract
+    ) throws -> CommandSource {
+        guard let value = fields[key], value != .null else {
+            throw WidgetSpecProblem([], "a \(kind) view needs view.\(key): the command a press runs, such as {run: say, args: [hello]}")
+        }
+        return try WidgetSourceReader.readAction(
+            value, at: [key], label: "view.\(key)", scope: scope, contract: contract, allowed: spec[key]?.fields ?? [:])
     }
 
     private static func words(_ fields: [String: WidgetValue], _ key: String) throws -> String? {

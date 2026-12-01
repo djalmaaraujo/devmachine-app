@@ -102,7 +102,9 @@ struct ContextReads: Equatable, Sendable {
 
     private static let variablePrefix = "DM_CONTEXT_"
 
-    init(source: WidgetSource, declared: Set<String>?) {
+    /// A control view's commands read context too, so they count with the
+    /// source's own.
+    init(source: WidgetSource, view: WidgetView, declared: Set<String>?) {
         self.declared = declared
         if case let .command(command) = source, command.script != nil, declared == nil {
             all = true
@@ -111,7 +113,7 @@ struct ContextReads: Equatable, Sendable {
             return
         }
         all = false
-        let strings = declared == nil ? Self.strings(in: source) : []
+        let strings = declared == nil ? Self.strings(in: source) + view.actions.flatMap { Self.strings(in: $0.command) } : []
         templateKeys = Set(strings.flatMap(Self.templateKeys(in:)))
         variables = Set(strings.flatMap(Self.variables(in:)))
     }

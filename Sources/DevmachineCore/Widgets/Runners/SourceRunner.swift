@@ -7,12 +7,20 @@ public struct SourceRunRequest: Equatable, Sendable {
     public let source: ResolvedSource
     public let context: [String: String]
     public let approvals: WidgetApprovals
+    /// Set for a press of a control view: the key of the view's command to
+    /// run instead of the source. The approval checked is the widget's own,
+    /// which covers every command it can run.
+    public let action: String?
 
-    public init(instanceID: String, source: ResolvedSource, context: [String: String] = [:], approvals: WidgetApprovals = WidgetApprovals()) {
+    public init(
+        instanceID: String, source: ResolvedSource, context: [String: String] = [:],
+        approvals: WidgetApprovals = WidgetApprovals(), action: String? = nil
+    ) {
         self.instanceID = instanceID
         self.source = source
         self.context = context
         self.approvals = approvals
+        self.action = action
     }
 
     public var tail: Int? { source.view.tail }

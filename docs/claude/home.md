@@ -321,6 +321,39 @@ holds the rules that apply everywhere; this file is binding for its area.
     second view kind. `hold` is in the approval hash (only when true, so
     older approvals stay valid): an edit that drops it from an approved
     button asks again. Icon and label never ask again.
+  - **`toggle`** reads on or off from its source (text, number or JSON
+    with `value`; `is_on` is a status rule, and with none the words `on`,
+    `true`, `yes`, `1` or a number above 0 read as on:
+    `ToggleModel.isOn`) and a press runs `turn_on` or `turn_off`, whichever
+    leaves the state shown. Before the first answer a press reads the state
+    instead of guessing. The key is `is_on`, never `on`: YAML 1.1 reads a
+    bare `on` as true.
+- **A control view's own commands are view actions** (`ViewAction`,
+  `WidgetView.actions`): `turn_on` and `turn_off` are mappings with `run`,
+  `args`, `shell`, `target` and `timeout`, read by
+  `WidgetSourceReader.readAction` with every rule of a command source (no
+  `script`, `every` or `parse`). `ArgvBuilder` still builds the argv
+  (`ResolvedSource.action(_:context:)`), and `CommandSourceRunner` runs it
+  when `SourceRunRequest.action` names its key.
+- **One approval covers every command a widget can run.** The hash of a
+  widget with view actions adds `"actions"` to the canonical JSON: each
+  command by key with its args, run, shell, target and, for a shell line,
+  the `DM_` values it reads (`ApprovalSubject.viewSubject`). An edit to any
+  one of them, or swapping on and off, asks again, and until then no press
+  runs, the untouched command included: `SourceApprovalGate` checks the
+  whole widget's hash before a press. A source that never asked (a `url`)
+  asks once it sits under a view with actions; its subject is then
+  `{"kind": "url", "actions": …}`. A widget with no actions hashes as
+  before, so no stored approval was lost. The card lists every command on
+  its own line ("State:", "On:", "Off:"), with the place on each line when
+  they differ (`ApprovalCopy.listed`). `ControlApprovalTests` and
+  `ControlPressTests` guard all of this.
+- **A press** (`WidgetSourceController.runAction`) keeps one run in flight
+  per widget: it takes the place of a state read, and a second press waits
+  for the first. After a press that worked the state is read again at
+  once, and the press shows as running until that read answers
+  (`awaitedReads`), so a toggle never shows its old position as the
+  result. A failed press stays on the tile. Demo mode never runs one.
 - **Inline entries are written back as they were read** (`YAMLTree`: flow or
   block, quoting kept), in the order `id, title, source, view, sizes, fits,
   frame, size, minimized, z`, byte-identical to the CLI's writer; a

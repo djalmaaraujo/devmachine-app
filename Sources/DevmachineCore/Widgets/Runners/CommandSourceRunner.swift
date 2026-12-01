@@ -26,6 +26,14 @@ public struct CommandSourceRunner: SourceRunner {
     public static func invocation(
         _ request: SourceRunRequest, environment: SourceRunEnvironment
     ) throws -> (command: CommandSource, invocation: ProcessInvocation, remote: Bool) {
+        if let key = request.action {
+            guard let action = try SourceFailure.refusing({ try request.source.action(key, context: request.context) }) else {
+                throw SourceError.cannotStart("this widget has no \(key) command")
+            }
+            let (invocation, remote) = try TargetInvoker.invocation(
+                action.process, on: action.command.target, environment: environment)
+            return (action.command, invocation, remote)
+        }
         guard case let .command(command) = try SourceFailure.refusing({ try request.source.resolved(context: request.context) }),
               let words = try SourceFailure.refusing({ try request.source.command(context: request.context) })
         else { throw SourceError.cannotStart("not a command source") }
