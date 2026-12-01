@@ -1,0 +1,47 @@
+Sources/DevmachineApp/Widgets/ControlWidgetViews.swift
+  s_18f1c106805a76::t_f5d32d41fcc6cf 28,30,40-41,46-47,50,54,64,72-102,140-141
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_08724bbaac887d 187-191
+Sources/DevmachineCore/Widgets/ControlTiles.swift
+  s_18f1c106805a76::t_180bc104948d8b 92-108
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_90118a2a0783bb 109,175,196,357
+Sources/DevmachineCore/Widgets/WidgetApprovals.swift
+  s_18f1c106805a76::t_2ce2dcc6c19b54 27-40,46-47,86,90-94,257-262,288
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_6318348bb1fb5c 474
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_a82b5f02e039bd 98-100,184-187,221-225
+Tests/DevmachineAppTests/ControlWidgetViewsTests.swift
+  s_18f1c106805a76::t_4b2e62c3c9899e 45-53,115-118,121
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_393c4645df14c8 135
+Tests/DevmachineCoreTests/Widgets/ControlApprovalTests.swift
+  s_18f1c106805a76::t_f7bafbca211a1c 1-74
+Tests/DevmachineCoreTests/Widgets/ControlTilesTests.swift
+  s_18f1c106805a76::t_0e7fca44200a52 70-84
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_f41c96a059206b 267,392-400
+Tests/DevmachineCoreTests/Widgets/WidgetViewReaderTests.swift
+  s_18f1c106805a76::t_1ab9cfc8954814 211-223
+docs/claude/home.md
+  s_18f1c106805a76::t_eb7f22e06812cf 317-323
+docs/claude/widgets.md
+  s_18f1c106805a76::t_07a0a589e34015 264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6a62a3e59d854a73d80d0dd51619364df3a71c1",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
