@@ -143,7 +143,7 @@ holds the rules that apply everywhere; this file is binding for its area.
   The file format did not change: the CLI rejects unknown keys in a board.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
-  number, status, list, markdown, uptime) has a natural height; the others (clock,
+  number, status, list, markdown, uptime, top) has a natural height; the others (clock,
   gauge, sparkline, stat, progress, grid, web, terminal, pull-requests panel, usage panel) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
@@ -412,6 +412,19 @@ holds the rules that apply everywhere; this file is binding for its area.
     nothing depends on hover. The counts carry a shape per level, so they
     read without colour. It does not grow: the cells fill the frame, and
     under 44 pt of content the counts sit beside one block of cells.
+  - **`top`** is the items of a JSON array by their number
+    (`TopModel`): `value` is required and read once per item
+    (`{{item.cpu}}`; for this one view `value` is an item template, not a
+    `{{json.path}}`), `name` defaults to `{{item.name}}`, `sort` is `desc`
+    (default), `asc` or `none`, and `limit` (1 to 50, default 5) cuts after
+    sorting. Equal values keep the list's order. Each row is the name, the
+    number in the view's `format` and `unit`, and a bar as long as its
+    share of `max`, or of the largest row drawn. An item whose value is
+    not a number is left out, never drawn as zero; when no item has one
+    the card says so. `warn` and `crit` colour each row. It grows: it is
+    as tall as its rows (30 pt each), and a cap draws the rows that fit
+    over "+N more" (`SourceWidgetLayout.listFit`, the list view's rule);
+    under one row's height it draws the first row without its bar.
 - **A view with a past keeps one bounded history** (`SparklineHistory`,
   120 points, one file per widget under `widget-history/`, keyed by Home
   page; `WidgetHistoryRule` says which views keep one). A sparkline keeps

@@ -151,6 +151,30 @@ struct WidgetEditorView: View {
                 TextField("{{item.state}}", text: Binding(get: { form.itemState }, set: { v in set { $0.itemState = v } })).dmField()
             }
             ruleFields(form, old: old)
+        case .top:
+            metricSourceFields(form, old: old)
+            itemsField(form, old: old)
+            field("Name of each item (empty: {{item.name}})", "itemName") {
+                TextField("{{item.name}}", text: Binding(get: { form.itemName }, set: { v in set { $0.itemName = v } })).dmField()
+            }
+            field("Number of each item", "value") {
+                TextField("{{item.cpu}}", text: Binding(get: { form.value }, set: { v in set { $0.value = v } })).dmField()
+            }
+            field("Rows, 1 to 50 (empty: 5)", "limit") {
+                TextField("5", text: Binding(get: { form.limit }, set: { v in set { $0.limit = v } })).dmField()
+            }
+            field("Order", "sort") {
+                Picker(selection: Binding(get: { form.sort }, set: { v in set { $0.sort = v } })) {
+                    Text(verbatim: "Largest first").tag(TopSort.desc.rawValue)
+                    Text(verbatim: "Smallest first").tag(TopSort.asc.rawValue)
+                    Text(verbatim: "As listed").tag(TopSort.none.rawValue)
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.segmented)
+            }
+            numberLookFields(form, old: old)
+            thresholdFields(form, old: old)
         case .urlStatus, .webPage:
             field("Address", "url") {
                 TextField("https://example.com", text: Binding(get: { form.url }, set: { v in set { $0.url = v } })).dmField()
@@ -315,7 +339,7 @@ struct WidgetEditorView: View {
                 }
             }
         }
-        if form.fields.contains("value") {
+        if form.fields.contains("value"), form.template != .top {
             field("Value", "value") {
                 TextField("{{json.used}}", text: Binding(get: { form.value }, set: { v in set { $0.value = v } })).dmField()
             }

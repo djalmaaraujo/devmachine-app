@@ -7,8 +7,9 @@ public enum MetricViews {
     public static let progress = "progress"
     public static let uptime = "uptime"
     public static let grid = "grid"
+    public static let top = "top"
 
-    public static let kinds: Set<String> = [stat, progress, uptime, grid]
+    public static let kinds: Set<String> = [stat, progress, uptime, grid, top]
 
     public static func isMetric(_ kind: String) -> Bool { kinds.contains(kind) }
 }
@@ -537,5 +538,65 @@ public struct StatusGridLayout: Equatable, Sendable {
         guard cellWidth > 0 else { return 0 }
         let drawn = shown + (more > 0 ? Self.moreCells : 0)
         return Int((Double(drawn) / Double(Swift.max(1, columns))).rounded(.up))
+    }
+}
+
+/// How a top list orders its items before it cuts them at `limit`.
+public enum TopSort: String, Hashable, Sendable, CaseIterable {
+    case desc, asc, none
+}
+
+/// A top list: the items of a JSON array by their number, each with a bar
+/// as long as its share of the largest.
+public struct TopModel: Equatable, Sendable {
+    public struct Row: Equatable, Identifiable, Sendable {
+        public let id: Int
+        public let name: String
+        public let value: Double
+        public let text: String
+        /// 0...1 of the bar's scale.
+        public let fraction: Double
+        public let level: WidgetLevel
+    }
+
+    public let rows: [Row]
+    /// Items with a number that `limit` left out.
+    public let more: Int
+    /// Items whose value was not a number; they are left out, never drawn
+    /// as zero.
+    public let skipped: Int
+
+    public static let defaultLimit = 5
+    public static let defaultName = "{{item.name}}"
+
+    public static func make(output: SourceOutput, view: WidgetView) throws -> TopModel {
+        let elements = try ItemList.elements(of: output, at: view.items)
+        let template = view.value ?? "{{item}}"
+        var found: [(index: Int, name: String, value: Double)] = []
+        for (index, element) in elements.enumerated() {
+            let read = ItemList.value(template, of: element)
+            if case .bool = read { continue }
+            guard let number = read.number, number.isFinite else { continue }
+            let name = ItemList.value(view.nameTemplate ?? defaultName, of: element).text
+            found.append((index, name.isEmpty ? "Item \(index + 1)" : name, number))
+        }
+        if found.isEmpty, !elements.isEmpty {
+            throw ValueError(message: "no item has a number at \(template)")
+        }
+        switch view.sort {
+        case .desc: found.sort { $0.value != $1.value ? $0.value > $1.value : $0.index < $1.index }
+        case .asc: found.sort { $0.value != $1.value ? $0.value < $1.value : $0.index < $1.index }
+        case .none: break
+        }
+        let kept = found.prefix(Swift.max(1, view.limit ?? defaultLimit))
+        let scale = view.max ?? kept.map(\.value).max() ?? 0
+        let rows = kept.map { item in
+            Row(
+                id: item.index, name: item.name, value: item.value,
+                text: NumberText.format(item.value, format: view.format, unit: view.unit),
+                fraction: scale > 0 ? Swift.min(1, Swift.max(0, item.value / scale)) : 0,
+                level: ThresholdLevel.of(item.value, warn: view.warn, crit: view.crit))
+        }
+        return TopModel(rows: rows, more: found.count - rows.count, skipped: elements.count - found.count)
     }
 }

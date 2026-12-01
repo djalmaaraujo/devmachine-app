@@ -511,6 +511,18 @@ extension WidgetContract {
                 "ok": FieldSpec(type: "rule"),
                 "warn": FieldSpec(type: "rule"),
             ]),
+            "top": ViewSpec(accepts: ["json"], fields: [
+                "items": FieldSpec(type: "template"),
+                "name": FieldSpec(type: "template", defaultValue: .string("{{item.name}}")),
+                "value": FieldSpec(type: "template", required: true),
+                "limit": FieldSpec(type: "int", defaultValue: .int(5), min: .int(1), max: .int(50)),
+                "sort": FieldSpec(type: "enum", defaultValue: .string("desc"), values: ["desc", "asc", "none"]),
+                "unit": FieldSpec(type: "string"),
+                "format": numberFormat,
+                "max": FieldSpec(type: "number"),
+                "warn": FieldSpec(type: "number"),
+                "crit": FieldSpec(type: "number"),
+            ], grows: true),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
                 "border": FieldSpec(type: "bool", defaultValue: .bool(true)),

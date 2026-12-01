@@ -13,12 +13,13 @@ final class InlineWidgetFormTests: XCTestCase {
         form.turnOnLine = "echo on > /tmp/lamp"
         form.turnOffLine = "echo off > /tmp/lamp"
         form.gridButtons = [GridButtonForm(label: "Hello", icon: "hand.wave", line: "say hello")]
+        if template == .top { form.value = "{{item.cpu}}" }
         return form
     }
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command", .uptime: "command", .grid: "command",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command", .uptime: "command", .grid: "command", .top: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -275,7 +276,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring", "uptime bar", "status grid"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring", "uptime bar", "status grid", "top list"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -672,5 +673,47 @@ final class InlineWidgetFormTests: XCTestCase {
         form.itemName = "api"
         guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
         XCTAssertEqual(problem.field, "itemName")
+    }
+
+    func testATopListWritesItsItemTemplatesAndGrows() throws {
+        var form = filled(.top)
+        XCTAssertEqual(form.fields, [
+            "title", "run", "args", "target", "every", "value", "items", "itemName", "limit", "sort", "unit", "format", "warn", "crit",
+        ])
+        let bare = form.yaml(surface: "home", id: "check").text
+        XCTAssertTrue(bare.contains("value: '{{item.cpu}}'"), bare)
+        XCTAssertTrue(bare.contains("size: auto"), "a top list is as tall as its rows")
+        for key in ["limit:", "sort:", "items:", "name:"] { XCTAssertFalse(bare.contains(key), key) }
+
+        form.items = "{{json.processes}}"
+        form.itemName = "{{item.command}}"
+        form.limit = "8"
+        form.sort = "asc"
+        form.unit = "%"
+        form.crit = "90"
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.limit, 8)
+        XCTAssertEqual(inline.view.sort, .asc)
+        XCTAssertEqual(inline.view.nameTemplate, "{{item.command}}")
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .top)
+        XCTAssertEqual(again.value, "{{item.cpu}}")
+        XCTAssertEqual(again.limit, "8")
+        XCTAssertEqual(again.sort, "asc")
+        XCTAssertEqual(again.items, "{{json.processes}}")
+    }
+
+    func testATopListProblemLandsOnItsField() {
+        var form = filled(.top)
+        form.limit = "0"
+        guard case let .failure(limit) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(limit.field, "limit")
+        form.limit = ""
+        form.value = "cpu"
+        guard case let .failure(value) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(value.field, "value")
+        form.value = ""
+        guard case let .failure(missing) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertTrue(missing.message.contains("needs view.value"), missing.message)
     }
 }

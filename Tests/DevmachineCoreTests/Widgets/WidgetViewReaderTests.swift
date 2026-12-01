@@ -514,4 +514,38 @@ final class WidgetViewReaderTests: XCTestCase {
         XCTAssertEqual(problem(["kind": .string("grid"), "value": .string("{{json.a}}")], command(.json))?.message,
                        "view.value is not a field of a grid view")
     }
+
+    func testATopListReadsItsValueLimitAndOrder() throws {
+        let top = try read([
+            "kind": .string("top"), "items": .string("{{json.processes}}"), "name": .string("{{item.command}}"),
+            "value": .string("{{item.cpu}}"), "limit": .int(8), "sort": .string("asc"), "unit": .string("%"), "max": .int(100),
+            "warn": .int(50), "crit": .int(90),
+        ], command(.json))
+        XCTAssertEqual(top.value, "{{item.cpu}}")
+        XCTAssertEqual(top.nameTemplate, "{{item.command}}")
+        XCTAssertEqual(top.limit, 8)
+        XCTAssertEqual(top.sort, .asc)
+        XCTAssertEqual(top.max, 100)
+        XCTAssertEqual(top.crit, 90)
+        let plain = try read(["kind": .string("top"), "value": .string("{{item}}")], command(.json))
+        XCTAssertNil(plain.limit)
+        XCTAssertEqual(plain.sort, .desc)
+        XCTAssertTrue(WidgetContract.current.viewGrows("top"))
+    }
+
+    func testATopListRefusesWhatItCannotSort() {
+        XCTAssertEqual(problem(["kind": .string("top")], command(.json))?.message,
+                       "a top view needs view.value: the number of each item, such as \"{{item.cpu}}\"")
+        XCTAssertEqual(problem(["kind": .string("top"), "value": .string("{{json.cpu}}")], command(.json))?.path, ["value"])
+        XCTAssertEqual(problem(["kind": .string("top"), "value": .string("cpu")], command(.json))?.message,
+                       "view.value \"cpu\" reads each item: write it like \"{{item.value}}\"")
+        let value = WidgetValue.string("{{item.cpu}}")
+        XCTAssertEqual(problem(["kind": .string("top"), "value": value, "limit": .int(0)], command(.json))?.message,
+                       "view.limit 0 is outside 1 to 50")
+        XCTAssertEqual(problem(["kind": .string("top"), "value": value, "limit": .int(51)], command(.json))?.message,
+                       "view.limit 51 is outside 1 to 50")
+        XCTAssertEqual(problem(["kind": .string("top"), "value": value, "sort": .string("random")], command(.json))?.message,
+                       "view.sort \"random\" is one of desc, asc, none")
+        XCTAssertEqual(problem(["kind": .string("top"), "value": value], command(.lines))?.path, ["kind"])
+    }
 }

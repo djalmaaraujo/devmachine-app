@@ -64,7 +64,22 @@ final class MetricWidgetViewsTests: XCTestCase {
                 return .object(["name": .string("service-\(index + 1)"), "state": .string(state)])
             }))
         }
+        var top = WidgetView(kind: MetricViews.top)
+        top.value = "{{item.cpu}}"
+        top.unit = "%"
+        top.warn = 50
+        top.crit = 80
+        var long = top
+        long.limit = 30
+        func processes(_ count: Int) -> SourceOutput {
+            .json(.list((0..<count).map { index in
+                .object(["name": .string("process-with-a-long-name-\(index + 1)"), "cpu": .double(Double(count - index) * 91.5 / Double(count))])
+            }))
+        }
         return [
+            Sample(name: "top", view: top, output: processes(8), history: []),
+            Sample(name: "top of many", view: long, output: processes(30), history: []),
+            Sample(name: "top of none", view: top, output: .json(.list([])), history: []),
             Sample(name: "grid", view: grid, output: services(6), history: []),
             Sample(name: "grid of many", view: grid, output: services(60), history: []),
             Sample(name: "grid of too many", view: grid, output: services(900), history: []),
@@ -122,7 +137,7 @@ final class MetricWidgetViewsTests: XCTestCase {
                 }
                 XCTAssertEqual(hugged.spilledPixels, 0, "\(sample.name) spills at \(width)")
                 XCTAssertGreaterThan(hugged.size.height, 44, "\(sample.name) at \(width)")
-                XCTAssertLessThan(hugged.size.height, 400, "\(sample.name) hugs its content at \(width)")
+                XCTAssertLessThan(hugged.size.height, 1000, "\(sample.name) hugs its content at \(width)")
             }
             for size in [CGSize(width: 160, height: 80), CGSize(width: 320, height: 160)] {
                 let boxed = DMFitCheck.render(width: size.width, scale: 1) { card(sample, size: size) }
@@ -192,7 +207,9 @@ final class MetricWidgetViewsTests: XCTestCase {
                 ForEach(Array(Self.samples.enumerated()), id: \.offset) { _, sample in
                     HStack(alignment: .top, spacing: 12) {
                         ForEach(Array(sizes.enumerated()), id: \.offset) { _, size in
-                            self.card(sample, size: size, hugs: WidgetContract.current.viewGrows(sample.view.kind))
+                            self.card(
+                                sample, size: size,
+                                hugs: WidgetContract.current.viewGrows(sample.view.kind) && size.height > 160)
                         }
                     }
                 }
@@ -222,5 +239,14 @@ final class MetricWidgetViewsTests: XCTestCase {
             XCTAssertEqual(SourceErrorPresentation.message(error), "{{json.total}} is \"plenty\", not a number")
         }
         XCTAssertEqual(try ProgressWidgetView.model(output: .json(.object(["used": .int(3), "total": .int(4)])), view: view).percentText, "75%")
+    }
+
+    func testATopListGrowsWithItsRowsAndStopsAtItsLimit() {
+        let short = Self.samples.first { $0.name == "top" }!
+        let long = Self.samples.first { $0.name == "top of many" }!
+        func height(_ sample: Sample) -> CGFloat {
+            DMFitCheck.render(width: 320, scale: 1) { card(sample, size: CGSize(width: 320, height: 0), hugs: true) }.size.height
+        }
+        XCTAssertEqual(height(long) - height(short), 25 * TopWidgetView.rowHeight, accuracy: 2, "5 rows against 30")
     }
 }

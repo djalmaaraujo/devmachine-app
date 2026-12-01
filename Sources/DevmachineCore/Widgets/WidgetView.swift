@@ -142,6 +142,9 @@ public struct WidgetView: Hashable, Sendable {
     public var items: String?
     public var nameTemplate: String?
     public var stateTemplate: String?
+    /// How many rows a top list keeps (nil is 5), and in which order.
+    public var limit: Int?
+    public var sort = TopSort.desc
 
     public init(kind: String) {
         self.kind = kind
@@ -212,7 +215,12 @@ public enum WidgetViewReader {
             }
             view.tail = Int(lines)
         }
-        if known["value"] != nil {
+        if kind == MetricViews.top {
+            guard let written = try itemTemplate(fields, "value", known: known, parsesJSON: parsesJSON, scope: scope) else {
+                throw WidgetSpecProblem([], "a top view needs view.value: the number of each item, such as \"{{item.cpu}}\"")
+            }
+            view.value = written
+        } else if known["value"] != nil {
             view.value = try valueTemplate(fields["value"], parsesJSON: parsesJSON)
         }
         view.unit = fields["unit"]?.text
@@ -270,6 +278,20 @@ public enum WidgetViewReader {
         }
         view.nameTemplate = try itemTemplate(fields, "name", known: known, parsesJSON: parsesJSON, scope: scope)
         view.stateTemplate = try itemTemplate(fields, "state", known: known, parsesJSON: parsesJSON, scope: scope)
+        if let spec = known["limit"], let written = fields["limit"], written != .null {
+            let low = spec.min?.number.map(Int.init) ?? 1
+            let high = spec.max?.number.map(Int.init) ?? 50
+            guard case .int = written, let count = written.number, (low...high).contains(Int(count)) else {
+                throw WidgetSpecProblem(["limit"], "view.limit \(written.text) is outside \(low) to \(high)")
+            }
+            view.limit = Int(count)
+        }
+        if let spec = known["sort"], let written = fields["sort"], written != .null {
+            guard let sort = TopSort(rawValue: written.text) else {
+                throw WidgetSpecProblem(["sort"], "view.sort \"\(written.text)\" is one of \((spec.values ?? []).joined(separator: ", "))")
+            }
+            view.sort = sort
+        }
         if let spec = known["slices"], let written = fields["slices"], written != .null {
             let low = spec.min?.number.map(Int.init) ?? 4
             let high = spec.max?.number.map(Int.init) ?? SparklineHistory.capacity

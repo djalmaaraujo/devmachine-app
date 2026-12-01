@@ -498,3 +498,77 @@ struct StatusGridWidgetView: View {
             .accessibilityLabel(Text(verbatim: "\(layout.more) more"))
     }
 }
+
+/// The items of a list by their number, each with a bar as long as its
+/// share of the largest. It hugs its rows; in a box it draws the rows that
+/// fit and counts the rest.
+struct TopWidgetView: View {
+    static let rowHeight: CGFloat = 30
+
+    let view: WidgetView
+    let output: SourceOutput
+    let density: WidgetDensity
+    var hugs = false
+    @Environment(\.dmMetrics) private var m
+
+    var body: some View {
+        switch Result(catching: { try TopModel.make(output: output, view: view) }) {
+        case let .success(model) where model.rows.isEmpty:
+            Text(verbatim: "No items").font(.dm(11)).foregroundStyle(Color.dmMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case let .success(model):
+            if hugs {
+                rows(model, fit: (model.rows.count, 0), bars: true)
+            } else {
+                GeometryReader { proxy in
+                    let bars = proxy.size.height >= m.pt(Self.rowHeight)
+                    rows(model, fit: SourceWidgetLayout.listFit(
+                        count: model.rows.count, height: proxy.size.height, rowHeight: m.pt(Self.rowHeight)), bars: bars)
+                }
+            }
+        case let .failure(error):
+            SourceErrorView(state: SourceErrorPresentation.state(title: "This list cannot be shown", error: error), density: density)
+        }
+    }
+
+    private func rows(_ model: TopModel, fit: (rows: Int, more: Int), bars: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(model.rows.prefix(fit.rows)) { row in
+                self.row(row, bars: bars)
+            }
+            if fit.more > 0 {
+                Text(verbatim: "+\(fit.more) more")
+                    .font(.dm(10))
+                    .foregroundStyle(Color.dmMuted)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func row(_ row: TopModel.Row, bars: Bool) -> some View {
+        VStack(alignment: .leading, spacing: m.pt(3)) {
+            HStack(spacing: m.space.sm) {
+                Text(verbatim: row.name)
+                    .font(.dm(11, weight: .medium))
+                    .foregroundStyle(Color.dmRowText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: m.space.xs)
+                Text(verbatim: row.text)
+                    .font(.dm(11, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(MetricColor.number(row.level))
+                    .lineLimit(1)
+                    .layoutPriority(1)
+            }
+            if bars {
+                DMProgressBar(
+                    done: Int((row.fraction * 1000).rounded()), total: 1000, fillColor: MetricColor.fill(row.level),
+                    barHeight: 4, cornerRadius: 2)
+            }
+        }
+        .frame(height: bars ? m.pt(Self.rowHeight) : nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(row.name): \(row.text)"))
+    }
+}
