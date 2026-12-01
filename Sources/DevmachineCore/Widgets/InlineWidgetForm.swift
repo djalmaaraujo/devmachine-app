@@ -1,12 +1,13 @@
 import Foundation
 
-/// The five kinds of widget the app can make by itself.
+/// The kinds of widget the app can make by itself.
 public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case command
     case urlStatus = "url-status"
     case webPage = "web-page"
     case prompt
     case session
+    case button
 
     public var id: String { rawValue }
 
@@ -17,6 +18,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .webPage: return "Web page"
         case .prompt: return "Prompt"
         case .session: return "Session"
+        case .button: return "Button"
         }
     }
 
@@ -27,6 +29,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .webPage: return "Show a web page."
         case .prompt: return "Ask a coding agent and show the answer."
         case .session: return "Show the screen of a session."
+        case .button: return "Run a command when you press a tile."
         }
     }
 
@@ -38,10 +41,25 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .webPage: return "web page"
         case .prompt: return "prompt"
         case .session: return "session"
+        case .button: return "button"
         }
     }
 
-    public var preset: String { self == .webPage || self == .session ? "large" : "medium" }
+    public var preset: String {
+        switch self {
+        case .webPage, .session: return "large"
+        case .button: return "small"
+        case .command, .urlStatus, .prompt: return "medium"
+        }
+    }
+
+    /// A tile to press, not an output to read.
+    public var isControl: Bool {
+        switch self {
+        case .button: return true
+        case .command, .urlStatus, .webPage, .prompt, .session: return false
+        }
+    }
 
     /// The menu bar draws one line, so only what can end in one is offered.
     public static func offered(on layout: String) -> [InlineWidgetTemplate] {
@@ -86,6 +104,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var permissionMode = ""
     public var prompt = ""
     public var session = ""
+    public var icon = ""
+    public var label = ""
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -103,6 +123,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .session:
             every = "5s"
             view = "terminal"
+        case .button:
+            every = "manual"
+            view = ControlViews.button
         }
     }
 
@@ -113,7 +136,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         switch inline.source {
         case let .command(command):
             guard command.script == nil, command.mode == .poll else { return nil }
-            form = InlineWidgetForm(template: .command)
+            form = InlineWidgetForm(template: inline.view.kind == ControlViews.button ? .button : .command)
             if command.shell {
                 form.commandStyle = .shell
                 form.shellLine = command.run ?? ""
@@ -146,6 +169,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
         form.every = every
         form.view = inline.view.kind
         form.value = inline.view.value ?? ""
+        form.icon = inline.view.icon ?? ""
+        form.label = inline.view.label ?? ""
         guard let again = try? form.read(surface: surface, id: "check", contract: contract).get(),
               again.source == inline.source, again.view == inline.view
         else { return nil }
@@ -164,6 +189,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .webPage: shown.formUnion(["url", "every", "zoom", "border"])
         case .prompt: shown.formUnion(["harness", "permissionMode", "prompt", "target", "every"])
         case .session: shown.formUnion(["target", "session", "every"])
+        case .button:
+            shown.formUnion(commandStyle == .shell ? ["shellLine"] : ["run", "args"])
+            shown.formUnion(["target", "icon", "label"])
         }
         return shown
     }
@@ -179,7 +207,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command: kind = "command"
+        case .command, .button: kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
         case .session: kind = "session"
@@ -210,7 +238,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
 
     public static func views(for parse: String, layout: String, contract: WidgetContract = .current) -> [String] {
         contract.views.keys.filter { kind in
-            !kind.hasPrefix("app.") && contract.view(kind, accepts: parse, sourceKind: "command")
+            !kind.hasPrefix("app.") && !ControlViews.isControl(kind)
+                && contract.view(kind, accepts: parse, sourceKind: "command")
                 && (layout != "slot" || contract.slotEntry.views.contains(kind))
                 && (contract.views[kind]?.layouts.map { $0.contains(layout) } ?? true)
         }.sorted()
@@ -277,14 +306,14 @@ public struct InlineWidgetForm: Equatable, Sendable {
         add("    title: \(Self.block(title))", "title")
         let mainField: String
         switch template {
-        case .command: mainField = commandStyle == .shell ? "shellLine" : "run"
+        case .command, .button: mainField = commandStyle == .shell ? "shellLine" : "run"
         case .urlStatus, .webPage: mainField = "url"
         case .prompt: mainField = "prompt"
         case .session: mainField = "session"
         }
         add("    source:", mainField)
         switch template {
-        case .command:
+        case .command, .button:
             add("      kind: command", commandStyle == .shell ? "shellLine" : "run")
             if commandStyle == .shell {
                 add("      run: \(Self.block(shellLine))", "shellLine")
@@ -295,8 +324,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
                 if !words.isEmpty { add("      args: [\(words.map(Self.flow).joined(separator: ", "))]", "args") }
             }
             add("      target: \(targetText)", "target")
-            add("      every: \(Self.block(every))", "every")
-            add("      parse: \(Self.block(parse))", "parse")
+            add("      every: \(Self.block(template.isControl ? "manual" : every))", "every")
+            if !template.isControl { add("      parse: \(Self.block(parse))", "parse") }
         case .urlStatus, .webPage:
             add("      kind: url", "url")
             add("      url: \(Self.block(url))", "url")
@@ -320,6 +349,10 @@ public struct InlineWidgetForm: Equatable, Sendable {
         if template == .webPage { add("      zoom: \(zoomText)", "zoom") }
         if template == .webPage, !border { add("      border: false", "border") }
         if usesValue(contract: contract), !value.isEmpty { add("      value: \(Self.block(value))", "value") }
+        if template.isControl {
+            if let icon = Self.trimmed(icon) { add("      icon: \(Self.block(icon))", "icon") }
+            if let label = Self.trimmed(label) { add("      label: \(Self.block(label))", "label") }
+        }
         if contract.layout(of: surface) == "canvas" {
             let grows = contract.viewGrows(view)
             add(grows ? "    frame: {x: 0, y: 0, w: 320}" : "    frame: {x: 0, y: 0, w: 320, h: 160}", nil)
@@ -341,6 +374,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case let .machine(name): return "{machine: \(Self.flow(name))}"
         case let .workspace(name): return "{workspace: \(Self.flow(name))}"
         }
+    }
+
+    private static func trimmed(_ text: String) -> String? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return value.isEmpty ? nil : value
     }
 
     private static func block(_ value: String) -> String { YAMLScalarStyle.text(value, in: .block, quoteYAML11Words: true) }

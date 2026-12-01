@@ -88,6 +88,8 @@ struct SourceWidgetContent: View {
             bodyView
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
                 .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
+        } else if ControlViews.isControl(source.view.kind) {
+            ControlWidgetView(title: title, source: source, state: state, size: size, onRun: onRun)
         } else {
             card
         }

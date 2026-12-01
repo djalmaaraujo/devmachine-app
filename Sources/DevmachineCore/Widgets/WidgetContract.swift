@@ -470,6 +470,10 @@ extension WidgetContract {
             "terminal": ViewSpec(accepts: ["ansi", "text", "kind:session"], fields: [
                 "tail": FieldSpec(type: "int", min: .int(1), max: .int(2000)),
             ]),
+            "button": ViewSpec(accepts: ["kind:command"], fields: [
+                "icon": FieldSpec(type: "string"),
+                "label": FieldSpec(type: "string"),
+            ]),
         ],
         sourceKinds: ["provider", "command", "url", "prompt", "session"],
         sources: [

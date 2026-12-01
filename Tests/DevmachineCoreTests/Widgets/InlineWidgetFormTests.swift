@@ -12,13 +12,18 @@ final class InlineWidgetFormTests: XCTestCase {
         return form
     }
 
+    private static let sourceKinds: [InlineWidgetTemplate: String] = [
+        .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
+        .button: "command",
+    ]
+
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
         for surface in ["home", "sidebar", "menubar-panel"] {
             for template in InlineWidgetTemplate.allCases {
                 switch filled(template).read(surface: surface, id: "check") {
                 case let .success(inline):
                     XCTAssertEqual(inline.title, "Check")
-                    XCTAssertEqual(inline.source.kind, template == .urlStatus || template == .webPage ? "url" : template.rawValue)
+                    XCTAssertEqual(inline.source.kind, Self.sourceKinds[template])
                 case let .failure(problem):
                     XCTFail("\(surface) \(template): \(problem)")
                 }
@@ -259,13 +264,14 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(filled(.session).fields, ["title", "target", "session", "every"])
         XCTAssertEqual(filled(.prompt).fields, ["title", "harness", "permissionMode", "prompt", "target", "every"])
         XCTAssertEqual(filled(.command).fields, ["title", "run", "args", "target", "every", "parse", "view"])
+        XCTAssertEqual(filled(.button).fields, ["title", "run", "args", "target", "icon", "label"])
         var shell = filled(.command)
         shell.commandStyle = .shell
         XCTAssertEqual(shell.fields, ["title", "shellLine", "target", "every", "parse", "view"])
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -350,5 +356,49 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(InlineWidgetForm.plain("w: every manual is not allowed", id: "w"), "Every manual is not allowed")
         XCTAssertEqual(InlineWidgetForm.plain("source.every 1s is low", id: "w"), "source.every 1s is low")
         XCTAssertEqual(InlineWidgetForm.plain("w: source.every 1s is low", id: "w"), "source.every 1s is low")
+    }
+
+    func testAButtonIsAManualCommandUnderAButtonView() throws {
+        var form = filled(.button)
+        form.run = "say"
+        form.args = "hello"
+        form.icon = "speaker.wave.2.fill"
+        form.label = "Say hello"
+        let inline = try form.read(surface: "home", id: "check").get()
+        guard case let .command(command) = inline.source else { return XCTFail("expected a command") }
+        XCTAssertEqual(command.run, "say")
+        XCTAssertEqual(command.args, ["hello"])
+        XCTAssertEqual(command.every, .manual)
+        XCTAssertEqual(inline.view.kind, "button")
+        XCTAssertEqual(inline.view.icon, "speaker.wave.2.fill")
+        XCTAssertEqual(inline.view.label, "Say hello")
+        XCTAssertFalse(form.yaml(surface: "home", id: "check").text.contains("parse:"))
+    }
+
+    func testAButtonFillsTheFormAndReadsBackTheSame() throws {
+        var form = filled(.button)
+        form.commandStyle = .shell
+        form.shellLine = "date | tee /tmp/last"
+        form.icon = "clock"
+        let inline = try form.read(surface: "home", id: "check").get()
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .button)
+        XCTAssertEqual(again.shellLine, "date | tee /tmp/last")
+        XCTAssertEqual(again.icon, "clock")
+        XCTAssertEqual(again.label, "")
+        XCTAssertEqual(try again.read(surface: "home", id: "check").get().view, inline.view)
+    }
+
+    func testAButtonWithoutWordsWritesNoIconOrLabel() {
+        let text = filled(.button).yaml(surface: "home", id: "check").text
+        XCTAssertFalse(text.contains("icon:"))
+        XCTAssertFalse(text.contains("label:"))
+        XCTAssertTrue(text.contains("every: manual"))
+    }
+
+    func testTheCommandTemplateNeverOffersAControlView() {
+        for parse in ["text", "lines", "number", "json", "ansi"] {
+            XCTAssertFalse(InlineWidgetForm.views(for: parse, layout: "canvas").contains("button"), parse)
+        }
     }
 }

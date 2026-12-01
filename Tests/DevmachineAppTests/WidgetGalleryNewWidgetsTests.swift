@@ -5,13 +5,13 @@ import DevmachineCore
 final class WidgetGalleryNewWidgetsTests: XCTestCase {
     func testHomeOffersEveryTemplateAsItsOwnRow() {
         let offer = WidgetGalleryNewWidgets.home(canEdit: true, sharedReason: nil)
-        XCTAssertEqual(offer?.templates, [.command, .urlStatus, .webPage, .prompt, .session])
+        XCTAssertEqual(offer?.templates, [.command, .urlStatus, .webPage, .prompt, .session, .button])
         XCTAssertEqual(offer?.enabled, true)
     }
 
     func testHomeStillShowsTheTemplatesWhileTheBoardCannotChange() {
         let offer = WidgetGalleryNewWidgets.home(canEdit: false, sharedReason: nil)
-        XCTAssertEqual(offer?.templates.count, 5)
+        XCTAssertEqual(offer?.templates.count, InlineWidgetTemplate.allCases.count)
         XCTAssertEqual(offer?.enabled, false)
     }
 

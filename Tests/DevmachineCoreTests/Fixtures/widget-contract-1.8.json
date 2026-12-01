@@ -130,7 +130,10 @@
       "border": {"type": "bool", "default": true},
       "zoom": {"type": "number", "default": 1, "min": 0.5, "max": 2}}},
     "terminal": {"accepts": ["ansi", "text", "kind:session"], "fields": {
-      "tail": {"type": "int", "min": 1, "max": 2000}}}
+      "tail": {"type": "int", "min": 1, "max": 2000}}},
+    "button": {"accepts": ["kind:command"], "fields": {
+      "icon": {"type": "string"},
+      "label": {"type": "string"}}}
   },
   "source_kinds": ["provider", "command", "url", "prompt", "session"],
   "sources": {

@@ -91,6 +91,10 @@ public struct WidgetView: Hashable, Sendable {
     public var zoom: Double = 1
     /// A web page with no border fills its frame: no card, no title row.
     public var border = true
+    /// A control tile's SF Symbol and words; nil draws the view's own icon
+    /// and the widget's title.
+    public var icon: String?
+    public var label: String?
 
     public init(kind: String) {
         self.kind = kind
@@ -172,6 +176,9 @@ public enum WidgetViewReader {
             guard (0.5...2).contains(zoom) else { throw WidgetSpecProblem(["zoom"], "view.zoom is between 0.5 and 2") }
             view.zoom = zoom
         }
+        view.icon = try words(fields, "icon")
+        view.label = try words(fields, "label")
+        if kind == "button" { try checkButton(source) }
         if let item = fields["item"] {
             guard let itemFields = item.object else { throw WidgetSpecProblem(["item"], "view.item must be a mapping") }
             for key in itemFields.keys.sorted() where !["title", "subtitle", "status", "link"].contains(key) {
@@ -188,6 +195,25 @@ public enum WidgetViewReader {
                 status: itemFields["status"]?.text, link: itemFields["link"]?.text)
         }
         return view
+    }
+
+    /// A button runs its source on a press, so the source is a command that
+    /// never runs by itself.
+    private static func checkButton(_ source: WidgetSource) throws {
+        guard case let .command(command) = source else { return }
+        if command.mode == .stream {
+            throw WidgetSpecProblem(["kind"], "a button runs its command when it is pressed, and a stream runs all the time: remove source.mode")
+        }
+        if command.every != .manual {
+            throw WidgetSpecProblem(["kind"], "a button runs its command when it is pressed: write source.every: manual")
+        }
+    }
+
+    private static func words(_ fields: [String: WidgetValue], _ key: String) throws -> String? {
+        guard let value = fields[key], value != .null else { return nil }
+        guard case let .string(text) = value else { throw WidgetSpecProblem([key], "view.\(key) must be text") }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
     }
 
     private static func valueTemplate(_ value: WidgetValue?, parsesJSON: Bool) throws -> String? {

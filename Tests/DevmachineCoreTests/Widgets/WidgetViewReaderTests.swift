@@ -180,4 +180,39 @@ final class WidgetViewReaderTests: XCTestCase {
         XCTAssertEqual(StatusRule.parse("== \"\""), StatusRule(op: .eq, operand: .text("")))
         XCTAssertEqual(StatusRule.parse(">= -1"), StatusRule(op: .ge, operand: .number(-1)))
     }
+
+    private func manual(mode: CommandMode = .poll, every: WidgetEvery = .manual) -> WidgetSource {
+        .command(CommandSource(run: "say", script: nil, args: ["hello"], shell: false, target: .local, every: every,
+                               timeout: 30, mode: mode, keep: 200, parse: .text))
+    }
+
+    func testAButtonReadsItsIconAndLabel() throws {
+        let view = try read(["kind": .string("button"), "icon": .string(" bolt.fill "), "label": .string("Deploy")], manual())
+        XCTAssertEqual(view.kind, "button")
+        XCTAssertEqual(view.icon, "bolt.fill")
+        XCTAssertEqual(view.label, "Deploy")
+        let bare = try read(["kind": .string("button"), "label": .string("  ")], manual())
+        XCTAssertNil(bare.icon)
+        XCTAssertNil(bare.label)
+    }
+
+    func testAButtonSitsOnlyOnACommandThatRunsWhenPressed() {
+        XCTAssertEqual(
+            problem(["kind": .string("button")], manual(every: .interval(60)))?.message,
+            "a button runs its command when it is pressed: write source.every: manual")
+        XCTAssertEqual(
+            problem(["kind": .string("button")], manual(mode: .stream, every: .continuous))?.message,
+            "a button runs its command when it is pressed, and a stream runs all the time: remove source.mode")
+        XCTAssertEqual(
+            problem(["kind": .string("button")], url, writesParse: false)?.message,
+            "view.kind \"button\" takes kind:command, and this url source gives status")
+    }
+
+    func testAButtonsWordsAreText() {
+        XCTAssertEqual(problem(["kind": .string("button"), "icon": .int(3)], manual())?.message, "view.icon must be text")
+        XCTAssertEqual(problem(["kind": .string("button"), "label": .list([])], manual())?.path, ["label"])
+        XCTAssertEqual(
+            problem(["kind": .string("text"), "icon": .string("bolt")], command(.text))?.message,
+            "view.icon is not a field of a text view")
+    }
 }

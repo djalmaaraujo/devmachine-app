@@ -89,22 +89,7 @@ struct WidgetEditorView: View {
         field("Title", "title") { TextField("Title", text: Binding(get: { form.title }, set: { v in set { $0.title = v } })).dmField() }
         switch form.template {
         case .command:
-            Picker("Runs", selection: Binding(get: { form.commandStyle }, set: { v in set { $0.commandStyle = v } })) {
-                Text(verbatim: "A program").tag(CommandStyle.program)
-                Text(verbatim: "A shell line").tag(CommandStyle.shell)
-            }
-            .pickerStyle(.segmented)
-            if form.commandStyle == .shell {
-                field("Shell line", "shellLine") {
-                    TextField("df -h | tail -1", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()
-                }
-            } else {
-                field("Program", "run") { TextField("df", text: Binding(get: { form.run }, set: { v in set { $0.run = v } })).dmField() }
-                field("Arguments, one per line", "args") {
-                    TextField("-h", text: Binding(get: { form.args }, set: { v in set { $0.args = v } }), axis: .vertical)
-                        .lineLimit(2...6).dmField()
-                }
-            }
+            commandFields(form, old: old)
             targetPicker(form.target) { v in set { $0.target = v } }
             everyField(form.every, label: form.everyLabel()) { v in set { $0.every = v } }
             field("Output", "parse") {
@@ -154,6 +139,50 @@ struct WidgetEditorView: View {
                 TextField("main", text: Binding(get: { form.session }, set: { v in set { $0.session = v } })).dmField()
             }
             everyField(form.every, label: form.everyLabel()) { v in set { $0.every = v } }
+        case .button:
+            commandFields(form, old: old)
+            targetPicker(form.target) { v in set { $0.target = v } }
+            tileFields(form, old: old)
+        }
+    }
+
+    @ViewBuilder
+    private func commandFields(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+        let set = { (change: (inout InlineWidgetForm) -> Void) in
+            var next = form
+            change(&next)
+            model.form = .inline(next, old: old)
+        }
+        Picker("Runs", selection: Binding(get: { form.commandStyle }, set: { v in set { $0.commandStyle = v } })) {
+            Text(verbatim: "A program").tag(CommandStyle.program)
+            Text(verbatim: "A shell line").tag(CommandStyle.shell)
+        }
+        .pickerStyle(.segmented)
+        if form.commandStyle == .shell {
+            field("Shell line", "shellLine") {
+                TextField("df -h | tail -1", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()
+            }
+        } else {
+            field("Program", "run") { TextField("df", text: Binding(get: { form.run }, set: { v in set { $0.run = v } })).dmField() }
+            field("Arguments, one per line", "args") {
+                TextField("-h", text: Binding(get: { form.args }, set: { v in set { $0.args = v } }), axis: .vertical)
+                    .lineLimit(2...6).dmField()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func tileFields(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+        let set = { (change: (inout InlineWidgetForm) -> Void) in
+            var next = form
+            change(&next)
+            model.form = .inline(next, old: old)
+        }
+        field("Icon, an SF Symbol name", "icon") {
+            TextField("play.fill", text: Binding(get: { form.icon }, set: { v in set { $0.icon = v } })).dmField()
+        }
+        field("Label", "label") {
+            TextField(form.title.isEmpty ? "The title" : form.title, text: Binding(get: { form.label }, set: { v in set { $0.label = v } })).dmField()
         }
     }
 

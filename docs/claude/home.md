@@ -295,6 +295,25 @@ holds the rules that apply everywhere; this file is binding for its area.
   no popups, and reload on `every` only while the view exists. The address
   comes from `URLSourceRunner.address(of:context:)`, the fill a `url` fetch
   uses; one that is not http(s) shows its error in the card, never a blank page.
+- **Control widgets are a tile to press, not an output to read**
+  (`ControlViews`, Core; `ControlWidgetViews.swift`). The whole card is the
+  control, so it draws no title row: `SourceWidgetContent` hands a control
+  view to `ControlWidgetView` instead of the card. Home also lives on a
+  touch display, so a control never depends on hover and every target is at
+  least 44 pt (`ControlTileLayout.touchTarget`). `ControlTileLayout` (Core)
+  decides the look from the frame alone: icon and words side by side under
+  120 pt on either side (the 160x80 minimum), stacked and growing with the
+  frame above it, capped at a 96 pt icon. Colours are `Color.dm*` and
+  `WidgetLevelColor` only. A tile shows its last run in the top corner
+  (`TileStatus`, Core): a spinner while it runs, a check for 3 s after a
+  success, and a warning that stays after a failure; pressing the warning
+  opens the error (`DMErrorStateView` in a popover, with Try again).
+  `icon` is an SF Symbol name; a name the system does not have draws the
+  view's own icon (`ControlSymbol`). `label` defaults to the title.
+  - **`button`** sits on a `command` source with `every: manual` and runs it
+    on a press, through the same `runNow`, runner and approval as ▶. Any
+    other schedule, or a stream, is refused by the reader. The first line of
+    the answer shows under the label when the tile is at least 150 pt high.
 - **Inline entries are written back as they were read** (`YAMLTree`: flow or
   block, quoting kept), in the order `id, title, source, view, sizes, fits,
   frame, size, minimized, z`, byte-identical to the CLI's writer; a

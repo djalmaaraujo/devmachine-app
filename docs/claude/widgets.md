@@ -252,11 +252,16 @@ menu bar; the app has no code for a particular widget's choices.
   change its title; the edit is blocked only when it makes the entry worse
   or names an input the widget does not declare.
 - **The editor writes YAML and reads it back.** `InlineWidgetForm` (Command,
-  URL status, Web page, Prompt, Session; only Command and URL status in the
-  menu bar) writes a one-entry board with one field per line, reads it with
+  URL status, Web page, Prompt, Session, and the control templates: Button;
+  only Command and URL status in the menu bar) writes a one-entry board with one field per line, reads it with
   `BoardCodec` and the area's resolver, and puts each problem under its
   field. An inline widget the templates cannot show edits its title only.
   `TypedEntryForm` edits a package widget's title, inputs and `every`.
+- **A control template is its own form, never a "Shown as" choice.** The
+  Command template's view picker leaves control views out
+  (`InlineWidgetForm.views`): a button needs `every: manual`, which that
+  form does not set. A control template writes `every: manual` and no
+  `parse`, and offers Icon and Label.
 - **Approval is unchanged.** An edit that changes what runs (command,
   arguments, target, prompt, session) asks again; title and `every` never
   do (`WidgetEditApprovalTests`).
