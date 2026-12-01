@@ -1,0 +1,29 @@
+Sources/DevmachineApp/Widgets/HomeBoardController.swift
+  s_18f1c106805a76::t_45455f7a30cca0 52-55,81-96,98-100,102,104-107,111-116,172,183-189,198-199,203,228,230-231,288-289,313,358,361-364,367-375,397-398,404-405
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_6614e7fa91fea1 16,49-62,114-120,303-304,369-370,373-377,381-382,395,416,583
+Sources/DevmachineApp/Widgets/HomePageDots.swift
+  s_18f1c106805a76::t_dfe42020f9dc99 125-137
+Sources/DevmachineApp/Widgets/WebWidgetView.swift
+  s_18f1c106805a76::t_56b0389adbc5e6 40,45,51-52
+Sources/DevmachineCore/MountCount.swift
+  s_18f1c106805a76::t_38028f430fde95 8-9
+docs/claude/home.md
+  s_18f1c106805a76::t_09a27eaaaebcf0 52-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f29495de6f90a14a263c29510d405bdcfc3ac29",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
