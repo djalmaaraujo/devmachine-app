@@ -1,0 +1,47 @@
+Sources/DevmachineApp/Widgets/ControlWidgetViews.swift
+  s_18f1c106805a76::t_f5a0849902933a 1-171
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_8311d312be323a 92,142-185
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_8dbf40472dfab7 91-92
+Sources/DevmachineCore/Widgets/ControlTiles.swift
+  s_18f1c106805a76::t_140c94f7fe77c8 1-91
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_acf5735ac51c7d 3,10,21,32,44,48-62,107-108,126-128,139,172-173,192-194,210,241-242,309,316,327-328,352-355,379-383
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_659b370af9b4bd 473-476
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_220e2506cf20e3 94-97,179-181,200-218
+Tests/DevmachineAppTests/ControlWidgetViewsTests.swift
+  s_18f1c106805a76::t_b763c4f0d4afea 1-111
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_8cbf931452a44b 8,14
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_acb9085f50698e 133-136
+Tests/DevmachineCoreTests/Widgets/ControlTilesTests.swift
+  s_18f1c106805a76::t_76dafc716582d8 1-74
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_dc0a4b2c017484 15-19,26,267,274,360-403
+Tests/DevmachineCoreTests/Widgets/WidgetViewReaderTests.swift
+  s_18f1c106805a76::t_d9d1dbf56ebaf3 183-217
+docs/claude/home.md
+  s_18f1c106805a76::t_05fb509a37decb 298-316
+docs/claude/widgets.md
+  s_18f1c106805a76::t_c2c5007f7c126b 255-256,260-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a529d31137645823b3481258d67a5ba3e5238a2",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
