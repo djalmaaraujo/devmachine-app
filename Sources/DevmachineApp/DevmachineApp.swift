@@ -22,6 +22,7 @@ struct DevmachineApp: App {
     @StateObject private var fileSearchStore = FileSearchStore()
     @StateObject private var paletteRecents = PaletteRecentsStore()
     @StateObject private var updates: UpdateController
+    @ObservedObject private var detachedPlaces = DetachedPlaces.shared
 
     init() {
         _ = SettingsStore.shared
@@ -79,6 +80,45 @@ struct DevmachineApp: App {
         case .schedule: return "New Task"
         case .code: return "New Session"
         }
+    }
+
+    /// A detached window is built by hand, so it is handed the objects the
+    /// main window's scene gets from SwiftUI.
+    private func restoreDetachedWindows() {
+        guard DetachedWindows.shared.content == nil else { return }
+        let model = model, filesStore = filesStore, skillsStore = skillsStore
+        let recentCommandStore = recentCommandStore, caddyStore = caddyStore, statsStore = statsStore
+        let prStore = prStore, healthCheckStore = healthCheckStore, usageStore = usageStore
+        let settingsStore = settingsStore, wallpaperStore = wallpaperStore, viewerStore = viewerStore
+        let fileTreeStore = fileTreeStore, fileSearchStore = fileSearchStore, paletteRecents = paletteRecents
+        let updates = updates, facade = harnessSettingsFacade
+        DetachedWindows.shared.content = { place in
+            AnyView(
+                DetachedRoot(place: place)
+                    .environmentObject(model)
+                    .environmentObject(model.jobs)
+                    .environmentObject(filesStore)
+                    .environmentObject(skillsStore)
+                    .environmentObject(recentCommandStore)
+                    .environmentObject(caddyStore)
+                    .environmentObject(statsStore)
+                    .environmentObject(prStore)
+                    .environmentObject(healthCheckStore)
+                    .environmentObject(usageStore)
+                    .environmentObject(settingsStore)
+                    .environmentObject(SessionShareStore.shared)
+                    .environmentObject(wallpaperStore)
+                    .environmentObject(viewerStore)
+                    .environmentObject(fileTreeStore)
+                    .environmentObject(fileSearchStore)
+                    .environmentObject(paletteRecents)
+                    .environmentObject(updates)
+                    .environment(\.harnessSettingsFacade, facade)
+                    .environment(
+                        \.widgetOptionSources, .live(stats: statsStore, model: model, usage: usageStore, facade: facade))
+                    .environment(\.dmOpenCLIUpdate, { [model] in model.openSettings(.about) }))
+        }
+        DetachedWindows.shared.restore()
     }
 
     private var metrics: DMMetrics {
@@ -168,6 +208,7 @@ struct DevmachineApp: App {
                 .environmentObject(fileSearchStore)
                 .environmentObject(paletteRecents)
                 .environmentObject(updates)
+                .onAppear { restoreDetachedWindows() }
                 .onAppear {
                     updates.start()
                     #if DEBUG
@@ -260,6 +301,13 @@ struct DevmachineApp: App {
                 Divider()
                 Button("Maximize Pane") { model.toggleMaximize() }
                     .keyboardShortcut(.return, modifiers: [.command, .shift])
+                Divider()
+                ForEach(DetachedPlace.allCases, id: \.self) { place in
+                    let detached = detachedPlaces.isDetached(place)
+                    Button(detached ? place.bringBackTitle : place.openTitle) { DetachedWindows.shared.toggle(place) }
+                    Button(place.moveTitle) { DetachedWindows.shared.moveToNextDisplay(place) }
+                        .disabled(!detached)
+                }
             }
         }
 

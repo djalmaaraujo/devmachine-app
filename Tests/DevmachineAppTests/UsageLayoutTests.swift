@@ -26,8 +26,14 @@ final class UsageLayoutTests: XCTestCase {
     }
 
     func testHomeUnmountsWhenAnotherPageCoversTheMainPane() {
-        XCTAssertTrue(MainPaneVisibility.showsHome(hasSelection: false, activePage: nil))
-        XCTAssertFalse(MainPaneVisibility.showsHome(hasSelection: false, activePage: .stats))
-        XCTAssertFalse(MainPaneVisibility.showsHome(hasSelection: true, activePage: nil))
+        XCTAssertEqual(MainPaneVisibility.home(hasSelection: false, activePage: nil, detached: false), .canvas)
+        XCTAssertEqual(MainPaneVisibility.home(hasSelection: false, activePage: .stats, detached: false), .hidden)
+        XCTAssertEqual(MainPaneVisibility.home(hasSelection: true, activePage: nil, detached: false), .hidden)
+    }
+
+    func testHomeInItsOwnWindowLeavesAPlaceholderAndNoCanvas() {
+        XCTAssertEqual(MainPaneVisibility.home(hasSelection: false, activePage: nil, detached: true), .placeholder)
+        XCTAssertEqual(MainPaneVisibility.home(hasSelection: true, activePage: nil, detached: true), .hidden)
+        XCTAssertEqual(MainPaneVisibility.home(hasSelection: false, activePage: .stats, detached: true), .hidden)
     }
 }

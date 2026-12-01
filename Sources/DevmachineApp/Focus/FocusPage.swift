@@ -85,6 +85,7 @@ struct FocusPage: View {
                     .font(.dm(14))
                     .foregroundStyle(Color.dmMuted)
                 Spacer(minLength: m.space.md)
+                DetachButton(place: .focus)
                 DMButton(
                     island.isEnabled ? "Island on" : "Island off",
                     systemImage: island.isEnabled ? "bell.fill" : "bell.slash", variant: .ghost

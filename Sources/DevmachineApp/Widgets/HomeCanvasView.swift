@@ -24,6 +24,7 @@ struct HomeCanvasView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dmMetrics) private var m
     @Environment(\.collapsedSidebarButtonFrame) private var sidebarButton
+    @Environment(\.isDetachedWindow) private var detachedWindow
     @State private var showsGallery = false
     @State private var addButtonInWindow: CGRect?
     @State private var canvasSize: CGSize = .zero
@@ -74,14 +75,9 @@ struct HomeCanvasView: View {
         }
         .onAppear {
             stats.start()
-            controller.runtime.providers = AppWidgetProviders(usage: usage, stats: stats, prs: prStore)
-            controller.runtime.start()
-            controller.sources.start()
+            controller.canvasAppeared(providers: AppWidgetProviders(usage: usage, stats: stats, prs: prStore))
         }
-        .onDisappear {
-            controller.runtime.stop()
-            controller.sources.stop()
-        }
+        .onDisappear { controller.canvasDisappeared() }
     }
 
     /// A missing `home.yml` is written when the board opens, so the board
@@ -94,9 +90,13 @@ struct HomeCanvasView: View {
 
     private var addButton: some View {
         let windowSpace = ContentView.windowSpace
-        return DMButton(icon: "plus", label: "Add a widget") { showsGallery = true }
-            .dmGlass(radius: DMRadius.pill)
-            .demoClickTarget("home:add")
+        return HStack(spacing: m.space.sm) {
+            DetachButton(place: .home)
+                .dmGlass(radius: DMRadius.pill)
+            DMButton(icon: "plus", label: "Add a widget") { showsGallery = true }
+                .dmGlass(radius: DMRadius.pill)
+                .demoClickTarget("home:add")
+        }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(windowSpace)) } action: {
                 addButtonInWindow = $0
             }
@@ -118,7 +118,7 @@ struct HomeCanvasView: View {
     private func referenceWidth(_ visible: CGFloat) -> Double {
         let scale = m.pt(1)
         let board = Double(visible / scale)
-        guard model.sidebarCollapsed else { return board }
+        guard model.sidebarCollapsed, !detachedWindow else { return board }
         return board - Double(m.pt(model.sidebarWidth) / scale) - Double(ResizeHandle.width / scale)
     }
 

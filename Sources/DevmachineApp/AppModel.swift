@@ -1174,6 +1174,9 @@ final class AppModel: ObservableObject {
             appMode = .schedule
             return
         }
+        if page == .focus, DetachedPlaces.shared.isDetached(.focus) {
+            return DetachedWindows.shared.show(.focus)
+        }
         appMode = .code
         activePage = page
     }

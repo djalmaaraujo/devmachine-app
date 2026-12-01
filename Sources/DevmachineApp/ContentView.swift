@@ -373,6 +373,7 @@ struct ContentView: View {
 
 private struct PageHost: View {
     @EnvironmentObject var settingsStore: SettingsStore
+    @ObservedObject private var detachedPlaces = DetachedPlaces.shared
     let page: AppPage
 
     var body: some View {
@@ -382,7 +383,12 @@ private struct PageHost: View {
         case .setup:
             SetupPage(form: settingsStore.settingsPageDraft(initialSection: DemoSnapshots.setupInitialSection))
         case .stats: StatsView()
-        case .focus: FocusPage()
+        case .focus:
+            if detachedPlaces.isDetached(.focus) {
+                DetachedPlaceholder(place: .focus)
+            } else {
+                FocusPage()
+            }
         // `DemoSnapshots.subdomainsInitialTab` only ever differs from `.sites`
         // while the website's screenshot walk owns the window.
         case .subdomains: SubdomainsView(initialTab: DemoSnapshots.subdomainsInitialTab)
@@ -396,6 +402,7 @@ private struct PageHost: View {
 
 private struct MainPane: View {
     @EnvironmentObject var model: AppModel
+    @ObservedObject private var detachedPlaces = DetachedPlaces.shared
     @EnvironmentObject var viewerStore: FileViewerStore
     /// The title bar's height while the sidebar is closed: the window buttons
     /// and the sidebar toggle sit over the pane then, so the terminal starts
@@ -430,10 +437,16 @@ private struct MainPane: View {
                             terminal(for: selected)
                         }
                     }
-                    if MainPaneVisibility.showsHome(
-                        hasSelection: model.selection != nil, activePage: model.activePage) {
+                    switch MainPaneVisibility.home(
+                        hasSelection: model.selection != nil, activePage: model.activePage,
+                        detached: detachedPlaces.isDetached(.home)) {
+                    case .hidden:
+                        EmptyView()
+                    case .canvas:
                         HomeView()
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    case .placeholder:
+                        DetachedPlaceholder(place: .home)
                     }
                 }
             }
@@ -489,8 +502,17 @@ private struct MainPane: View {
 }
 
 enum MainPaneVisibility {
-    static func showsHome(hasSelection: Bool, activePage: AppPage?) -> Bool {
-        !hasSelection && activePage == nil
+    enum Home: Equatable {
+        case hidden
+        case canvas
+        case placeholder
+    }
+
+    /// Home is drawn once: while it lives in its own window, the main
+    /// window keeps only a placeholder where it was.
+    static func home(hasSelection: Bool, activePage: AppPage?, detached: Bool) -> Home {
+        guard !hasSelection, activePage == nil else { return .hidden }
+        return detached ? .placeholder : .canvas
     }
 }
 

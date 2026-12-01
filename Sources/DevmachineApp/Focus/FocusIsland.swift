@@ -218,6 +218,13 @@ final class FocusIslandController: NSObject, ObservableObject, NSWindowDelegate 
     }
 
     private func openAll() {
+        if DetachedPlaces.shared.isDetached(.focus) {
+            hideAnswer()
+            returnTo = nil
+            NSApp.activate(ignoringOtherApps: true)
+            DetachedWindows.shared.show(.focus)
+            return
+        }
         bringAppForward()
         AppModel.shared?.activePage = .focus
     }
