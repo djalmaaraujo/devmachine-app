@@ -45,6 +45,11 @@ holds the rules that apply everywhere; this file is binding for its area.
   has no cursor and is never a menu. Claude Code's own "How is Claude doing
   this session?" survey is dropped from the screen before any of this
   (`isSurvey`): it is optional and never a card. Fixtures are invented screens.
+- **The page can live in its own window** (`DetachedPlace.focus`, see
+  `ui.md`). The sidebar row, the palette and the island's "Open All in one"
+  then bring that window forward (`AppModel.showPage`) instead of setting
+  `activePage`. `FocusPage` is mounted in one window only, so `begin` and
+  `end` still pair, and a detached page reads at the page's rate.
 - **Reading follows the polling rules.** With the page on screen
   (`begin`/`end`): local sessions every 3 s, remote workspaces every other
   tick, one ssh at a time. With only the island watching

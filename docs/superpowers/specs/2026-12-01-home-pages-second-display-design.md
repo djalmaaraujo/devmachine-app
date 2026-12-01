@@ -160,9 +160,12 @@ The owner picked 1.
 
 ### Home in its own window
 
-- A new scene, `Window("Home", id: "home")`. The owner asked for a separate
+- A window of its own, built by hand (`NSWindow` with an `NSHostingView`),
+  not a `Window` scene: the island and the model open it too, and neither
+  can call `openWindow`. *(builder's call)* The owner asked for a separate
   window, which is the case `docs/claude/ui.md` allows; that file gains the
-  exception.
+  exception. Until pages add `home-pages.json`, which places are detached is
+  kept in `UserDefaults`.
 - "Open Home in its own window" (View menu, palette, and a button on Home
   beside "+") opens it and marks Home as detached. Closing that window, or
   "Bring Home back", ends it. The state is kept across launches.
@@ -189,7 +192,7 @@ The owner picked 1.
 
 ### All in one in its own window
 
-- A second scene, `Window("All in one", id: "focus")`, with the same rules
+- A second window of the same kind, with the same rules
   as Home's window: opened and closed by "Open All in one in its own
   window" and "Bring All in one back" (View menu, palette, a button on the
   page), state kept across launches, frame and display remembered, the

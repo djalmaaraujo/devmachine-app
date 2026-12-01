@@ -227,6 +227,13 @@ holds the rules that apply everywhere; this file is binding for its area.
   newer CLI. `target: local` runs on this Mac in the home folder, with the
   known tool folders added to PATH (`LocalPATH`), `/bin/sh -c` for
   `shell: true`.
+- **Home's polls follow a count of canvases** (`MountCount`, Core;
+  `HomeBoardController.canvasAppeared`/`canvasDisappeared`). Home can move to
+  its own window (see `ui.md`), and the window it leaves may unmount its
+  canvas after the other mounted: a plain start and stop left the new canvas
+  with no polls. In its own window Home is always on screen, so it polls
+  while the main window shows a session. There, `referenceWidth` is the
+  canvas width: no sidebar is beside it.
 - **One run in flight per widget; polls only while Home is on screen.**
   `SourceSchedule` runs a poll on its interval (floors: command and url 5s,
   session 2s, prompt 15m; prompt defaults to manual), a manual widget only on

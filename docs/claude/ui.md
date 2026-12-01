@@ -25,6 +25,33 @@ When the owner asks for a feature or "a page", he wants something that loads
   Existing exception: the **Files** window is contextual per-workspace (opened
   from the sidebar folder button) and stays a window for now.
 
+## A place in its own window (`DetachedPlace`, `DetachedWindows`)
+- **Home and All in one can each leave the main window**, because the owner
+  asked for it: a second display works as a control panel. No other page
+  does, and there is no second main window.
+- **A place is drawn once.** `DetachedPlaces` (which places are out,
+  `UserDefaults` key `detachedPlaces`, nothing kept in demo mode or under
+  XCTest) decides: out, the place is mounted in its window and the main
+  window draws `DetachedPlaceholder` where it was (`MainPaneVisibility.home`,
+  `PageHost`). Never mount the canvas or `FocusPage` in both.
+- **The windows are built by hand** (`DetachedWindows`, an `NSWindow` with an
+  `NSHostingView`), not `Window` scenes: the island and `AppModel.showPage`
+  open them, and neither can call `openWindow`. The App hands the page over
+  with the main window's environment objects (`restoreDetachedWindows`); a
+  new environment object on `ContentView` that Home or All in one reads goes
+  there too, or the detached window crashes on it.
+- **Closing the window brings the place back**, the same as "Bring … Back"
+  (View menu, palette, the button on the place, the placeholder).
+- **Where it opens** (`DetachedWindowPlacement`, Core): the saved frame while
+  enough of it is on a display, else the display the main window is not on,
+  filled; with one display, a 960x640 window. "Move … to the Next Display"
+  goes round the displays.
+- The title bar is transparent and keeps its buttons; the page starts under
+  it, so the strip drags the window. `\.isDetachedWindow` tells a view it has
+  no sidebar beside it.
+- A session picked in a detached window opens in the main window, which
+  comes forward.
+
 ## Command palette (⌘K)
 - `CommandRegistry` builds every command from a `PaletteContext` (plain values:
   workspaces, sessions, machines, the current terminal). A fixed command carries
