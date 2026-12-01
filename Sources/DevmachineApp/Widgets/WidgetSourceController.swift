@@ -99,6 +99,16 @@ final class WidgetSourceController: ObservableObject {
 
     func history(_ id: String) -> [SparklinePoint] { histories[id]?.points ?? [] }
 
+    /// Two Homes may hold a widget with the same id; each keeps its own
+    /// history, under the page's name.
+    private(set) lazy var historySurface: String = surface
+
+    func keepHistory(under name: String) {
+        guard name != historySurface else { return }
+        historySurface = name
+        histories = [:]
+    }
+
     /// A source whose approval hash cannot be built waits with an empty hash,
     /// which no decision can allow; its state carries the refusal.
     func approvalState(_ id: String) -> ApprovalState {
@@ -127,7 +137,7 @@ final class WidgetSourceController: ObservableObject {
             heldStreams.remove(id)
         }
         for entry in next where entry.source.view.kind == "sparkline" && histories[entry.id] == nil {
-            histories[entry.id] = historyStore.load(surface: surface, id: entry.id)
+            histories[entry.id] = historyStore.load(surface: historySurface, id: entry.id)
         }
         replaceJobs()
         tick()
@@ -386,7 +396,7 @@ final class WidgetSourceController: ObservableObject {
         histories[id] = history
         let saved = history
         let store = historyStore
-        let surface = self.surface
+        let surface = historySurface
         Self.historyQueue.async {
             do {
                 try store.save(saved, surface: surface, id: id)

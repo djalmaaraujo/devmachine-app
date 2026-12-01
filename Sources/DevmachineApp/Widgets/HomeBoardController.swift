@@ -19,9 +19,18 @@ enum HomeBoardError: LocalizedError, Equatable {
 /// the once-only placements, and the refresh schedule.
 @MainActor
 final class HomeBoardController: ObservableObject {
-    static let shared = HomeBoardController()
+    static let shared = HomeBoardController(pagesFile: HomePagesFile(fileURL: HomeBoardController.pagesURL()))
 
     @Published private(set) var store: BoardStore?
+    /// Every Home, the first one first; only `current` has a board open.
+    @Published private(set) var pages: [HomePage] = [.first]
+    @Published private(set) var current: HomePage = .first
+    /// +1 when the last change of page went forward, so the canvas slides
+    /// in from the right side.
+    @Published private(set) var pageDirection = 1
+    @Published var pagesError: String?
+    /// The palette asked for a new page: the dots row shows the name prompt.
+    @Published var asksForNewPage = false
     @Published private(set) var placementsError: String?
     /// The CLI did not say where its configuration lives, so no board can open.
     @Published private(set) var configurationUnknown = false
@@ -42,6 +51,10 @@ final class HomeBoardController: ObservableObject {
     private var handedConfigDirectory: String?
     private let configPath: @Sendable () async -> String?
     private var injectedSources: WidgetSourceController?
+    private let pagesFile: HomePagesFile
+    private var pagesState: HomePagesState
+    private var configDirectory: String?
+    private var pagesWatcher: BoardFileWatcher?
     private var mounts = MountCount()
     private static let log = AppLogChannel(category: "widgets")
 
@@ -51,8 +64,11 @@ final class HomeBoardController: ObservableObject {
         configPath: @escaping @Sendable () async -> String? = {
             await Task.detached { try? DevmachineCLI.resolve().configPath().path }.value
         },
-        sources: WidgetSourceController? = nil
+        sources: WidgetSourceController? = nil,
+        pagesFile: HomePagesFile = HomePagesFile(fileURL: nil)
     ) {
+        self.pagesFile = pagesFile
+        self.pagesState = pagesFile.load()
         self.placementsFile = placementsFile
         self.placements = placementsFile.load()
         self.catalog = catalog
@@ -67,6 +83,12 @@ final class HomeBoardController: ObservableObject {
         let created = WidgetSourceController(runners: WidgetSourceLive.runners())
         injectedSources = created
         return created
+    }
+
+    /// Nil in demo mode and under XCTest: the pages are then kept in memory.
+    static func pagesURL() -> URL? {
+        guard !DemoMode.isActive, NSClassFromString("XCTestCase") == nil else { return nil }
+        return WidgetPlacementsFile.defaultFileURL.deletingLastPathComponent().appendingPathComponent("home-pages.json")
     }
 
     static func placementsURL(environment: [String: String] = ProcessInfo.processInfo.environment) -> URL {
@@ -118,18 +140,169 @@ final class HomeBoardController: ObservableObject {
     }
 
     func open(configDirectory: String) {
+        self.configDirectory = configDirectory
+        configurationUnknown = false
+        refreshPages()
+        let stored = pages.first { $0.name != nil && $0.name == pagesState.current }
+        openStore(for: stored ?? .first)
+    }
+
+    /// The first page gets the default board; any other starts empty.
+    private func openStore(for page: HomePage) {
+        guard let configDirectory else { return }
+        let first = page.isFirst
         let store = BoardStore(
-            fileURL: BoardStore.homeFileURL(configDirectory: configDirectory),
+            fileURL: HomePages.url(configDirectory: configDirectory, page: page),
             makeDefault: { [weak self] in
+                guard first else { return Board(surface: DefaultBoard.surface, widgets: []) }
                 guard let self else { return DefaultBoard.make(harnesses: []) }
                 return self.defaultBoard(self.canvasWidth)
             })
         watcher = nil
         watchedFolder = nil
-        configurationUnknown = false
+        current = page
+        if injectedSources != nil || !page.isFirst { sources.keepHistory(under: page.id) }
         self.store = store
         store.load()
         watchIfNeeded(store)
+    }
+
+    /// The disk is the list of pages; the stored order only sorts it.
+    func refreshPages() {
+        guard let configDirectory else { return }
+        let folder = HomePages.folder(configDirectory: configDirectory)
+        let next = HomePages.pages(disk: HomePages.names(inFolder: folder), stored: pagesState.order)
+        if next != pages { pages = next }
+        if pagesWatcher == nil, FileManager.default.fileExists(atPath: folder.path) {
+            pagesWatcher = BoardFileWatcher(fileURL: folder.appendingPathComponent(".pages")) { [weak self] in
+                self?.pagesChangedOnDisk()
+            }
+        }
+    }
+
+    private func pagesChangedOnDisk() {
+        refreshPages()
+        leaveAMissingPage()
+    }
+
+    /// The current page's file is gone: nothing is flushed, or the pending
+    /// write would bring the file back.
+    @discardableResult
+    private func leaveAMissingPage() -> Bool {
+        guard !pages.contains(current) else { return false }
+        pageDirection = -1
+        openStore(for: .first)
+        pagesState.current = nil
+        savePagesState()
+        return true
+    }
+
+    /// A change still waiting is written to the page being left first.
+    func show(_ page: HomePage) {
+        guard page != current, pages.contains(page) else { return }
+        let from = pages.firstIndex(of: current) ?? 0
+        let to = pages.firstIndex(of: page) ?? 0
+        pageDirection = to >= from ? 1 : -1
+        store?.flush()
+        openStore(for: page)
+        pagesState.current = page.name
+        savePagesState()
+    }
+
+    func step(_ offset: Int) {
+        if let next = HomePages.step(offset, from: current, in: pages) { show(next) }
+    }
+
+    func canStep(_ offset: Int) -> Bool {
+        HomePages.step(offset, from: current, in: pages) != nil
+    }
+
+    private var pageNames: [String] { pages.compactMap(\.name) }
+
+    @discardableResult
+    func addPage(named typed: String) -> Bool {
+        guard let configDirectory else { return false }
+        do {
+            let name = try HomePages.name(from: typed, taken: pageNames).get()
+            guard FileManager.default.fileExists(atPath: configDirectory) else { throw HomeBoardError.noConfigurationFolder }
+            let url = HomePages.url(configDirectory: configDirectory, page: HomePage(name: name))
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let empty = Board(surface: DefaultBoard.surface, widgets: [])
+            try Data(empty.encodeFile().utf8).write(to: url, options: .atomic)
+            pagesState.order = pageNames + [name]
+            refreshPages()
+            show(HomePage(name: name))
+            return true
+        } catch {
+            pagesError = error.localizedDescription
+            return false
+        }
+    }
+
+    @discardableResult
+    func renamePage(_ page: HomePage, to typed: String) -> Bool {
+        guard let configDirectory, let old = page.name else { return false }
+        do {
+            let name = try HomePages.name(from: typed, taken: pageNames.filter { $0 != old }).get()
+            guard name != old else { return true }
+            if page == current { store?.flush() }
+            try FileManager.default.moveItem(
+                at: HomePages.url(configDirectory: configDirectory, page: page),
+                to: HomePages.url(configDirectory: configDirectory, page: HomePage(name: name)))
+            pagesState.order = pageNames.map { $0 == old ? name : $0 }
+            let wasCurrent = page == current
+            refreshPages()
+            if wasCurrent {
+                openStore(for: HomePage(name: name))
+                pagesState.current = name
+            }
+            savePagesState()
+            return true
+        } catch {
+            pagesError = error.localizedDescription
+            return false
+        }
+    }
+
+    /// The file goes to the Trash, so a deleted Home can be put back.
+    @discardableResult
+    func deletePage(_ page: HomePage, trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) -> Bool {
+        guard let configDirectory, !page.isFirst else { return false }
+        do {
+            if page == current { show(HomePages.step(-1, from: page, in: pages) ?? .first) }
+            try trash(HomePages.url(configDirectory: configDirectory, page: page))
+            pagesState.order = pageNames.filter { $0 != page.name }
+            refreshPages()
+            savePagesState()
+            return true
+        } catch {
+            pagesError = error.localizedDescription
+            return false
+        }
+    }
+
+    /// The first page stays first.
+    func movePage(_ page: HomePage, by offset: Int) {
+        guard let name = page.name else { return }
+        var names = pageNames
+        guard let index = names.firstIndex(of: name), names.indices.contains(index + offset) else { return }
+        names.swapAt(index, index + offset)
+        pagesState.order = names
+        refreshPages()
+        savePagesState()
+    }
+
+    func canMovePage(_ page: HomePage, by offset: Int) -> Bool {
+        guard let name = page.name, let index = pageNames.firstIndex(of: name) else { return false }
+        return pageNames.indices.contains(index + offset)
+    }
+
+    private func savePagesState() {
+        do {
+            try pagesFile.save(pagesState)
+        } catch {
+            Self.log.error("saving the Home pages failed: \(error.localizedDescription)")
+        }
     }
 
     /// After the packages change: the catalog may have new widgets, and the
@@ -142,6 +315,8 @@ final class HomeBoardController: ObservableObject {
 
     private func reloadBoard() {
         guard let store else { return openFromConfiguration() }
+        refreshPages()
+        guard !leaveAMissingPage() else { return }
         store.load()
         watchIfNeeded(store)
     }
@@ -190,7 +365,7 @@ final class HomeBoardController: ObservableObject {
 
     func applyPlaces(canvasWidth: Int, enabledHarnesses: Set<String>) {
         self.canvasWidth = canvasWidth
-        guard let store, store.canEdit, let board = store.board, let catalog = catalog.catalog else { return }
+        guard current.isFirst, let store, store.canEdit, let board = store.board, let catalog = catalog.catalog else { return }
         let firstHarness = enabledHarnesses.sorted().first
         let shown: Set<String> = Set(board.widgets.compactMap { (widget: BoardWidget) -> String? in
             guard case let .ready(resolved)? = resolution(of: widget), resolved.provider == "app/harness-usage" else { return nil }
@@ -280,9 +455,11 @@ final class HomeBoardController: ObservableObject {
         guard let store, store.canEdit, let board = store.board else { return false }
         let instance = WidgetPlacer.newInstance(of: widget, on: board, canvasWidth: canvasWidth, catalog: catalog.catalog)
         store.update { $0.widgets.append(instance) }
-        var next = placements
-        next.insert(widget.name, on: board.surface)
-        savePlacements(next)
+        if current.isFirst {
+            var next = placements
+            next.insert(widget.name, on: board.surface)
+            savePlacements(next)
+        }
         return true
     }
 
@@ -293,6 +470,7 @@ final class HomeBoardController: ObservableObject {
     func resetHome() throws {
         guard let store else { throw HomeBoardError.noConfiguration }
         guard try store.reset() else { throw HomeBoardError.noConfigurationFolder }
+        guard current.isFirst else { return }
         var next = placements
         next.reset(store.surface)
         placements = next
@@ -353,7 +531,7 @@ final class HomeBoardController: ObservableObject {
 
 extension HomeBoardController: WidgetEditTarget {
     var editSurface: String { DefaultBoard.surface }
-    var editFileName: String { "home.yml" }
+    var editFileName: String { current.fileName }
     var canEdit: Bool { store?.canEdit ?? false }
     var editCatalog: WidgetCatalog? { catalog.catalog }
 

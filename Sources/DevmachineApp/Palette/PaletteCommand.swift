@@ -46,6 +46,8 @@ enum PaletteAction: Equatable {
     case addSubdomain(machine: String?)
     case addWidget
     case toggleDetached(DetachedPlace)
+    case showHome(HomePage)
+    case newHome
     case moveDetached(DetachedPlace)
     case sendFile(TerminalKind)
     case endSession
@@ -107,6 +109,8 @@ struct PaletteContext {
     var currentWorkspaceAlias: String?
     var activePage: AppPage?
     var detached: Set<DetachedPlace> = []
+    var homePages: [HomePage] = [.first]
+    var currentHome: HomePage = .first
     var cliUpdate: CLIUpdateNotice?
     var previewTargets: [PalettePreviewGroup] = []
     var chats: [ChatRecord] = []

@@ -23,6 +23,7 @@ struct DevmachineApp: App {
     @StateObject private var paletteRecents = PaletteRecentsStore()
     @StateObject private var updates: UpdateController
     @ObservedObject private var detachedPlaces = DetachedPlaces.shared
+    @ObservedObject private var homeBoard = HomeBoardController.shared
 
     init() {
         _ = SettingsStore.shared
@@ -301,6 +302,13 @@ struct DevmachineApp: App {
                 Divider()
                 Button("Maximize Pane") { model.toggleMaximize() }
                     .keyboardShortcut(.return, modifiers: [.command, .shift])
+                Divider()
+                Button("Previous Home") { withAnimation(HomePageDots.animation) { homeBoard.step(-1) } }
+                    .keyboardShortcut(.leftArrow, modifiers: [.command, .control])
+                    .disabled(!homeBoard.canStep(-1))
+                Button("Next Home") { withAnimation(HomePageDots.animation) { homeBoard.step(1) } }
+                    .keyboardShortcut(.rightArrow, modifiers: [.command, .control])
+                    .disabled(!homeBoard.canStep(1))
                 Divider()
                 ForEach(DetachedPlace.allCases, id: \.self) { place in
                     let detached = detachedPlaces.isDetached(place)

@@ -54,6 +54,19 @@ final class CommandRegistryTests: XCTestCase {
         XCTAssertTrue(all.map(\.title).contains("Open All in one in Its Own Window"))
     }
 
+    func testEveryOtherHomeIsAGoToAndNewHomeIsAlwaysThere() {
+        var pages = context()
+        XCTAssertEqual(commands(pages).first { $0.title == "New Home…" }?.action, .newHome)
+        XCTAssertFalse(commands(pages).contains { $0.title.hasPrefix("Home: ") })
+        let panel = HomePage(name: "panel")
+        pages.homePages = [.first, panel]
+        pages.currentHome = panel
+        let titles = commands(pages).map(\.title)
+        XCTAssertTrue(titles.contains("Home: Home"))
+        XCTAssertFalse(titles.contains("Home: panel"))
+        XCTAssertEqual(commands(pages).first { $0.title == "Home: Home" }?.action, .showHome(.first))
+    }
+
     private func commands(_ context: PaletteContext) -> [PaletteCommand] {
         CommandRegistry.commands(in: context)
     }

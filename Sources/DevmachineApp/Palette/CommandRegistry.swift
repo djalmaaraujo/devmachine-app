@@ -20,8 +20,23 @@ enum CommandRegistry {
             + machineCommands(context)
             + chatCommands(context)
             + detachedCommands(context)
+            + homePageCommands(context)
             + logCommands(context)
             + settingsCommands()
+    }
+
+    /// One "Go to" per Home that is not on screen (only once there is more
+    /// than one), and New Home.
+    static func homePageCommands(_ context: PaletteContext) -> [PaletteCommand] {
+        let keywords = ["home", "page", "dashboard", "desktop", "board", "panel"]
+        let others = context.homePages.count > 1 ? context.homePages.filter { $0 != context.currentHome } : []
+        return others.map { page in
+            PaletteCommand(
+                id: "go.home-page." + page.id, title: "Home: \(page.title)", subtitle: "", category: .goTo,
+                systemImage: "house", keywords: keywords, action: .showHome(page))
+        } + [PaletteCommand(
+            id: "action.new-home", title: "New Home…", subtitle: "another page of widgets", category: .action,
+            systemImage: "plus.rectangle.on.rectangle", keywords: keywords + ["new", "add"], action: .newHome)]
     }
 
     /// Open or bring back each place that can live in its own window; the

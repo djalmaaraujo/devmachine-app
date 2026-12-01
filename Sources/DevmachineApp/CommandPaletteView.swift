@@ -37,6 +37,8 @@ struct CommandPaletteView: View {
         context.currentWorkspaceAlias = model.currentWorkspaceAlias
         context.activePage = model.activePage
         context.detached = DetachedPlaces.shared.detached
+        context.homePages = HomeBoardController.shared.pages
+        context.currentHome = HomeBoardController.shared.current
         context.cliUpdate = updates.cliNotice
         context.chats = chats.visibleChats
         context.chatSettings = chats.settings

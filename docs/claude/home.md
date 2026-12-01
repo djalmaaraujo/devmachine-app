@@ -36,8 +36,38 @@ holds the rules that apply everywhere; this file is binding for its area.
   `\.collapsedSidebarButtonFrame` (nil while the sidebar shows); HomeView
   measures itself in the same space. It once covered the first card's name.
 
+## Several Homes (`HomePage`, `HomePages`, `HomePageDots`)
+- **The first Home is `boards/home.yml`; every other is
+  `boards/home/<name>.yml`, with `surface: home`.** The file name is the
+  page's name on screen. The contract and the board format did not change:
+  the CLI needs `--page` before it can edit a page other than the first, and
+  until then only the app does.
+- **The disk is the list.** Every `.yml` in `boards/home/` is a page,
+  whatever its name; a name the app makes is lower-case letters, digits and
+  `-`, at most 32 (`HomePages.slug`), and never `home`.
+  `Application Support/Devmachine/home-pages.json` (`HomePagesFile`) keeps
+  only the order and the current page; a page it does not list goes last, a
+  listed page with no file is dropped. Nothing is kept in demo mode or under
+  XCTest.
+- **One page is alive.** `HomeBoardController` holds one `store`, for
+  `current`; `show(_:)` flushes the page it leaves, then opens the other.
+  One runtime driver and one `WidgetSourceController` serve every page, so a
+  page that is not on screen runs nothing. Sparkline history is kept under
+  the page's id (`keepHistory(under:)`); the first page keeps `home`.
+- **Only the first page gets the default board and `places`.** A new page is
+  an empty board. The gallery, the editor and reset act on the current page.
+- **A page whose file is gone is left without a flush**
+  (`leaveAMissingPage`): a pending write would bring the file back.
+- **Delete moves the file to the Trash**, after asking. The first page is
+  never renamed, moved or deleted.
+- **Turning the page**: the dots under Home (44 pt targets, "+" makes a
+  page, right click renames, moves and deletes), a sideways drag of 60 pt
+  that did not move or resize a widget, a two-finger scroll of 80 pt
+  (`ScrollSwipeReader`, which never takes the event), ⌃⌘← and ⌃⌘→, and the
+  palette. `HomeSwipe.step` decides; there is no wrap at either end.
+
 ## Home widgets
-- **Home is `<config>/boards/home.yml`, nothing else.** `<config>` is what
+- **Home is `<config>/boards/home.yml`, nothing else** (and the pages above). `<config>` is what
   `devmachine --format json config path` answers (`DevmachineCLI.configPath()`,
   called by `HomeBoardController.start()` off the main thread; it honours
   `DEVMACHINE_CONFIG`), never `AppSettings.opsRepoPath`.

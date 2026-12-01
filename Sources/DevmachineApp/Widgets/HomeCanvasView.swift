@@ -32,6 +32,8 @@ struct HomeCanvasView: View {
     @State private var clockRect: CGRect?
     @State private var editing: WidgetEditRequest?
     @State private var newWidget = NewWidgetHandoff()
+    @State private var widgetDragging = false
+    @State private var swipeSpoiled = false
 
     init(controller: HomeBoardController) {
         self.controller = controller
@@ -46,8 +48,13 @@ struct HomeCanvasView: View {
                 if let store = controller.store {
                     BoardCanvasLayer(
                         controller: controller, store: store, catalog: catalog, canvasSize: size,
-                        referenceWidth: referenceWidth(size.width), clockRect: $clockRect, editing: $editing)
+                        referenceWidth: referenceWidth(size.width), clockRect: $clockRect, editing: $editing,
+                        dragging: $widgetDragging)
                         .offset(y: topInset)
+                        .id(controller.current.id)
+                        .transition(.asymmetric(
+                            insertion: .move(edge: controller.pageDirection > 0 ? .trailing : .leading),
+                            removal: .move(edge: controller.pageDirection > 0 ? .leading : .trailing)))
                 }
                 catalogNotice
             }
@@ -61,9 +68,15 @@ struct HomeCanvasView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ScrollSwipeReader(onSwipe: turnPage))
         .background(WallpaperBackground(mapPlacement: mapPlacement))
         .clipped()
+        .simultaneousGesture(pageSwipe)
         .overlay(alignment: .topTrailing) { addButton }
+        .overlay(alignment: .bottom) {
+            HomePageDots(controller: controller)
+                .padding(.bottom, m.space.md)
+        }
         .sheet(item: $editing) { request in
             WidgetEditorSheet(request: request, target: controller, onDone: { editing = nil })
         }
@@ -78,6 +91,24 @@ struct HomeCanvasView: View {
             controller.canvasAppeared(providers: AppWidgetProviders(usage: usage, stats: stats, prs: prStore))
         }
         .onDisappear { controller.canvasDisappeared() }
+    }
+
+    /// A sideways drag turns the page, unless it moved or resized a widget.
+    private var pageSwipe: some Gesture {
+        DragGesture(minimumDistance: 40)
+            .onChanged { _ in if widgetDragging { swipeSpoiled = true } }
+            .onEnded { value in
+                defer { swipeSpoiled = false }
+                guard !swipeSpoiled, !widgetDragging,
+                      let step = HomeSwipe.step(dx: value.translation.width, dy: value.translation.height)
+                else { return }
+                turnPage(step)
+            }
+    }
+
+    private func turnPage(_ step: Int) {
+        guard controller.canStep(step) else { return }
+        withAnimation(HomePageDots.animation) { controller.step(step) }
     }
 
     /// A missing `home.yml` is written when the board opens, so the board
@@ -262,6 +293,7 @@ private struct BoardCanvasLayer: View {
     let referenceWidth: Double
     @Binding var clockRect: CGRect?
     @Binding var editing: WidgetEditRequest?
+    @Binding var dragging: Bool
     @EnvironmentObject private var settingsStore: SettingsStore
     @EnvironmentObject private var usage: HarnessUsageStore
     @EnvironmentObject private var model: AppModel
@@ -329,7 +361,11 @@ private struct BoardCanvasLayer: View {
         }
         .onChange(of: clockDisplayRect, initial: true) { _, rect in clockRect = rect }
         .onChange(of: store.board) { _, _ in drag = nil }
-        .onDisappear { drag = nil }
+        .onChange(of: drag != nil) { _, held in dragging = held }
+        .onDisappear {
+            drag = nil
+            dragging = false
+        }
     }
 
     /// Clamping pulls every widget back inside the canvas, so while the

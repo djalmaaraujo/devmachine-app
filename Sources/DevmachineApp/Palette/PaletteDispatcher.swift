@@ -1,3 +1,4 @@
+import SwiftUI
 import AppKit
 import DevmachineCore
 
@@ -87,6 +88,15 @@ struct PaletteDispatcher {
         perform(command.action)
     }
 
+    /// Home is in its own window or in the main one, never both.
+    private func revealHome() {
+        if DetachedPlaces.shared.isDetached(.home) {
+            DetachedWindows.shared.show(.home)
+        } else {
+            model.goHome()
+        }
+    }
+
     private func perform(_ action: PaletteAction) {
         switch action {
         case .goHome: model.goHome()
@@ -121,6 +131,12 @@ struct PaletteDispatcher {
             model.requestAddSubdomain()
         case .addWidget: model.requestWidgetGallery()
         case let .toggleDetached(place): DetachedWindows.shared.toggle(place)
+        case let .showHome(page):
+            revealHome()
+            withAnimation(HomePageDots.animation) { HomeBoardController.shared.show(page) }
+        case .newHome:
+            revealHome()
+            HomeBoardController.shared.asksForNewPage = true
         case let .moveDetached(place): DetachedWindows.shared.moveToNextDisplay(place)
         case let .sendFile(kind): system.chooseFileAndSend(to: kind)
         case .endSession: model.requestEndSession()
