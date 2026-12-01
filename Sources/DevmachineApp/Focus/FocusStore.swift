@@ -185,6 +185,13 @@ final class FocusStore: ObservableObject {
         return isHidden(card) ? nil : card
     }
 
+    /// How many views read at the page's rate right now; a widget's begin
+    /// and end must leave it where they found it.
+    var viewerCount: Int { viewers }
+
+    /// When a card's question was first read off its session's screen.
+    func waitingSince(_ card: FocusCard) -> Date? { firstSeen[card.id] }
+
     var workingCount: Int {
         sessions.filter { if case .working = $0.state { return true } else { return false } }.count
     }
@@ -192,6 +199,11 @@ final class FocusStore: ObservableObject {
     func begin(model: AppModel) {
         viewers += 1
         startLoop()
+    }
+
+    /// Takes a viewer without starting the loop, for tests of who counts.
+    func beginForTests() {
+        viewers += 1
     }
 
     func end() {

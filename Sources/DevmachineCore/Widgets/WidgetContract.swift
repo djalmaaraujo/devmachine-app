@@ -420,6 +420,7 @@ extension WidgetContract {
             "app/pull-requests-panel": Provider(
                 args: [:], minEvery: "5s", returns: ["pull_requests": "list", "owners": "list", "error": "string?"]),
             "app/usage-panel": Provider(args: [:], minEvery: "5s", returns: ["harnesses": "list"]),
+            "app/agent-approvals": Provider(args: [:], minEvery: "5s", returns: ["waiting": "list"]),
         ],
         packageProvider: PackageProviderRules(
             name: "<package>/<command>", reserved: ["app"], minEvery: "5s",
@@ -444,6 +445,7 @@ extension WidgetContract {
             "app.brand": ViewSpec(accepts: ["app/brand"], layouts: ["slot"]),
             "app.pull-requests-panel": ViewSpec(accepts: ["app/pull-requests-panel"], layouts: ["tabs", "canvas", "stack"]),
             "app.usage-panel": ViewSpec(accepts: ["app/usage-panel"], layouts: ["tabs"]),
+            "app.agent-approvals": ViewSpec(accepts: ["app/agent-approvals"], layouts: ["canvas"], grows: true),
             "text": ViewSpec(accepts: ["text", "lines", "ansi"], fields: [
                 "wrap": FieldSpec(type: "bool", defaultValue: .bool(true)),
                 "tail": FieldSpec(type: "int", min: .int(1), max: .int(2000)),

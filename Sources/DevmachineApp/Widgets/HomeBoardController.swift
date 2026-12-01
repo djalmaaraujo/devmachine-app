@@ -406,8 +406,7 @@ final class HomeBoardController: ObservableObject {
     }
 
     func resolution(of widget: BoardWidget) -> WidgetResolution? {
-        if widget.isInline { return WidgetResolution.resolveInline(widget, catalog: catalog.catalog) }
-        return catalog.catalog.map { WidgetResolution.resolve(widget, in: $0) }
+        HomeCatalog.resolve(widget, catalog: catalog.catalog)
     }
 
     func applyPlaces(canvasWidth: Int, enabledHarnesses: Set<String>) {

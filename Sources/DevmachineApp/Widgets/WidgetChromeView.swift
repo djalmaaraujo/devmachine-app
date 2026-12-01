@@ -232,6 +232,7 @@ struct WidgetChromeView: View {
             .opacity(0)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            .environment(\.widgetIsMeasureCopy, true)
     }
 
     @ViewBuilder

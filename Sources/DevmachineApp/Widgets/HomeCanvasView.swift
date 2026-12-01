@@ -279,7 +279,7 @@ struct WidgetGalleryPopover: View {
         WidgetGalleryView(
             surface: DefaultBoard.surface,
             catalog: catalog.catalog,
-            entries: catalog.catalog.map { WidgetGallery.entries($0, surface: DefaultBoard.surface) } ?? [],
+            entries: HomeCatalog.galleryEntries(catalog.catalog),
             failure: catalog.failureMessage,
             blockedReason: { _ in controller.addBlockedReason },
             onAdd: { widget in if controller.add(widget, canvasWidth: canvasWidth) { onAdded() } },

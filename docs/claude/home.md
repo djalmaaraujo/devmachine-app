@@ -425,6 +425,63 @@ holds the rules that apply everywhere; this file is binding for its area.
     as tall as its rows (30 pt each), and a cap draws the rows that fit
     over "+N more" (`SourceWidgetLayout.listFit`, the list view's rule);
     under one row's height it draws the first row without its bar.
+- **Agent widgets are the app's own views over its own stores**
+  (`AgentWidgetViews.swift`; the pure rules in Core, `Focus/AgentWidgets.swift`).
+  Each is an app widget (`source: {kind: provider, name: app/<name>}`, view
+  `app.<name>`, `layouts: ["canvas"]`): it opens no connection of its own
+  and only reads a shared store. Engine stays 1.8, as it did for the
+  control and dashboard views; the release that ships these decides the
+  bump.
+  - **They are built in, so Home can add them before any CLI knows them**
+    (`AppHomeWidgets`, `HomeCatalog`, Core). `HomeCatalog.merged` adds each
+    one the CLI's catalog does not list; a catalog entry of the same name
+    wins. `HomeBoardController.resolution(of:)` and the "+" gallery read
+    the merged catalog, so the gallery lists them even while the catalog
+    loads or failed, and a built-in entry resolves with no catalog at all
+    (any other typed entry still waits, never "Widget not found"). The
+    board keeps a typed entry (`type: devmachine-app/agent-approvals`),
+    never an inline one: a type the CLI does not know is not a board
+    problem there (`ValidateBoard`), while an inline `app/…` provider it
+    does not know would make the whole board invalid for every CLI edit.
+    They have no `places`: nothing puts one on a board by itself.
+  - **Every agent widget draws in `AgentWidgetCard`** and presses through
+    `AgentTouchButton` (at least 44 pt, as wide as its row; nothing depends
+    on hover). Under 200 pt wide or 132 pt high (`AgentWidgetDensity`) a
+    widget says one line and the card opens what it is about: a row with a
+    44 pt target does not fit the 160x80 minimum. A press that opens a
+    session or a page goes through `AgentWidgetOpen`, which brings the main
+    window forward from a detached Home (a panel that never takes key).
+  - **`app.agent-approvals`** (`devmachine-app/agent-approvals`, grows) is
+    `FocusStore.cards` as rows, in the store's order (questions before
+    finished turns, oldest first): kind, session, workspace, how long it
+    has waited (`FocusStore.waitingSince`), what is asked
+    (`AgentAskCopy.asked`) and one button per option of a menu. A finished
+    turn has no buttons; a press anywhere else on a row opens the session
+    in the main window. Answering is `FocusStore.choose`, the All in one
+    page's own path; the widget types nothing else.
+  - **A stray touch never approves** (`AnswerConfirm`, `AnswerTap`,
+    `ArmedAnswer`, Core; `AgentWidgetsTests`). An option goes out on one
+    tap only when it plainly refuses (its label starts with no, cancel,
+    deny, reject, decline, don't, stop, skip, keep planning, not now,
+    abort, dismiss or never, and names no action such as yes, allow, run,
+    delete or proceed) or is the one that opens a text input
+    (`AgentAsk.freeTextOption`), which sends nothing. **Every other option
+    is armed by the first tap and sent only by a tap on Confirm**, a
+    different button in a different place: the screen's text cannot prove
+    an option is harmless, so the rule confirms when in doubt ("Don't
+    allow" is confirmed too, because it names allow). Confirm counts from
+    0.6 s after the arm (a touch that bounces is not a decision) to 8 s,
+    then the arm is dropped. The arm names the card's id, which carries
+    the screen's text: a session that asks something else, or another
+    session, matches nothing. A second tap on the armed option keeps the
+    first tap's time and never sends.
+  - **Reading follows `focus.md`**: a widget is one viewer of `FocusStore`
+    only while it is drawn on the Home page in front (`.focusViewer`,
+    `FocusViewerHold`, `ViewerLease`). The begin and end pair whatever the
+    order of appearing, turning the page (`\.homePageIsCurrent`),
+    minimizing (the content is gone) and removing; the unseen copy the
+    chrome keeps to measure a capped widget (`\.widgetIsMeasureCopy`)
+    never reads.
 - **A view with a past keeps one bounded history** (`SparklineHistory`,
   120 points, one file per widget under `widget-history/`, keyed by Home
   page; `WidgetHistoryRule` says which views keep one). A sparkline keeps

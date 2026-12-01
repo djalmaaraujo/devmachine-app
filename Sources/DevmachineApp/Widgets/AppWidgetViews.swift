@@ -394,6 +394,8 @@ struct AppWidgetView: View {
             PRsView()
                 .clipShape(RoundedRectangle(cornerRadius: DMRadius.card))
                 .dmGlass(radius: DMRadius.card, stroke: Color.dmInk.opacity(0.15))
+        case "app.agent-approvals":
+            AgentApprovalsWidgetView(size: size, hugs: hugs)
         default:
             WidgetPlaceholderView(
                 icon: "questionmark.square.dashed", title: "Needs a newer app",

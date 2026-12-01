@@ -49,6 +49,9 @@ holds the rules that apply everywhere; this file is binding for its area.
   read-only. An invalid file on first read draws the default read-only under
   a `DMBanner` naming the file and line (the last good layout once one was
   read); nothing is written until it is valid.
+- **Home has built-in widgets too** (`AppHomeWidgets`, the agent widgets;
+  see `home.md`). They fit the canvas only, so no stack or menu bar gallery
+  lists them and `StackCatalog` does not merge them.
 - **The chrome stays out of the way** (`StackRowModel.showsControls`). A
   widget with its own section header (shortcuts, monitors, shells,
   sub-agents, todo, pull-requests, links) shows grip, chevron and ⋯ in that

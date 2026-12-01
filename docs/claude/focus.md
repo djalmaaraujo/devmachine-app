@@ -57,6 +57,14 @@ holds the rules that apply everywhere; this file is binding for its area.
   With the island off and no page, nothing reads. A paused or held workspace is not read; a failed
   read holds that workspace for 60 s and goes through
   `AppModel.noteSSHFailure`.
+- **Home's agent widgets are viewers too** (`app.agent-approvals`,
+  `app.agent-sessions`; see `home.md`). Each takes one viewer with `begin`
+  while it is drawn on the Home page in front and gives it back with `end`
+  (`FocusViewerHold`, `ViewerLease` in Core): a page kept off screen, a
+  minimized widget and the chrome's unseen measuring copy read nothing.
+  They add no rate of their own: with one on screen the store reads at the
+  page's rate, and with none the island's rule decides as before.
+  `FocusStore.viewerCount` is what the tests hold them to.
 - **Answering types into the session.** An option sends its number with no
   Return. Typed text on a menu first presses the option that opens a text
   input (`AgentAsk.freeTextOption`), or Escape when the menu has none, then
