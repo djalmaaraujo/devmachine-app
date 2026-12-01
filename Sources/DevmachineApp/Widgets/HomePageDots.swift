@@ -42,6 +42,8 @@ struct HomePageDots: View {
         .padding(.horizontal, m.space.xs)
         .dmGlass(radius: DMRadius.pill)
         .opacity(controller.pages.count > 1 ? 1 : 0.6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        .overlay { arrows }
         .onChange(of: controller.asksForNewPage, initial: true) { _, asks in
             guard asks else { return }
             controller.asksForNewPage = false
@@ -75,6 +77,39 @@ struct HomePageDots: View {
         }
     }
 
+    /// A big arrow on each side that has a page: a finger hits it where a
+    /// dot is easy to miss, and a page full of web views leaves no room to
+    /// swipe. Faint, so it does not compete with the widgets under it.
+    private var arrows: some View {
+        HStack {
+            arrow(-1, systemImage: "chevron.left", label: "Previous Home")
+            Spacer(minLength: 0)
+            arrow(1, systemImage: "chevron.right", label: "Next Home")
+        }
+        .padding(.horizontal, m.space.xs)
+    }
+
+    static let arrowSize = CGSize(width: 56, height: 120)
+
+    @ViewBuilder
+    private func arrow(_ step: Int, systemImage: String, label: String) -> some View {
+        if controller.canStep(step) {
+            Button {
+                withAnimation(Self.animation) { controller.step(step) }
+            } label: {
+                Image(systemName: systemImage)
+                    .font(.dm(22, weight: .semibold))
+                    .foregroundStyle(Color.dmRowText)
+                    .frame(width: Self.arrowSize.width, height: Self.arrowSize.height)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .dmGlass(radius: DMRadius.pill)
+            .opacity(0.45)
+            .accessibilityLabel(label)
+        }
+    }
+
     private var isNaming: Binding<Bool> {
         Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })
     }
@@ -100,7 +135,7 @@ struct HomePageDots: View {
         } label: {
             Circle()
                 .fill(isCurrent ? Color.dmInk : Color.dmMuted.opacity(0.6))
-                .frame(width: isCurrent ? 9 : 7, height: isCurrent ? 9 : 7)
+                .frame(width: isCurrent ? 14 : 10, height: isCurrent ? 14 : 10)
                 .frame(width: Self.target, height: Self.target)
                 .contentShape(Rectangle())
         }
