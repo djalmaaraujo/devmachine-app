@@ -13,6 +13,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case launcher
     case stat
     case progress
+    case uptime
 
     public var id: String { rawValue }
 
@@ -29,6 +30,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .launcher: return "Launcher"
         case .stat: return "Stat card"
         case .progress: return "Progress ring"
+        case .uptime: return "Uptime bar"
         }
     }
 
@@ -45,6 +47,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .launcher: return "Open a web page, a session or a workspace with one press."
         case .stat: return "One big number, how it moved, and its past under it."
         case .progress: return "A value against a goal, as a ring with the percent inside."
+        case .uptime: return "How often a check was up, as a strip of slices over a day."
         }
     }
 
@@ -62,6 +65,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .launcher: return "launcher"
         case .stat: return "stat card"
         case .progress: return "progress ring"
+        case .uptime: return "uptime bar"
         }
     }
 
@@ -69,7 +73,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .webPage, .session: return "large"
         case .button, .toggle, .launcher, .progress: return "small"
-        case .command, .urlStatus, .prompt, .buttons, .stat: return "medium"
+        case .command, .urlStatus, .prompt, .buttons, .stat, .uptime: return "medium"
         }
     }
 
@@ -77,7 +81,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     public var isControl: Bool {
         switch self {
         case .button, .toggle, .buttons, .launcher: return true
-        case .command, .urlStatus, .webPage, .prompt, .session, .stat, .progress: return false
+        case .command, .urlStatus, .webPage, .prompt, .session, .stat, .progress, .uptime: return false
         }
     }
 
@@ -87,6 +91,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .stat: return MetricViews.stat
         case .progress: return MetricViews.progress
+        case .uptime: return MetricViews.uptime
         default: return nil
         }
     }
@@ -95,6 +100,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     public var metricParses: [String] {
         switch self {
         case .stat, .progress: return ["number", "json"]
+        case .uptime: return ["text", "number", "json"]
         default: return []
         }
     }
@@ -191,6 +197,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var warn = ""
     public var crit = ""
     public var goal = ""
+    public var okRule = ""
+    public var warnRule = ""
+    public var slices = ""
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -223,7 +232,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
             view = ControlViews.launcher
         case .stat:
             every = "30s"
-        case .progress:
+        case .progress, .uptime:
             break
         }
         if let metric = template.metricView {
@@ -351,6 +360,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .progress:
             shown.formUnion(metricSourceFields(contract: contract))
             shown.formUnion(["goal", "unit", "format", "warn", "crit"])
+        case .uptime:
+            shown.formUnion(metricSourceFields(contract: contract))
+            shown.formUnion(["okRule", "warnRule", "window", "slices"])
         }
         return shown
     }
@@ -385,6 +397,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
             add("format", format, "format", unless: "plain")
             add("warn", warn, "warn")
             add("crit", crit, "crit")
+        case .uptime:
+            add("ok", okRule, "okRule")
+            add("warn", warnRule, "warnRule")
+            add("window", window, "window")
+            add("slices", slices, "slices")
         default: break
         }
         return lines
@@ -398,6 +415,12 @@ public struct InlineWidgetForm: Equatable, Sendable {
         warn = view["warn"]?.text ?? ""
         crit = view["crit"]?.text ?? ""
         goal = view["goal"]?.text ?? ""
+        slices = view["slices"]?.text ?? ""
+        if template == .uptime {
+            okRule = view["ok"]?.text ?? ""
+            warnRule = view["warn"]?.text ?? ""
+            warn = ""
+        }
     }
 
     public var fields: Set<String> { fields() }
@@ -411,7 +434,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button, .toggle, .buttons, .launcher, .stat, .progress: kind = "command"
+        case .command, .button, .toggle, .buttons, .launcher, .stat, .progress, .uptime: kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
         case .session: kind = "session"
@@ -510,7 +533,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         add("    title: \(Self.block(title))", "title")
         let mainField: String
         switch template {
-        case .command, .button, .stat, .progress: mainField = commandStyle == .shell ? "shellLine" : "run"
+        case .command, .button, .stat, .progress, .uptime: mainField = commandStyle == .shell ? "shellLine" : "run"
         case .toggle: mainField = "shellLine"
         case .buttons: mainField = "buttons"
         case .launcher: mainField = "launchKind"
@@ -520,7 +543,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         }
         add("    source:", mainField)
         switch template {
-        case .command, .button, .stat, .progress:
+        case .command, .button, .stat, .progress, .uptime:
             add("      kind: command", commandStyle == .shell ? "shellLine" : "run")
             if commandStyle == .shell {
                 add("      run: \(Self.block(shellLine))", "shellLine")

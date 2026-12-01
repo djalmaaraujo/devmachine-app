@@ -467,19 +467,29 @@ final class WidgetSourceController: ObservableObject {
             Self.log.info("widget \(id) waits for approval")
         case let .failure(error):
             state.error = error
+            record(nil, id: id, view: entry.source.view)
             reportLogin(id, error: error)
             Self.log.error("widget \(id): \(error.title): \(error.details)")
         }
         if states[id] != state { states[id] = state }
     }
 
-    private func record(_ output: SourceOutput, id: String, view: WidgetView) {
-        guard WidgetHistoryRule.keeps(view), let value = try? ValueExtraction.number(from: output, view: view) else { return }
+    /// `output` is nil for a run that failed: an uptime bar counts that
+    /// check as down, and the other views keep no point for it.
+    private func record(_ output: SourceOutput?, id: String, view: WidgetView) {
+        guard WidgetHistoryRule.keeps(view) else { return }
         var history = histories[id] ?? SparklineHistory()
-        if let bucket = WidgetHistoryRule.bucket(view) {
-            history.append(value, at: now(), every: bucket)
+        let bucket = WidgetHistoryRule.bucket(view)
+        if view.kind == MetricViews.uptime, let bucket {
+            let level = output.map { UptimeModel.level(of: $0, view: view) } ?? .bad
+            history.append(level: level, at: now(), every: bucket)
         } else {
-            history.append(value, at: now())
+            guard let output, let value = try? ValueExtraction.number(from: output, view: view) else { return }
+            if let bucket {
+                history.append(value, at: now(), every: bucket)
+            } else {
+                history.append(value, at: now())
+            }
         }
         histories[id] = history
         let saved = history

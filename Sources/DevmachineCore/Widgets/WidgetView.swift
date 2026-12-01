@@ -135,6 +135,8 @@ public struct WidgetView: Hashable, Sendable {
     /// reads one out of the same JSON answer. Neither means 100.
     public var goal: Double?
     public var goalTemplate: String?
+    /// How many slices an uptime bar cuts its window into; nil is 48.
+    public var slices: Int?
 
     public init(kind: String) {
         self.kind = kind
@@ -157,7 +159,11 @@ public struct WidgetView: Hashable, Sendable {
     }
 
     public var windowSeconds: TimeInterval {
-        window ?? StatModel.defaultWindow
+        window ?? (kind == MetricViews.uptime ? UptimeModel.defaultWindow : StatModel.defaultWindow)
+    }
+
+    public var sliceCount: Int {
+        Swift.max(1, slices ?? UptimeModel.defaultSlices)
     }
 }
 
@@ -215,7 +221,7 @@ public enum WidgetViewReader {
             guard let flag = hideZero.bool else { throw WidgetSpecProblem(["hide_zero"], "view.hide_zero must be true or false") }
             view.hideZero = flag
         }
-        if kind == "status" {
+        if known["ok"]?.type == "rule" {
             view.okRule = try rule(fields, "ok", source: source)
             view.warnRule = try rule(fields, "warn", source: source)
         } else {
@@ -249,6 +255,14 @@ public enum WidgetViewReader {
                 throw WidgetSpecProblem(["good"], "view.good \"\(written.text)\" is one of \((spec.values ?? []).joined(separator: ", "))")
             }
             view.good = direction
+        }
+        if let spec = known["slices"], let written = fields["slices"], written != .null {
+            let low = spec.min?.number.map(Int.init) ?? 4
+            let high = spec.max?.number.map(Int.init) ?? SparklineHistory.capacity
+            guard case .int = written, let count = written.number, (low...high).contains(Int(count)) else {
+                throw WidgetSpecProblem(["slices"], "view.slices \(written.text) is outside \(low) to \(high)")
+            }
+            view.slices = Int(count)
         }
         if known["goal"] != nil, let written = fields["goal"], written != .null {
             switch written {

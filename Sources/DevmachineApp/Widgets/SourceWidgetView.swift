@@ -85,6 +85,12 @@ struct SourceWidgetContent: View {
         source.view.kind == "web" && !source.view.border
     }
 
+    /// An uptime bar draws its history, so a failed check is a red slice
+    /// and a badge, never an error in place of the bar.
+    private var drawsFromHistory: Bool {
+        source.view.kind == MetricViews.uptime && !history.isEmpty
+    }
+
     var body: some View {
         if isBareWebPage {
             bodyView
@@ -115,7 +121,7 @@ struct SourceWidgetContent: View {
                 .foregroundStyle(Color.dmInk.opacity(0.85))
                 .lineLimit(1)
             Spacer(minLength: m.space.xs)
-            if let error = state.error, state.output != nil || !state.lines.isEmpty {
+            if let error = state.error, state.output != nil || !state.lines.isEmpty || drawsFromHistory {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.dm(10))
                     .foregroundStyle(Color.dmWarning)
@@ -153,6 +159,8 @@ struct SourceWidgetContent: View {
                               wrap: source.view.wrap, keepsColor: source.view.kind == "terminal", followsNewest: true,
                               hugs: hugs)
             }
+        } else if source.view.kind == MetricViews.uptime, !history.isEmpty {
+            UptimeWidgetView(view: source.view, history: history, hugs: hugs)
         } else if let output = state.output {
             OutputView(
                 source: source, output: output, history: history, density: density, onOpenSession: onOpenSession,
@@ -257,6 +265,8 @@ private struct OutputView: View {
             StatWidgetView(view: view, output: output, history: history, density: density)
         case MetricViews.progress:
             ProgressWidgetView(view: view, output: output, density: density)
+        case MetricViews.uptime:
+            UptimeWidgetView(view: view, history: history, hugs: hugs)
         case "list":
             ListWidgetView(template: view.item, output: output, density: density, hugs: hugs)
         case "markdown":

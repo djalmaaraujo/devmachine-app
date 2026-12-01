@@ -17,6 +17,16 @@ enum MetricColor {
         level == .neutral ? Color.dmAccent : WidgetLevelColor.color(level)
     }
 
+    /// An empty slice is the track colour: no check, so nothing to say.
+    static func slice(_ slice: UptimeModel.Slice) -> Color {
+        switch slice {
+        case .ok: return Color.dmSuccess
+        case .warn: return Color.dmWarning
+        case .down: return Color.dmDanger
+        case .empty: return Color.dmDivider
+        }
+    }
+
     static func tone(_ tone: StatModel.Tone) -> Color {
         switch tone {
         case .good: return Color.dmSuccess
@@ -231,5 +241,112 @@ struct ProgressWidgetView: View {
         }
         .padding(line / 2)
         .frame(width: side, height: side)
+    }
+}
+
+/// The share of checks that were up, over a strip of slices. It draws from
+/// the history alone, so a check that failed still shows as a red slice.
+struct UptimeWidgetView: View {
+    let view: WidgetView
+    let history: [SparklinePoint]
+    var hugs = false
+    var now = Date()
+    @State private var selected: Int?
+    @State private var stripWidth: CGFloat = 0
+    @Environment(\.dmMetrics) private var m
+
+    static let stripHeight: Double = 24
+    static let rowMaximum: Double = 44
+
+    var body: some View {
+        let model = UptimeModel.make(history: history, view: view, now: now)
+        Group {
+            if hugs {
+                stacked(model, stripHeight: m.pt(Self.stripHeight))
+            } else {
+                GeometryReader { proxy in
+                    if proxy.size.height / m.pt(1) < Self.rowMaximum {
+                        HStack(spacing: m.space.sm) {
+                            percent(model, size: 15)
+                            strip(model).frame(height: min(proxy.size.height, m.pt(Self.stripHeight)))
+                        }
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                    } else {
+                        stacked(model, stripHeight: m.pt(Self.stripHeight))
+                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+                    }
+                }
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: Self.spoken(model)))
+    }
+
+    static func spoken(_ model: UptimeModel) -> String {
+        guard model.samples > 0 else { return model.coverage }
+        return "\(model.percentText) up \(model.coverage)"
+    }
+
+    private func stacked(_ model: UptimeModel, stripHeight: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: m.space.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: m.space.xs) {
+                percent(model, size: 22)
+                if model.samples > 0 {
+                    Text(verbatim: "up").font(.dm(11, weight: .medium)).foregroundStyle(Color.dmMuted)
+                }
+                Spacer(minLength: m.space.xs)
+                Text(verbatim: selected.flatMap { model.caption(for: $0, now: now) } ?? model.coverage)
+                    .font(.dm(11))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.dmMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            strip(model).frame(height: stripHeight)
+        }
+    }
+
+    private func percent(_ model: UptimeModel, size: Double) -> some View {
+        Text(verbatim: model.percentText)
+            .font(.dm(size, weight: .semibold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(Color.dmInk)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+    }
+
+    /// One bar per slice. A slice that was not all up is shorter as well as
+    /// another colour, and a press on one names it in the line above.
+    private func strip(_ model: UptimeModel) -> some View {
+        let slices = model.slices
+        let revision = m.themeRevision
+        return Canvas { context, size in
+            _ = revision
+            let width = UptimeStrip.sliceWidth(width: size.width, count: slices.count)
+            let step = width + UptimeStrip.gap(width: size.width, count: slices.count)
+            for (index, slice) in slices.enumerated() {
+                let height = size.height * Self.share(slice)
+                let rect = CGRect(x: CGFloat(index) * step, y: size.height - height, width: max(1, width), height: height)
+                let color = MetricColor.slice(slice).opacity(selected == nil || selected == index ? 1 : 0.45)
+                context.fill(Path(roundedRect: rect, cornerRadius: min(2, width / 2)), with: .color(color))
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stripWidth = $0 }
+        .contentShape(Rectangle())
+        .onTapGesture { point in
+            let index = UptimeStrip.index(at: point.x, width: stripWidth, count: slices.count)
+            selected = index == selected ? nil : index
+        }
+    }
+
+    /// How tall a slice stands, so the strip reads without its colours.
+    static func share(_ slice: UptimeModel.Slice) -> CGFloat {
+        switch slice {
+        case .ok: return 1
+        case .warn: return 0.7
+        case .down: return 0.45
+        case .empty: return 0.2
+        }
     }
 }

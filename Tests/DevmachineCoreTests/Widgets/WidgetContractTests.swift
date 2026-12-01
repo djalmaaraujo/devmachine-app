@@ -18,7 +18,7 @@ final class WidgetContractTests: XCTestCase {
 
     func testHomeGrowsForTheViewsWithANaturalHeight() {
         let contract = WidgetContract.current
-        for kind in ["app.summary", "app.machines", "app.harness-usage", "text", "number", "status", "list", "markdown"] {
+        for kind in ["app.summary", "app.machines", "app.harness-usage", "text", "number", "status", "list", "markdown", "uptime"] {
             XCTAssertTrue(contract.viewGrows(kind), kind)
         }
         for kind in ["app.clock", "app.pull-requests-panel", "app.usage-panel", "gauge", "sparkline", "web", "terminal", "stat", "progress"] {

@@ -129,6 +129,18 @@ struct WidgetEditorView: View {
             }
             numberLookFields(form, old: old)
             thresholdFields(form, old: old, of: "percent of the goal")
+        case .uptime:
+            metricSourceFields(form, old: old)
+            ruleFields(form, old: old)
+            field("Window, 10m to 168h (empty: 24h)", "window") {
+                TextField("24h", text: Binding(get: { form.window }, set: { v in set { $0.window = v } })).dmField()
+            }
+            field("Slices, 4 to 120 (empty: 48)", "slices") {
+                TextField("48", text: Binding(get: { form.slices }, set: { v in set { $0.slices = v } })).dmField()
+            }
+            Text(verbatim: "The history fills only while the widget is on screen.")
+                .font(.dm(11))
+                .foregroundStyle(Color.dmMuted)
         case .urlStatus, .webPage:
             field("Address", "url") {
                 TextField("https://example.com", text: Binding(get: { form.url }, set: { v in set { $0.url = v } })).dmField()
@@ -335,6 +347,23 @@ struct WidgetEditorView: View {
         }
         field("Red from this \(what) (below amber: a low one is the bad one)", "crit") {
             TextField("", text: Binding(get: { form.crit }, set: { v in set { $0.crit = v } })).dmField()
+        }
+    }
+
+    /// The rules that read a state as up or as a warning; anything else is
+    /// down.
+    @ViewBuilder
+    private func ruleFields(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+        let set = { (change: (inout InlineWidgetForm) -> Void) in
+            var next = form
+            change(&next)
+            model.form = .inline(next, old: old)
+        }
+        field("It is up when (empty: ok, up, running, true, or a number above 0)", "okRule") {
+            TextField("== \"up\" or < 300", text: Binding(get: { form.okRule }, set: { v in set { $0.okRule = v } })).dmField()
+        }
+        field("It is a warning when", "warnRule") {
+            TextField("== \"degraded\"", text: Binding(get: { form.warnRule }, set: { v in set { $0.warnRule = v } })).dmField()
         }
     }
 

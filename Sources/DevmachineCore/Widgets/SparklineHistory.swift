@@ -5,14 +5,25 @@ import Foundation
 public struct SparklinePoint: Codable, Equatable, Sendable {
     public let at: Date
     public let value: Double
+    /// A point of a status history stands for every check of its slice of
+    /// time: how many there were, and how many read as a warning or as
+    /// down. `value` is then the worst of them (0 up, 1 warning, 2 down).
+    /// Nil on a point that is one number.
+    public let samples: Int?
+    public let warn: Int?
+    public let down: Int?
 
-    public init(at: Date, value: Double) {
+    public init(at: Date, value: Double, samples: Int? = nil, warn: Int? = nil, down: Int? = nil) {
         self.at = at
         self.value = value
+        self.samples = samples
+        self.warn = warn
+        self.down = down
     }
 }
 
-/// A widget's last `capacity` points (a sparkline, a stat card); a widget
+/// A widget's last `capacity` points (a sparkline, a stat card, an uptime
+/// bar); a widget
 /// keeps a bounded past however long the app runs.
 public struct SparklineHistory: Codable, Equatable, Sendable {
     public static let capacity = 120
@@ -36,6 +47,33 @@ public struct SparklineHistory: Codable, Equatable, Sendable {
         guard value.isFinite else { return }
         if let last = points.last, Self.sameBucket(last.at, date, bucket) { points.removeLast() }
         append(value, at: date)
+    }
+
+    /// One check of a status: up, a warning or down. Checks in the same
+    /// `bucket` are counted into one point, so the history holds one point
+    /// per slice of time however often the widget polls.
+    public mutating func append(level: WidgetLevel, at date: Date, every bucket: TimeInterval) {
+        let code = Self.code(level)
+        var point = SparklinePoint(at: date, value: code, samples: 1, warn: code == 1 ? 1 : 0, down: code == 2 ? 1 : 0)
+        if let last = points.last, Self.sameBucket(last.at, date, bucket) {
+            points.removeLast()
+            point = SparklinePoint(
+                at: date, value: Swift.max(last.value, code), samples: (last.samples ?? 1) + 1,
+                warn: (last.warn ?? (last.value == 1 ? 1 : 0)) + (code == 1 ? 1 : 0),
+                down: (last.down ?? (last.value == 2 ? 1 : 0)) + (code == 2 ? 1 : 0))
+        }
+        points.append(point)
+        if points.count > Self.capacity { points.removeFirst(points.count - Self.capacity) }
+    }
+
+    /// A level nothing judged counts as up: only a rule or a failure says
+    /// otherwise.
+    static func code(_ level: WidgetLevel) -> Double {
+        switch level {
+        case .ok, .neutral: return 0
+        case .warn: return 1
+        case .bad: return 2
+        }
     }
 
     static func sameBucket(_ a: Date, _ b: Date, _ bucket: TimeInterval) -> Bool {

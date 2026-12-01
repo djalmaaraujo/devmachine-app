@@ -140,6 +140,12 @@
       "format": {"type": "enum", "default": "plain", "values": ["plain", "percent", "bytes", "duration"]},
       "warn": {"type": "number"},
       "crit": {"type": "number"}}},
+    "uptime": {"accepts": ["status", "number", "json", "text"], "fields": {
+      "value": {"type": "template"},
+      "ok": {"type": "rule"},
+      "warn": {"type": "rule"},
+      "window": {"type": "duration", "default": "24h", "min": "10m", "max": "168h"},
+      "slices": {"type": "int", "default": 48, "min": 4, "max": 120}}, "grows": true},
     "markdown": {"accepts": ["text"], "grows": true},
     "web": {"accepts": ["kind:url"], "fields": {
       "border": {"type": "bool", "default": true},

@@ -530,6 +530,27 @@ final class WidgetSourceControllerTests: XCTestCase {
         XCTAssertTrue(controller.history("disk").isEmpty)
     }
 
+    func testAnUptimeBarCountsEveryCheckAndAFailedOneAsDown() async {
+        command = ScriptedSourceRunner([
+            .success(.output(.text("up"))), .failure(.timedOut(30)), .success(.output(.text("degraded"))),
+        ])
+        controller = makeController()
+        controller.start()
+        controller.update([entry("site", every: .manual, inline: false, view: "uptime")])
+        for expected in 1...3 {
+            controller.runNow("site")
+            await waitUntil { self.controller.history("site").first?.samples == expected }
+            clock = clock.addingTimeInterval(1)
+        }
+        let point = controller.history("site")[0]
+        XCTAssertEqual(controller.history("site").count, 1, "one point per slice")
+        XCTAssertEqual(point.down, 1)
+        XCTAssertEqual(point.warn, 1)
+        clock = clock.addingTimeInterval(3600)
+        controller.update([entry("site", every: .manual, inline: false, view: "uptime"), entry("load", inline: false, view: "stat", parse: .number)])
+        XCTAssertTrue(controller.history("load").isEmpty)
+    }
+
     private func contextEntry(_ id: String = "here", args: [String] = ["{{context.path}}"], inline: Bool = false, keys: Set<String>? = nil) -> SourceWidgetEntry {
         let source = WidgetSource.command(CommandSource(
             run: "ls", script: nil, args: args, shell: false, target: .local, every: .interval(60), timeout: 30,

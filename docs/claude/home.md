@@ -143,7 +143,7 @@ holds the rules that apply everywhere; this file is binding for its area.
   The file format did not change: the CLI rejects unknown keys in a board.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
-  number, status, list, markdown) has a natural height; the others (clock,
+  number, status, list, markdown, uptime) has a natural height; the others (clock,
   gauge, sparkline, stat, progress, web, terminal, pull-requests panel, usage panel) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
@@ -379,6 +379,24 @@ holds the rules that apply everywhere; this file is binding for its area.
     the accent colour while nothing judges it. It does not grow
     (`ProgressLayout`: a bar under 44 pt, the caption "3 of 8" beside the
     ring in a wide frame, inside it from 150 pt).
+  - **`uptime`** is a strip of slices over `window` (default 24h, 10m to
+    168h; `slices` 4 to 120, default 48) with the share of checks that
+    were up (`UptimeModel`). Each run is one check: `ok` and `warn` are a
+    status view's rules; with none a URL is up below 400 and anything else
+    reads by `StateWords` (ok, up, running, true, a number above 0; a few
+    words for a warning; the rest is down). **A run that fails is a check
+    that was down**, and so is a value the view cannot pick out. The
+    percent counts checks, not slices, and is cut, never rounded up, so
+    "100%" means no check was down. A slice is down when half its checks
+    were, a warning when any was down or a warning, empty with none.
+    Slices follow the clock (`floor(time / slice)`), so a stored point is
+    exactly one slice. A slice that was not all up is shorter as well as
+    another colour, and a press names it in the line above ("45m ago: 1 of
+    3 checks up"): no hover. The bar draws from its history alone, so
+    after a failed check it stays, with the header's warning badge; only
+    with no history does the error show in its place. It grows: the strip
+    is 24 pt under the percent, and a cap under 44 pt of content puts the
+    percent beside the strip.
 - **A view with a past keeps one bounded history** (`SparklineHistory`,
   120 points, one file per widget under `widget-history/`, keyed by Home
   page; `WidgetHistoryRule` says which views keep one). A sparkline keeps
@@ -388,7 +406,10 @@ holds the rules that apply everywhere; this file is binding for its area.
   often the widget polls. **History is written only when a run answers, and
   a widget runs only while it is on screen**: a page that is not current, a
   minimized widget or a closed app leaves a gap, and nothing fills it in
-  later.
+  later. An uptime bar keeps one point per slice instead of one per
+  check: the point counts its checks (`samples`, `warn`, `down`, optional
+  keys an older history file simply lacks), so the same 120 points hold a
+  week. A bar started an hour ago says "over 1h", never 24h.
 - **`every` cannot be overridden on a control that runs only when
   pressed**: a typed entry of a `button` widget, or of one over `kind:
   none`, refuses it (`EntryOverrideRules.everyProblem`), as the CLI does.

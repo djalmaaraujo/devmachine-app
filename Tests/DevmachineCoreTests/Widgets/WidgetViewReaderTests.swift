@@ -456,4 +456,36 @@ final class WidgetViewReaderTests: XCTestCase {
         XCTAssertEqual(problem(["kind": .string("progress"), "window": .string("1h")], command(.number))?.message,
                        "view.window is not a field of a progress view")
     }
+
+    func testAnUptimeBarReadsItsRulesWindowAndSlices() throws {
+        let bar = try read([
+            "kind": .string("uptime"), "ok": .string("< 300"), "warn": .string("< 500"), "window": .string("6h"),
+            "slices": .int(36),
+        ], url, writesParse: false)
+        XCTAssertEqual(bar.okRule, StatusRule(op: .lt, operand: .number(300)))
+        XCTAssertEqual(bar.warnRule, StatusRule(op: .lt, operand: .number(500)))
+        XCTAssertNil(bar.warn)
+        XCTAssertEqual(bar.windowSeconds, 6 * 3600)
+        XCTAssertEqual(bar.sliceCount, 36)
+        let plain = try read(["kind": .string("uptime")], command(.text))
+        XCTAssertEqual(plain.windowSeconds, 86_400)
+        XCTAssertEqual(plain.sliceCount, 48)
+        XCTAssertTrue(WidgetContract.current.viewGrows("uptime"))
+    }
+
+    func testAnUptimeBarRefusesWhatItsHistoryCannotHold() {
+        XCTAssertEqual(problem(["kind": .string("uptime"), "slices": .int(3)], command(.text))?.message,
+                       "view.slices 3 is outside 4 to 120")
+        XCTAssertEqual(problem(["kind": .string("uptime"), "slices": .int(121)], command(.text))?.message,
+                       "view.slices 121 is outside 4 to 120")
+        XCTAssertEqual(problem(["kind": .string("uptime"), "slices": .double(4.5)], command(.text))?.message,
+                       "view.slices 4.5 is outside 4 to 120")
+        XCTAssertEqual(problem(["kind": .string("uptime"), "window": .string("5m")], command(.text))?.message,
+                       "view.window 5m is outside 10m to 168h")
+        XCTAssertEqual(problem(["kind": .string("uptime"), "window": .string("200h")], command(.text))?.message,
+                       "view.window 200h is outside 10m to 168h")
+        XCTAssertEqual(problem(["kind": .string("uptime"), "ok": .string("< 300")], command(.text))?.message,
+                       "view.ok \"< 300\" compares by size, and this command source gives text: use == or !=")
+        XCTAssertEqual(problem(["kind": .string("uptime")], command(.lines))?.path, ["kind"])
+    }
 }

@@ -5,8 +5,9 @@ import Foundation
 public enum MetricViews {
     public static let stat = "stat"
     public static let progress = "progress"
+    public static let uptime = "uptime"
 
-    public static let kinds: Set<String> = [stat, progress]
+    public static let kinds: Set<String> = [stat, progress, uptime]
 
     public static func isMetric(_ kind: String) -> Bool { kinds.contains(kind) }
 }
@@ -51,13 +52,17 @@ public enum WidgetHistoryRule {
     public static let pointsPerWindow: Double = 100
 
     public static func keeps(_ view: WidgetView) -> Bool {
-        view.kind == "sparkline" || view.kind == MetricViews.stat
+        view.kind == "sparkline" || view.kind == MetricViews.stat || view.kind == MetricViews.uptime
     }
 
-    /// Nil keeps every value as its own point, as a sparkline does.
+    /// Nil keeps every value as its own point, as a sparkline does. An
+    /// uptime bar keeps one point per slice it draws.
     public static func bucket(_ view: WidgetView) -> TimeInterval? {
-        guard view.kind == MetricViews.stat else { return nil }
-        return view.windowSeconds / pointsPerWindow
+        switch view.kind {
+        case MetricViews.stat: return view.windowSeconds / pointsPerWindow
+        case MetricViews.uptime: return view.windowSeconds / Double(view.sliceCount)
+        default: return nil
+        }
     }
 }
 
@@ -221,5 +226,151 @@ public enum ProgressLayout: Equatable, Sendable {
         let side = Swift.min(width, height)
         let beside = width - side >= besideMinimum
         return .ring(side: side, captionBeside: beside, captionInside: !beside && side >= insideMinimum)
+    }
+}
+
+/// What a state reads as when no rule judges it: the words a health check
+/// or a service manager prints.
+public enum StateWords {
+    public static let ok: Set<String> = [
+        "ok", "up", "healthy", "running", "online", "active", "pass", "passing", "success", "ready", "true", "yes", "on",
+    ]
+    public static let warn: Set<String> = ["warn", "warning", "degraded", "slow", "pending", "starting", "unknown"]
+
+    /// A word outside both lists is down. A number is up when above 0, the
+    /// way a toggle reads one.
+    public static func level(of value: WidgetValue) -> WidgetLevel {
+        switch value {
+        case let .bool(flag): return flag ? .ok : .bad
+        case .int, .double: return (value.number ?? 0) > 0 ? .ok : .bad
+        default:
+            let word = value.text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            if ok.contains(word) { return .ok }
+            if warn.contains(word) { return .warn }
+            if let number = Double(word) { return number > 0 ? .ok : .bad }
+            return .bad
+        }
+    }
+}
+
+/// An uptime bar: the window cut into slices, each coloured by the checks
+/// its history holds for that slice, and the share of checks that were up.
+public struct UptimeModel: Equatable, Sendable {
+    public enum Slice: Equatable, Sendable { case empty, ok, warn, down }
+
+    public struct Detail: Equatable, Sendable {
+        public let slice: Slice
+        public let start: Date
+        public let samples: Int
+        public let down: Int
+        public let warn: Int
+    }
+
+    public let details: [Detail]
+    /// Checks that were not down, out of every check in the window; nil
+    /// with no check at all.
+    public let percent: Double?
+    public let percentText: String
+    public let samples: Int
+    /// How far back the oldest check in the window is: less than the
+    /// window while the history is still filling.
+    public let covered: TimeInterval
+
+    public var slices: [Slice] { details.map(\.slice) }
+
+    public static let defaultWindow: TimeInterval = 86_400
+    public static let defaultSlices = 48
+    public static let noHistory = "–"
+
+    /// One check's level. A `status` view's rules judge it; with none, a
+    /// URL is up below 400 and anything else reads by `StateWords`. A value
+    /// the view cannot pick out is down: nothing showed it was up.
+    public static func level(of output: SourceOutput, view: WidgetView) -> WidgetLevel {
+        guard let model = try? StatusModel.make(output: output, view: view) else { return .bad }
+        if model.level != .neutral { return model.level }
+        guard let value = try? ValueExtraction.value(from: output, view: view) else { return .bad }
+        return StateWords.level(of: value)
+    }
+
+    public static func make(history: [SparklinePoint], view: WidgetView, now: Date) -> UptimeModel {
+        let count = view.sliceCount
+        let bucket = view.windowSeconds / Double(count)
+        let last = (now.timeIntervalSince1970 / bucket).rounded(.down)
+        let first = last - Double(count - 1)
+        var samples = [Int](repeating: 0, count: count)
+        var down = [Int](repeating: 0, count: count)
+        var warn = [Int](repeating: 0, count: count)
+        var oldest: Date?
+        for point in history {
+            let index = (point.at.timeIntervalSince1970 / bucket).rounded(.down) - first
+            guard index >= 0, index < Double(count) else { continue }
+            let slot = Int(index)
+            samples[slot] += Swift.max(1, point.samples ?? 1)
+            down[slot] += point.down ?? (point.value >= 2 ? 1 : 0)
+            warn[slot] += point.warn ?? (point.value == 1 ? 1 : 0)
+            oldest = Swift.min(oldest ?? point.at, point.at)
+        }
+        let details = (0..<count).map { slot in
+            Detail(
+                slice: slice(samples: samples[slot], down: down[slot], warn: warn[slot]),
+                start: Date(timeIntervalSince1970: (first + Double(slot)) * bucket), samples: samples[slot],
+                down: Swift.min(down[slot], samples[slot]), warn: warn[slot])
+        }
+        let total = samples.reduce(0, +)
+        let bad = details.map(\.down).reduce(0, +)
+        let percent = total > 0 ? Double(total - bad) / Double(total) * 100 : nil
+        return UptimeModel(
+            details: details, percent: percent, percentText: percent.map(text) ?? noHistory, samples: total,
+            covered: oldest.map { Swift.min(view.windowSeconds, Swift.max(0, now.timeIntervalSince($0))) } ?? 0)
+    }
+
+    /// A slice is down when at least half its checks were, a warning when
+    /// any was down or a warning, and up only when every check was.
+    static func slice(samples: Int, down: Int, warn: Int) -> Slice {
+        guard samples > 0 else { return .empty }
+        if down * 2 >= samples { return .down }
+        return down > 0 || warn > 0 ? .warn : .ok
+    }
+
+    /// Cut, never rounded up: 99.97 reads 99.9%, so "100%" means no check
+    /// was down.
+    static func text(_ percent: Double) -> String {
+        NumberText.plain((percent * 10).rounded(.down) / 10) + "%"
+    }
+
+    /// What a pressed slice says: "3h ago: 9 of 12 checks up".
+    public func caption(for index: Int, now: Date) -> String? {
+        guard details.indices.contains(index) else { return nil }
+        let detail = details[index]
+        let age = Swift.max(0, now.timeIntervalSince(detail.start))
+        let when = index == details.count - 1 ? "Now" : "\(SpanText.short(age)) ago"
+        guard detail.samples > 0 else { return "\(when): no checks" }
+        let checks = detail.samples == 1 ? "check" : "checks"
+        return "\(when): \(detail.samples - detail.down) of \(detail.samples) \(checks) up"
+    }
+
+    /// "over 3h", or why there is nothing to show yet.
+    public var coverage: String {
+        samples > 0 ? "over \(SpanText.short(covered))" : "No history yet"
+    }
+}
+
+/// Where each slice of a strip sits, so a press finds its slice.
+public enum UptimeStrip {
+    /// The gap closes when the slices get thin.
+    public static func gap(width: Double, count: Int) -> Double {
+        guard count > 1 else { return 0 }
+        let each = width / Double(count)
+        return each >= 6 ? 2 : each >= 3 ? 1 : 0
+    }
+
+    public static func sliceWidth(width: Double, count: Int) -> Double {
+        guard count > 0 else { return 0 }
+        return Swift.max(0, (width - gap(width: width, count: count) * Double(count - 1)) / Double(count))
+    }
+
+    public static func index(at x: Double, width: Double, count: Int) -> Int? {
+        guard count > 0, width > 0, x >= 0, x <= width else { return nil }
+        return Swift.min(count - 1, Int(x / width * Double(count)))
     }
 }

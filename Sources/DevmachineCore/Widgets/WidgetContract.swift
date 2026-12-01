@@ -497,6 +497,13 @@ extension WidgetContract {
                 "warn": FieldSpec(type: "number"),
                 "crit": FieldSpec(type: "number"),
             ]),
+            "uptime": ViewSpec(accepts: ["status", "number", "json", "text"], fields: [
+                "value": FieldSpec(type: "template"),
+                "ok": FieldSpec(type: "rule"),
+                "warn": FieldSpec(type: "rule"),
+                "window": FieldSpec(type: "duration", defaultValue: .string("24h"), min: .string("10m"), max: .string("168h")),
+                "slices": FieldSpec(type: "int", defaultValue: .int(48), min: .int(4), max: .int(120)),
+            ], grows: true),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
                 "border": FieldSpec(type: "bool", defaultValue: .bool(true)),

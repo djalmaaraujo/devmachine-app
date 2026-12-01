@@ -18,7 +18,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command", .uptime: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -275,7 +275,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring", "uptime bar"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -613,5 +613,38 @@ final class InlineWidgetFormTests: XCTestCase {
         guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
         XCTAssertEqual(problem.field, "goal")
         XCTAssertEqual(problem.message, "view.goal 0 must be above 0")
+    }
+
+    func testAnUptimeBarWritesItsRulesAsTextAndGrows() throws {
+        var form = filled(.uptime)
+        XCTAssertEqual(form.parse, "text")
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "okRule", "warnRule", "window", "slices"])
+        XCTAssertTrue(form.yaml(surface: "home", id: "check").text.contains("size: auto"), "an uptime bar is as tall as its strip")
+        form.okRule = "== \"up\""
+        form.warnRule = "== \"degraded\""
+        form.window = "6h"
+        form.slices = "36"
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.okRule, StatusRule(op: .eq, operand: .text("up")))
+        XCTAssertEqual(inline.view.warnRule, StatusRule(op: .eq, operand: .text("degraded")))
+        XCTAssertEqual(inline.view.slices, 36)
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .uptime)
+        XCTAssertEqual(again.okRule, "== \"up\"")
+        XCTAssertEqual(again.warnRule, "== \"degraded\"")
+        XCTAssertEqual(again.window, "6h")
+        XCTAssertEqual(again.slices, "36")
+        XCTAssertEqual(again.warn, "")
+    }
+
+    func testAnUptimeProblemLandsOnItsField() {
+        var form = filled(.uptime)
+        form.slices = "500"
+        guard case let .failure(slices) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(slices.field, "slices")
+        form.slices = ""
+        form.okRule = "up"
+        guard case let .failure(rule) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(rule.field, "okRule")
     }
 }

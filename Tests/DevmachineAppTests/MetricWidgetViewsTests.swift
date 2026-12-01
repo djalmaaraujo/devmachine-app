@@ -47,7 +47,19 @@ final class MetricWidgetViewsTests: XCTestCase {
         disk.warn = 80
         disk.crit = 95
         let full = SourceOutput.json(.object(["used": .double(480_000_000_000), "total": .double(500_000_000_000)]))
+        let bar = WidgetView(kind: MetricViews.uptime)
+        var checks = SparklineHistory()
+        let bucket = WidgetHistoryRule.bucket(bar) ?? 1800
+        for slice in 0..<40 {
+            let level: WidgetLevel = slice == 12 ? .bad : slice == 13 || slice == 30 ? .warn : .ok
+            for check in 0..<3 {
+                checks.append(level: slice == 13 && check == 0 ? .bad : level,
+                              at: Date().addingTimeInterval(-bucket * Double(39 - slice) - Double(check)), every: bucket)
+            }
+        }
         return [
+            Sample(name: "uptime", view: bar, output: .text("up"), history: checks.points),
+            Sample(name: "uptime with no past", view: bar, output: .text("up"), history: []),
             Sample(name: "progress", view: ring, output: .number(3), history: []),
             Sample(name: "progress critical", view: disk, output: full, history: []),
             Sample(name: "progress with no goal", view: disk, output: .json(.object(["used": .int(3), "total": .int(0)])), history: []),
@@ -89,6 +101,46 @@ final class MetricWidgetViewsTests: XCTestCase {
                 XCTAssertEqual(result.size.height, size.height, accuracy: 1, "\(sample.name) height in \(name)")
             }
         }
+    }
+
+    func testAGrowingDashboardViewHugsItsContentAndStaysInsideACap() {
+        for sample in Self.samples where WidgetContract.current.viewGrows(sample.view.kind) {
+            for width in [160.0, 320, 960] {
+                let hugged = DMFitCheck.render(width: width, scale: 1) {
+                    card(sample, size: CGSize(width: width, height: 0), hugs: true)
+                }
+                XCTAssertEqual(hugged.spilledPixels, 0, "\(sample.name) spills at \(width)")
+                XCTAssertGreaterThan(hugged.size.height, 44, "\(sample.name) at \(width)")
+                XCTAssertLessThan(hugged.size.height, 400, "\(sample.name) hugs its content at \(width)")
+            }
+            for size in [CGSize(width: 160, height: 80), CGSize(width: 320, height: 160)] {
+                let boxed = DMFitCheck.render(width: size.width, scale: 1) { card(sample, size: size) }
+                XCTAssertEqual(boxed.spilledPixels, 0, "\(sample.name) spills out of \(size)")
+                XCTAssertEqual(boxed.size.height, size.height, accuracy: 1, "\(sample.name) in \(size)")
+            }
+        }
+    }
+
+    func testAnUptimeBarKeepsItsBarWhenACheckFails() {
+        let sample = Self.samples.first { $0.name == "uptime" }!
+        var state = SourceWidgetState()
+        state.error = .timedOut(30)
+        let failed = DMFitCheck.render(width: 320, scale: 1) {
+            SourceWidgetContent(
+                title: "Site", source: source(sample.view), state: state, history: sample.history,
+                size: CGSize(width: 320, height: 0), onRun: {}, hugs: true)
+        }
+        let never = DMFitCheck.render(width: 320, scale: 1) {
+            SourceWidgetContent(
+                title: "Site", source: source(sample.view), state: state, history: [],
+                size: CGSize(width: 320, height: 0), onRun: {}, hugs: true)
+        }
+        XCTAssertGreaterThan(failed.size.height, 44)
+        XCTAssertNotEqual(failed.size.height, never.size.height, accuracy: 1, "with no history the error itself shows")
+        XCTAssertEqual(UptimeWidgetView.spoken(UptimeModel.make(history: [], view: sample.view, now: Date())), "No history yet")
+        XCTAssertGreaterThan(UptimeWidgetView.share(.ok), UptimeWidgetView.share(.warn))
+        XCTAssertGreaterThan(UptimeWidgetView.share(.warn), UptimeWidgetView.share(.down))
+        XCTAssertGreaterThan(UptimeWidgetView.share(.down), UptimeWidgetView.share(.empty))
     }
 
     func testEveryDashboardViewFitsAtEveryTextSize() {
