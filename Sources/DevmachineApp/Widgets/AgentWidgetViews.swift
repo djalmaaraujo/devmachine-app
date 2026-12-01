@@ -399,3 +399,170 @@ struct AgentApprovalsContent: View {
         }
     }
 }
+
+// MARK: - Sessions by state
+
+struct AgentSessionsWidgetView: View {
+    let size: CGSize
+    var hugs = false
+    @ObservedObject private var store = FocusStore.shared
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.isDetachedWindow) private var detached
+
+    var body: some View {
+        AgentSessionsContent(
+            sessions: store.sessions, hasRead: store.hasRead || DemoMode.isActive, size: size, hugs: hugs,
+            onOpen: { AgentWidgetOpen.session($0, in: model, detached: detached) },
+            onTitle: { AgentWidgetOpen.page(.focus, in: model, detached: detached) })
+        .focusViewer(store)
+    }
+}
+
+extension AgentStateKind {
+    var color: Color {
+        switch self {
+        case .waiting: return Color.dmWarning
+        case .working: return Color.dmInfo
+        case .ended: return Color.dmSuccess
+        case .idle: return Color.dmMuted
+        }
+    }
+
+    /// A shape per state, so a row reads without its colour.
+    var symbol: String {
+        switch self {
+        case .waiting: return "exclamationmark.bubble.fill"
+        case .working: return "bolt.fill"
+        case .ended: return "checkmark.circle.fill"
+        case .idle: return "moon.zzz.fill"
+        }
+    }
+}
+
+struct AgentSessionsContent: View {
+    let sessions: [FocusSession]
+    let hasRead: Bool
+    let size: CGSize
+    var hugs = false
+    var onOpen: (FocusSession) -> Void = { _ in }
+    var onTitle: () -> Void = {}
+    @Environment(\.dmMetrics) private var m
+
+    static let title = "Agent sessions"
+    static let rowSpacing: CGFloat = 4
+    /// The card's padding, its title row and the counts above the rows, in
+    /// points at 100%: what a capped frame has left is for rows.
+    static let chromeHeight: CGFloat = 60
+
+    /// Waiting first, then working, ended and idle; the store's order within one state.
+    static func ordered(_ sessions: [FocusSession]) -> [FocusSession] {
+        sessions.enumerated()
+            .sorted { (AgentStateKind($0.element.state), $0.offset) < (AgentStateKind($1.element.state), $1.offset) }
+            .map(\.element)
+    }
+
+    static func shown(of count: Int, boardHeight: CGFloat) -> Int {
+        AgentRowFit.shown(
+            of: count, rowHeight: Double(AgentWidgetMetrics.sessionRow), spacing: Double(rowSpacing),
+            in: Double(boardHeight - chromeHeight), moreLine: Double(AgentWidgetMetrics.moreLine))
+    }
+
+    var body: some View {
+        let counts = AgentStateCounts(sessions.map(\.state))
+        let rows = AgentWidgetDensity.showsRows(width: size.width / m.pt(1), height: size.height / m.pt(1), hugs: hugs)
+        AgentWidgetCard(
+            icon: "rectangle.stack.person.crop", title: Self.title,
+            detail: sessions.isEmpty || rows ? nil : "\(sessions.count)", hugs: hugs, onTitle: onTitle
+        ) {
+            if sessions.isEmpty {
+                Text(verbatim: hasRead ? "No coding agent session is open" : "Reading the sessions…")
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmMuted)
+                    .lineLimit(2)
+            } else if !rows {
+                Text(verbatim: counts.line)
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmRowText)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onTitle)
+            } else {
+                countsRow(counts)
+                list
+            }
+        }
+    }
+
+    private func countsRow(_ counts: AgentStateCounts) -> some View {
+        HStack(spacing: m.space.md) {
+            ForEach(counts.shown, id: \.self) { kind in
+                HStack(spacing: m.space.xs) {
+                    Image(systemName: kind.symbol)
+                        .font(.dm(10))
+                        .foregroundStyle(kind.color)
+                    Text(verbatim: "\(counts.count(kind)) \(kind.countWord)")
+                        .font(.dm(11, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.dmRowText)
+                        .lineLimit(1)
+                }
+            }
+        }
+        .minimumScaleFactor(0.8)
+    }
+
+    @ViewBuilder private var list: some View {
+        let ordered = Self.ordered(sessions)
+        let shown = hugs ? ordered.count : Self.shown(of: ordered.count, boardHeight: size.height / m.pt(1))
+        VStack(alignment: .leading, spacing: m.pt(Self.rowSpacing)) {
+            ForEach(ordered.prefix(shown)) { session in row(session) }
+            if shown < ordered.count {
+                Text(verbatim: "+\(ordered.count - shown) more")
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmMuted)
+                    .frame(maxWidth: .infinity, minHeight: m.pt(AgentWidgetMetrics.moreLine), alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onTitle)
+            }
+        }
+    }
+
+    private func row(_ session: FocusSession) -> some View {
+        let kind = AgentStateKind(session.state)
+        return Button {
+            onOpen(session)
+        } label: {
+            HStack(spacing: m.space.sm) {
+                Image(systemName: kind.symbol)
+                    .font(.dm(12))
+                    .foregroundStyle(kind.color)
+                    .frame(width: m.pt(18))
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: m.space.sm) {
+                        Text(verbatim: session.name)
+                            .font(.dm(12, weight: .semibold))
+                            .foregroundStyle(Color.dmInk)
+                            .lineLimit(1)
+                        Text(verbatim: session.workspace)
+                            .font(.dm(11))
+                            .foregroundStyle(Color.dmMuted)
+                            .lineLimit(1)
+                    }
+                    Text(verbatim: AgentStateCounts.detail(of: session.state))
+                        .font(.dm(11))
+                        .foregroundStyle(kind == .idle ? Color.dmMuted : Color.dmRowText)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, m.space.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: m.pt(AgentWidgetMetrics.sessionRow))
+            .background(Color.dmHover, in: RoundedRectangle(cornerRadius: m.radius.tile, style: .continuous))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: "\(session.name), \(AgentStateCounts.detail(of: session.state))"))
+    }
+}

@@ -65,7 +65,8 @@
     "app/open-pull-requests": {"args": {}, "min_every": "5s", "returns": {"count": "number"}},
     "app/pull-requests-panel": {"args": {}, "min_every": "5s", "returns": {"pull_requests": "list", "owners": "list", "error": "string?"}},
     "app/usage-panel": {"args": {}, "min_every": "5s", "returns": {"harnesses": "list"}},
-    "app/agent-approvals": {"args": {}, "min_every": "5s", "returns": {"waiting": "list"}}
+    "app/agent-approvals": {"args": {}, "min_every": "5s", "returns": {"waiting": "list"}},
+    "app/agent-sessions": {"args": {}, "min_every": "5s", "returns": {"sessions": "list"}}
   },
   "package_provider": {
     "name": "<package>/<command>",
@@ -98,6 +99,7 @@
     "app.pull-requests-panel": {"accepts": ["app/pull-requests-panel"], "layouts": ["tabs", "canvas", "stack"]},
     "app.usage-panel": {"accepts": ["app/usage-panel"], "layouts": ["tabs"]},
     "app.agent-approvals": {"accepts": ["app/agent-approvals"], "layouts": ["canvas"], "grows": true},
+    "app.agent-sessions": {"accepts": ["app/agent-sessions"], "layouts": ["canvas"], "grows": true},
     "text": {"accepts": ["text", "lines", "ansi"], "fields": {
       "wrap": {"type": "bool", "default": true},
       "tail": {"type": "int", "min": 1, "max": 2000}}, "grows": true},

@@ -475,6 +475,16 @@ holds the rules that apply everywhere; this file is binding for its area.
     the screen's text: a session that asks something else, or another
     session, matches nothing. A second tap on the armed option keeps the
     first tap's time and never sends.
+  - **`app.agent-sessions`** (`devmachine-app/agent-sessions`, grows) is
+    every session `FocusStore` reads, one 44 pt row each: a symbol and a
+    colour per state (`AgentStateKind`: waiting, working, ended, idle; the
+    shape reads without the colour), the name, the workspace and what it
+    is doing (`AgentStateCounts.detail`: the spinner's own verb and time
+    while it works). The counts sit on top, waiting sessions come first
+    and the store's order holds within a state. A press on a row opens the
+    session; the title opens All in one. It is as tall as its rows; a cap
+    draws the rows that fit over "+N more" (`AgentRowFit`), and under the
+    row size it says the counts in one line.
   - **Reading follows `focus.md`**: a widget is one viewer of `FocusStore`
     only while it is drawn on the Home page in front (`.focusViewer`,
     `FocusViewerHold`, `ViewerLease`). The begin and end pair whatever the

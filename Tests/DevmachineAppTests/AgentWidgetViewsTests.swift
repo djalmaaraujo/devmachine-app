@@ -235,6 +235,70 @@ final class AgentWidgetViewsTests: XCTestCase {
         XCTAssertEqual(AnswerTap.option(card.ask.options[1], card: card.id, ask: card.ask, armed: armed, at: Self.now), .send)
     }
 
+    // MARK: Sessions by state
+
+    private func sessions(_ list: [FocusSession], size: CGSize, hugs: Bool = false) -> some View {
+        AgentSessionsContent(sessions: list, hasRead: true, size: size, hugs: hugs)
+    }
+
+    func testSessionsAreListedWaitingFirstAndKeepTheirOrderWithinAState() {
+        let ordered = AgentSessionsContent.ordered(AgentWidgetSamples.sessions).map(\.name)
+        XCTAssertEqual(ordered, ["api", "dash", "site", "docs", "infra"])
+    }
+
+    func testSessionsFitEveryPresetAndTheMinimum() {
+        let many = (0..<12).map { AgentWidgetSamples.session("session-\($0)", state: $0 % 2 == 0 ? .idle : .working("Brewing… (3s)")) }
+        for list in [AgentWidgetSamples.sessions, many, []] {
+            for (name, size) in AgentWidgetSamples.sizes {
+                let result = DMFitCheck.render(width: size.width, scale: 1) {
+                    sessions(list, size: size).frame(width: size.width, height: size.height)
+                }
+                XCTAssertEqual(result.spilledPixels, 0, "\(list.count) sessions spill out of \(name)")
+                XCTAssertEqual(result.size.height, size.height, accuracy: 1, "\(list.count) sessions in \(name)")
+            }
+        }
+    }
+
+    func testSessionsHugOneRowPerSessionAndACapKeepsWhatFits() {
+        func height(_ count: Int) -> CGFloat {
+            let list = Array(AgentWidgetSamples.sessions.prefix(count))
+            let result = DMFitCheck.render(width: 320, scale: 1) {
+                sessions(list, size: CGSize(width: 320, height: 0), hugs: true)
+            }
+            XCTAssertEqual(result.spilledPixels, 0)
+            return result.size.height
+        }
+        XCTAssertEqual(height(5) - height(2), 3 * (AgentWidgetMetrics.sessionRow + AgentSessionsContent.rowSpacing), accuracy: 2)
+        XCTAssertEqual(height(5), AgentSessionsContent.chromeHeight + 5 * 44 + 4 * 4, accuracy: 6, "the reserved chrome is the drawn one")
+        XCTAssertEqual(AgentSessionsContent.shown(of: 6, boardHeight: 320), 5)
+        XCTAssertEqual(AgentSessionsContent.shown(of: 2, boardHeight: 320), 2)
+        XCTAssertEqual(AgentSessionsContent.shown(of: 12, boardHeight: 160), 1)
+    }
+
+    func testSessionsFitAtEveryTextSize() {
+        for scale in DMFitCheck.scales {
+            for base in [CGSize(width: 160, height: 80), CGSize(width: 320, height: 320)] {
+                let size = CGSize(width: base.width * scale, height: base.height * scale)
+                let result = DMFitCheck.render(width: base.width, scale: scale) {
+                    sessions(AgentWidgetSamples.sessions, size: size).frame(width: size.width, height: size.height)
+                }
+                XCTAssertEqual(result.spilledPixels, 0, "spills out of \(base) at \(scale)")
+            }
+        }
+    }
+
+    func testSessionsRenderInEveryBuiltInTheme() throws {
+        let list = AgentWidgetSamples.sessions
+        try AgentWidgetSamples.renderInEveryTheme("agent-sessions") {
+            HStack(alignment: .top, spacing: 12) {
+                sessions(list, size: CGSize(width: 160, height: 80)).frame(width: 160, height: 80)
+                sessions([], size: CGSize(width: 320, height: 160)).frame(width: 320, height: 160)
+                sessions(list, size: CGSize(width: 320, height: 320)).frame(width: 320, height: 320)
+                sessions(list, size: CGSize(width: 320, height: 0), hugs: true).frame(width: 320)
+            }
+        }
+    }
+
     func testApprovalsRenderInEveryBuiltInTheme() throws {
         let cards = AgentWidgetSamples.cards
         try AgentWidgetSamples.renderInEveryTheme("agent-approvals") {
