@@ -328,6 +328,16 @@ holds the rules that apply everywhere; this file is binding for its area.
     leaves the state shown. Before the first answer a press reads the state
     instead of guessing. The key is `is_on`, never `on`: YAML 1.1 reads a
     bare `on` as true.
+  - **`buttons`** is several buttons in one card, over `source: {kind:
+    none}`: a source that reads nothing, because the view only acts. Each
+    button has `label` (required), `icon`, `hold` and its own command
+    fields; at most 12. `ButtonGridLayout` (Core) picks the columns that
+    give the largest cells unless `columns` (1-6) says; a cell is never
+    under 44 pt, so a grid that does not fit scrolls. Each button shows its
+    own last press. The approval's `actions` hold every button by its place,
+    with its `label` and (when true) `hold`: editing one, removing one,
+    reordering, relabelling or dropping a hold asks again. Icons and
+    `columns` never do.
 - **A control view's own commands are view actions** (`ViewAction`,
   `WidgetView.actions`): `turn_on` and `turn_off` are mappings with `run`,
   `args`, `shell`, `target` and `timeout`, read by

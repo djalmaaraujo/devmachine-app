@@ -38,6 +38,7 @@ public enum WidgetSourceReader {
         case "command": return .command(try reader.command(scope: scope))
         case "url": return .url(try reader.url())
         case "prompt": return .prompt(try reader.prompt())
+        case "none": return .none
         default: return .session(try reader.session())
         }
     }

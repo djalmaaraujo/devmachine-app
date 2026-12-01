@@ -187,4 +187,82 @@ final class ControlApprovalTests: XCTestCase {
                 SourceRunRequest(instanceID: "tile", source: edited, approvals: approvals, action: ToggleModel.turnOn)),
             "the press of an untouched command is blocked too: the approval was for the widget as it was")
     }
+
+    private let grid = """
+        source: {kind: none}
+        view:
+          kind: buttons
+          buttons:
+            - {label: Hello, icon: hand.wave, run: say, args: [hello]}
+            - {label: Calculator, run: open, args: [-a, Calculator]}
+            - {label: Empty trash, run: "rm -rf ~/.Trash/*", shell: true, hold: true}
+        """
+
+    func testAGridWaitsEvenThoughItsSourceReadsNothing() throws {
+        let source = try resolved(grid)
+        XCTAssertEqual(source.source, .none)
+        XCTAssertTrue(source.needsApproval)
+        XCTAssertNil(ApprovalSubject.hash(source.source), "nothing to approve without the buttons")
+    }
+
+    func testAGridApprovalCoversEveryButtonWithItsLabelAndHold() throws {
+        let source = try resolved(grid)
+        XCTAssertEqual(
+            ApprovalSubject.canonicalJSON(source.source, view: try ApprovalSubject.viewSubject(source.view, values: .none)),
+            #"{"actions":{"0":{"args":["hello"],"label":"Hello","run":"say","shell":false,"target":"local"},"#
+                + #""1":{"args":["-a","Calculator"],"label":"Calculator","run":"open","shell":false,"target":"local"},"#
+                + #""2":{"args":[],"hold":true,"label":"Empty trash","run":"rm -rf ~/.Trash/*","shell":true,"target":"local"}},"#
+                + #""kind":"none"}"#)
+    }
+
+    func testABoardEditToAnyButtonAsksAgain() throws {
+        let approved = try hash(grid)
+        let edits = [
+            ("args: [hello]", "args: [goodbye]"),
+            ("run: open, args: [-a, Calculator]", "run: open, args: [-a, Terminal]"),
+            ("run: open,", "run: osascript,"),
+            ("rm -rf ~/.Trash/*", "rm -rf ~"),
+            ("shell: true, hold: true", "shell: true"),
+            ("label: Calculator", "label: Hello again"),
+            ("    - {label: Calculator, run: open, args: [-a, Calculator]}\n", ""),
+            ("{label: Calculator, run:", "{label: Calculator, target: {workspace: acme}, run:"),
+        ]
+        for (old, new) in edits {
+            XCTAssertTrue(grid.contains(old), old)
+            XCTAssertNotEqual(try hash(grid.replacingOccurrences(of: old, with: new)), approved, new)
+        }
+        let added = grid + "\n    - {label: One more, run: date}"
+        XCTAssertNotEqual(try hash(added), approved)
+    }
+
+    func testSwappingTwoButtonsLabelsAsksAgain() throws {
+        let swapped = grid
+            .replacingOccurrences(of: "label: Hello,", with: "label: X,")
+            .replacingOccurrences(of: "label: Empty trash,", with: "label: Hello,")
+            .replacingOccurrences(of: "label: X,", with: "label: Empty trash,")
+        XCTAssertNotEqual(try hash(swapped), try hash(grid), "the words on a button are part of what was approved")
+    }
+
+    func testAGridIconsAndColumnsNeverAskAgain() throws {
+        let approved = try hash(grid)
+        XCTAssertEqual(try hash(grid.replacingOccurrences(of: "icon: hand.wave", with: "icon: star")), approved)
+        XCTAssertEqual(try hash(grid.replacingOccurrences(of: "kind: buttons", with: "kind: buttons\n  columns: 3")), approved)
+    }
+
+    func testTheCardListsEveryButton() throws {
+        let prompt = ApprovalPrompt(try resolved(grid), context: [:])
+        XCTAssertEqual(prompt.what, "Hello: say hello\nCalculator: open -a Calculator\nEmpty trash: rm -rf ~/.Trash/*")
+        XCTAssertEqual(prompt.summary, prompt.what + " on this Mac, each when you press its button")
+    }
+
+    func testAPressOfOneButtonIsBlockedAfterAnotherButtonChanged() throws {
+        let approved = try hash(grid)
+        var approvals = WidgetApprovals()
+        approvals.record(.allowed, hash: approved, summary: "", at: Date(timeIntervalSince1970: 0))
+        XCTAssertNil(try SourceApprovalGate.blocked(
+            SourceRunRequest(instanceID: "tile", source: try resolved(grid), approvals: approvals, action: "0")))
+        let edited = try resolved(grid.replacingOccurrences(of: "rm -rf ~/.Trash/*", with: "rm -rf ~"))
+        XCTAssertNotNil(try SourceApprovalGate.blocked(
+            SourceRunRequest(instanceID: "tile", source: edited, approvals: approvals, action: "0")))
+    }
 }

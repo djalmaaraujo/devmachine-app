@@ -161,4 +161,38 @@ final class ControlPressTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertEqual(runner.calls, before)
     }
+
+    private func grid(second: [String] = ["-a", "Calculator"]) -> SourceWidgetEntry {
+        var view = WidgetView(kind: "buttons")
+        view.buttons = [
+            ViewAction(key: "0", label: "Hello", command: command("say", ["hello"])),
+            ViewAction(key: "1", label: "Calculator", command: command("open", second)),
+        ]
+        return SourceWidgetEntry(
+            id: "pad",
+            source: ResolvedSource(source: .none, view: view, every: .manual, needsApproval: true, package: nil, packagePath: nil),
+            isVisible: true)
+    }
+
+    func testAGridRunsOnlyTheButtonPressedAndNothingByItself() async {
+        controller.update([grid()])
+        allow("pad")
+        controller.tick()
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(runner.requests.isEmpty, "a grid has no source to run")
+        controller.runAction("pad", "1")
+        await waitUntil { self.controller.state("pad").actions["1"] == .succeeded(self.clock) }
+        XCTAssertEqual(runner.requests.map(\.action), ["1"])
+        XCTAssertNil(controller.state("pad").actions["0"])
+    }
+
+    func testAnEditToOneGridButtonStopsTheOthersToo() async {
+        controller.update([grid()])
+        allow("pad")
+        controller.update([grid(second: ["-a", "Terminal"])])
+        guard case .waiting = controller.approvalState("pad") else { return XCTFail("the edit must ask again") }
+        controller.runAction("pad", "0")
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(runner.requests.isEmpty)
+    }
 }

@@ -104,6 +104,8 @@ extension WidgetSource {
             source.with = source.with.mapValues(plain)
             source.target = target(source.target)
             return .packageProvider(source)
+        case .none:
+            return .none
         }
     }
 }

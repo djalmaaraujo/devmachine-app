@@ -9,6 +9,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case session
     case button
     case toggle
+    case buttons
 
     public var id: String { rawValue }
 
@@ -21,6 +22,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .session: return "Session"
         case .button: return "Button"
         case .toggle: return "Toggle"
+        case .buttons: return "Button grid"
         }
     }
 
@@ -33,6 +35,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .session: return "Show the screen of a session."
         case .button: return "Run a command when you press a tile."
         case .toggle: return "Show on or off, and switch it when you press the tile."
+        case .buttons: return "Several buttons in one widget, each with its own command."
         }
     }
 
@@ -46,6 +49,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .session: return "session"
         case .button: return "button"
         case .toggle: return "toggle"
+        case .buttons: return "button grid"
         }
     }
 
@@ -53,14 +57,14 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .webPage, .session: return "large"
         case .button, .toggle: return "small"
-        case .command, .urlStatus, .prompt: return "medium"
+        case .command, .urlStatus, .prompt, .buttons: return "medium"
         }
     }
 
     /// A tile to press, not an output to read.
     public var isControl: Bool {
         switch self {
-        case .button, .toggle: return true
+        case .button, .toggle, .buttons: return true
         case .command, .urlStatus, .webPage, .prompt, .session: return false
         }
     }
@@ -68,6 +72,23 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     /// The menu bar draws one line, so only what can end in one is offered.
     public static func offered(on layout: String) -> [InlineWidgetTemplate] {
         layout == "slot" ? [.command, .urlStatus] : allCases
+    }
+}
+
+/// One button of a grid as the form holds it: its command is a shell line.
+public struct GridButtonForm: Equatable, Sendable, Identifiable {
+    public let id: UUID
+    public var label: String
+    public var icon: String
+    public var line: String
+    public var hold: Bool
+
+    public init(id: UUID = UUID(), label: String = "", icon: String = "", line: String = "", hold: Bool = false) {
+        self.id = id
+        self.label = label
+        self.icon = icon
+        self.line = line
+        self.hold = hold
     }
 }
 
@@ -116,6 +137,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var isOn = ""
     public var turnOnLine = ""
     public var turnOffLine = ""
+    public var gridButtons = [GridButtonForm()]
+    public var columns = ""
+    public static let mostGridButtons = 12
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -140,6 +164,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
             every = "10s"
             view = ControlViews.toggle
             commandStyle = .shell
+        case .buttons:
+            every = "manual"
+            view = ControlViews.buttons
         }
     }
 
@@ -172,6 +199,14 @@ public struct InlineWidgetForm: Equatable, Sendable {
             }
             form.target = command.target
             form.parse = command.parse.rawValue
+        case .none:
+            guard inline.view.kind == ControlViews.buttons, inline.view.buttons.allSatisfy(\.command.shell) else { return nil }
+            form = InlineWidgetForm(template: .buttons)
+            form.gridButtons = inline.view.buttons.map {
+                GridButtonForm(label: $0.label ?? "", icon: $0.icon ?? "", line: $0.command.run ?? "", hold: $0.hold)
+            }
+            form.target = inline.view.buttons.first?.command.target ?? .local
+            form.columns = inline.view.columns.map(String.init) ?? ""
         case let .url(url):
             form = InlineWidgetForm(template: inline.view.kind == "web" ? .webPage : .urlStatus)
             form.url = url.url
@@ -221,6 +256,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
             shown.formUnion(["target", "icon", "label", "hold"])
         case .toggle:
             shown.formUnion(["shellLine", "isOn", "turnOnLine", "turnOffLine", "target", "every", "icon", "label"])
+        case .buttons:
+            shown.formUnion(["buttons", "columns", "target"])
+            shown.formUnion(gridButtons.indices.map(Self.buttonField))
         }
         return shown
     }
@@ -236,7 +274,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button, .toggle: kind = "command"
+        case .command, .button, .toggle, .buttons: kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
         case .session: kind = "session"
@@ -337,6 +375,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         switch template {
         case .command, .button: mainField = commandStyle == .shell ? "shellLine" : "run"
         case .toggle: mainField = "shellLine"
+        case .buttons: mainField = "buttons"
         case .urlStatus, .webPage: mainField = "url"
         case .prompt: mainField = "prompt"
         case .session: mainField = "session"
@@ -356,6 +395,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
             add("      target: \(targetText)", "target")
             add("      every: \(Self.block(template.isControl ? "manual" : every))", "every")
             if !template.isControl { add("      parse: \(Self.block(parse))", "parse") }
+        case .buttons:
+            add("      kind: none", nil)
         case .toggle:
             add("      kind: command", "shellLine")
             add("      run: \(Self.block(shellLine))", "shellLine")
@@ -385,7 +426,19 @@ public struct InlineWidgetForm: Equatable, Sendable {
         if template == .webPage { add("      zoom: \(zoomText)", "zoom") }
         if template == .webPage, !border { add("      border: false", "border") }
         if usesValue(contract: contract), !value.isEmpty { add("      value: \(Self.block(value))", "value") }
-        if template.isControl {
+        if template == .buttons {
+            if let columns = Self.trimmed(columns) { add("      columns: \(Self.block(columns))", "columns") }
+            add("      buttons:", "buttons")
+            for (index, button) in gridButtons.enumerated() {
+                let field = Self.buttonField(index)
+                add("        - label: \(Self.block(button.label.trimmingCharacters(in: .whitespacesAndNewlines)))", field)
+                if let icon = Self.trimmed(button.icon) { add("          icon: \(Self.block(icon))", field) }
+                add("          run: \(Self.block(button.line))", field)
+                add("          shell: true", field)
+                if button.hold { add("          hold: true", field) }
+                add("          target: \(targetText)", "target")
+            }
+        } else if template.isControl {
             if let icon = Self.trimmed(icon) { add("      icon: \(Self.block(icon))", "icon") }
             if let label = Self.trimmed(label) { add("      label: \(Self.block(label))", "label") }
             if template == .button, hold { add("      hold: true", "hold") }
@@ -421,6 +474,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case let .workspace(name): return "{workspace: \(Self.flow(name))}"
         }
     }
+
+    /// The form field one grid button's problems land on.
+    public static func buttonField(_ index: Int) -> String { "button.\(index)" }
 
     private static func trimmed(_ text: String) -> String? {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)

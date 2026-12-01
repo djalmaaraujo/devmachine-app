@@ -44,7 +44,12 @@ public enum ApprovalSubject {
         let actions = try filledActions(view, values: values)
         if !actions.isEmpty {
             fields["actions"] = .object(Dictionary(
-                actions.map { ($0.action.key, .object(commandFields($0.action.command, environment: $0.environment))) },
+                actions.map { item in
+                    var command = commandFields(item.action.command, environment: item.environment)
+                    if let label = item.action.label { command["label"] = .string(label) }
+                    if item.action.hold { command["hold"] = .bool(true) }
+                    return (item.action.key, .object(command))
+                },
                 uniquingKeysWith: { first, _ in first }))
         }
         return fields
@@ -60,7 +65,7 @@ public enum ApprovalSubject {
                 throw WidgetCommandError.nothingToRun
             }
             return (
-                ViewAction(key: action.key, label: action.label, hold: action.hold, command: filled),
+                ViewAction(key: action.key, label: action.label, icon: action.icon, hold: action.hold, command: filled),
                 action.command.shell ? values.environment : [:])
         }
     }
@@ -93,7 +98,7 @@ public enum ApprovalSubject {
     ) -> String? {
         var fields: [String: WidgetValue]
         switch source {
-        case .provider, .url:
+        case .provider, .url, .none:
             guard view["actions"] != nil else { return nil }
             fields = ["kind": .string(source.kind)]
         case let .command(command):
@@ -269,6 +274,8 @@ public enum ApprovalCopy {
             return (["\(package)/\(command)"] + args.map(word)).joined(separator: " ")
         case let .provider(provider):
             return provider.name
+        case .none:
+            return ""
         }
     }
 
@@ -295,6 +302,8 @@ public enum ApprovalCopy {
             return view.hold ? "when you hold its tile for a second" : "when you press its tile"
         case ControlViews.toggle:
             return "the state \(howOften(every)), on and off when you press its tile"
+        case ControlViews.buttons:
+            return "each when you press its button"
         default:
             return howOften(every)
         }
@@ -311,7 +320,7 @@ public enum ApprovalCopy {
         switch source {
         case .command, .prompt, .session, .packageProvider, .url:
             rows.append(("State", what(source, environment: environment), source.target))
-        case .provider:
+        case .provider, .none:
             break
         }
         for item in actions {

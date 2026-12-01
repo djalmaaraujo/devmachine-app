@@ -302,4 +302,62 @@ final class WidgetViewReaderTests: XCTestCase {
             problem(toggleFields(), command(.lines))?.message,
             "view.kind \"toggle\" takes text, number, json, and this command source gives lines")
     }
+
+    private func button(_ fields: [String: WidgetValue]) -> WidgetValue { .object(fields) }
+
+    func testAGridReadsItsButtonsInOrder() throws {
+        let view = try read([
+            "kind": .string("buttons"), "columns": .int(2),
+            "buttons": .list([
+                button(["label": .string("Hello"), "icon": .string("hand.wave"), "run": .string("say"), "args": .list([.string("hello")])]),
+                button(["label": .string("Trash"), "run": .string("rm -rf x"), "shell": .bool(true), "hold": .bool(true)]),
+            ]),
+        ], .none)
+        XCTAssertEqual(view.columns, 2)
+        XCTAssertEqual(view.buttons.map(\.key), ["0", "1"])
+        XCTAssertEqual(view.buttons.map(\.label), ["Hello", "Trash"])
+        XCTAssertEqual(view.buttons[0].icon, "hand.wave")
+        XCTAssertEqual(view.buttons[0].command.args, ["hello"])
+        XCTAssertTrue(view.buttons[1].hold)
+        XCTAssertTrue(view.buttons[1].command.shell)
+        XCTAssertEqual(view.actions, view.buttons)
+        XCTAssertEqual(view.action("1")?.label, "Trash")
+    }
+
+    func testAGridNeedsButtonsAndEachOneALabelAndACommand() {
+        let one = button(["label": .string("Hello"), "run": .string("say")])
+        let cases: [([String: WidgetValue], String)] = [
+            (["kind": .string("buttons")], "a buttons view needs view.buttons: a list such as [{label: Hello, run: say, args: [hello]}]"),
+            (["kind": .string("buttons"), "buttons": .list([])], "a buttons view needs view.buttons: a list such as [{label: Hello, run: say, args: [hello]}]"),
+            (["kind": .string("buttons"), "buttons": .list(Array(repeating: one, count: 13))],
+             "view.buttons has 13 buttons, and a grid holds at most 12"),
+            (["kind": .string("buttons"), "buttons": .list([button(["run": .string("say")])])],
+             "view.buttons[0] needs label: the words on the button"),
+            (["kind": .string("buttons"), "buttons": .list([one, button(["label": .string("B")])])],
+             "view.buttons[1] needs run: the program or shell line it runs"),
+            (["kind": .string("buttons"), "buttons": .list([button(["label": .string("B"), "run": .string("say hi")])])],
+             "view.buttons[0].run \"say hi\" has spaces: put each argument in view.buttons[0].args, or set shell: true to run it as a shell line"),
+            (["kind": .string("buttons"), "buttons": .list([button(["label": .string("B"), "run": .string("say"), "every": .string("5s")])])],
+             "view.buttons[0].every is not a field of a button: it takes args, hold, icon, label, run, shell, target, timeout"),
+            (["kind": .string("buttons"), "buttons": .list([button(["label": .string("B"), "run": .string("say"), "hold": .int(1)])])],
+             "view.buttons[0].hold must be true or false"),
+            (["kind": .string("buttons"), "buttons": .list([one]), "columns": .int(9)], "view.columns 9 is outside 1 to 6"),
+        ]
+        for (fields, message) in cases {
+            XCTAssertEqual(problem(fields, .none)?.message, message)
+        }
+        XCTAssertEqual(
+            problem(["kind": .string("buttons"), "buttons": .list([one, button(["label": .string("B")])])], .none)?.path,
+            ["buttons", "1", "run"])
+    }
+
+    func testAGridSitsOnlyOnASourceThatReadsNothing() {
+        let one = button(["label": .string("Hello"), "run": .string("say")])
+        XCTAssertEqual(
+            problem(["kind": .string("buttons"), "buttons": .list([one])], command(.text))?.message,
+            "view.kind \"buttons\" takes kind:none, and this command source gives text")
+        XCTAssertEqual(
+            problem(["kind": .string("text")], .none)?.message,
+            "view.kind \"text\" takes text, lines, ansi, and this none source gives a session screen")
+    }
 }

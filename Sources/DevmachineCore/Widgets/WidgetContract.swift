@@ -330,13 +330,20 @@ extension WidgetContract {
 
     /// What a control view runs on a press: a command source's own fields,
     /// without a schedule, a script or a way to read its output.
-    private static let action = FieldSpec(type: "object", required: true, fields: [
+    private static let actionFields: [String: FieldSpec] = [
         "run": FieldSpec(type: "string", required: true),
         "args": FieldSpec(type: "list"),
         "shell": FieldSpec(type: "bool", defaultValue: .bool(false)),
         "target": target,
         "timeout": timeout,
-    ])
+    ]
+    private static let action = FieldSpec(type: "object", required: true, fields: actionFields)
+    /// One button of a grid: what a press runs, and how its tile looks.
+    private static let gridButton = actionFields.merging([
+        "label": FieldSpec(type: "string", required: true),
+        "icon": FieldSpec(type: "string"),
+        "hold": FieldSpec(type: "bool", defaultValue: .bool(false)),
+    ]) { _, added in added }
 
     public static let engine17 = WidgetContract(
         engine: "1.8",
@@ -493,8 +500,12 @@ extension WidgetContract {
                 "turn_on": action,
                 "turn_off": action,
             ]),
+            "buttons": ViewSpec(accepts: ["kind:none"], fields: [
+                "buttons": FieldSpec(type: "list", required: true, min: .int(1), max: .int(12), fields: gridButton),
+                "columns": FieldSpec(type: "int", min: .int(1), max: .int(6)),
+            ]),
         ],
-        sourceKinds: ["provider", "command", "url", "prompt", "session"],
+        sourceKinds: ["provider", "command", "url", "prompt", "session", "none"],
         sources: [
             "provider": SourceSpec(minEvery: nil, approval: false, fields: [
                 "name": FieldSpec(type: "provider", required: true),
@@ -544,6 +555,7 @@ extension WidgetContract {
                 "session": FieldSpec(type: "string", required: true),
                 "every": FieldSpec(type: "every", required: true),
             ]),
+            "none": SourceSpec(minEvery: nil, approval: false, fields: [:]),
         ],
         formats: Formats(widget: 1, board: 1),
         inputTypes: [

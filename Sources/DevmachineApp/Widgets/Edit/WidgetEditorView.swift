@@ -143,6 +143,33 @@ struct WidgetEditorView: View {
             commandFields(form, old: old)
             targetPicker(form.target) { v in set { $0.target = v } }
             tileFields(form, old: old)
+        case .buttons:
+            ForEach(Array(form.gridButtons.enumerated()), id: \.element.id) { index, button in
+                field("Button \(index + 1)", InlineWidgetForm.buttonField(index)) {
+                    HStack(spacing: m.space.sm) {
+                        TextField("Label", text: Binding(get: { button.label }, set: { v in set { $0.gridButtons[index].label = v } })).dmField()
+                        TextField("Icon", text: Binding(get: { button.icon }, set: { v in set { $0.gridButtons[index].icon = v } })).dmField()
+                    }
+                    TextField("Shell line, such as say hello", text: Binding(get: { button.line }, set: { v in set { $0.gridButtons[index].line = v } })).dmField()
+                    HStack {
+                        Toggle("Hold to run", isOn: Binding(get: { button.hold }, set: { v in set { $0.gridButtons[index].hold = v } }))
+                        Spacer()
+                        if form.gridButtons.count > 1 {
+                            DMButton("Remove", variant: .ghostDanger, size: .small) { set { $0.gridButtons.remove(at: index) } }
+                        }
+                    }
+                }
+            }
+            field("Buttons", "buttons") {
+                DMButton("Add a button", systemImage: "plus", variant: .outline, size: .small) {
+                    set { $0.gridButtons.append(GridButtonForm()) }
+                }
+                .disabled(form.gridButtons.count >= InlineWidgetForm.mostGridButtons)
+            }
+            field("Columns, 1 to 6 (empty: as fits best)", "columns") {
+                TextField("", text: Binding(get: { form.columns }, set: { v in set { $0.columns = v } })).dmField()
+            }
+            targetPicker(form.target) { v in set { $0.target = v } }
         case .toggle:
             field("Shell line that prints the state", "shellLine") {
                 TextField("pmset -g | grep -c 'sleep 0'", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()

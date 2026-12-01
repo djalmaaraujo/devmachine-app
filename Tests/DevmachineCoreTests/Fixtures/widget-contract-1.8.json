@@ -151,9 +151,20 @@
         "args": {"type": "list"},
         "shell": {"type": "bool", "default": false},
         "target": {"type": "target", "default": "local"},
-        "timeout": {"type": "duration", "default": "30s", "max": "10m"}}}}}
+        "timeout": {"type": "duration", "default": "30s", "max": "10m"}}}}},
+    "buttons": {"accepts": ["kind:none"], "fields": {
+      "buttons": {"type": "list", "required": true, "min": 1, "max": 12, "fields": {
+        "label": {"type": "string", "required": true},
+        "icon": {"type": "string"},
+        "hold": {"type": "bool", "default": false},
+        "run": {"type": "string", "required": true},
+        "args": {"type": "list"},
+        "shell": {"type": "bool", "default": false},
+        "target": {"type": "target", "default": "local"},
+        "timeout": {"type": "duration", "default": "30s", "max": "10m"}}},
+      "columns": {"type": "int", "min": 1, "max": 6}}}
   },
-  "source_kinds": ["provider", "command", "url", "prompt", "session"],
+  "source_kinds": ["provider", "command", "url", "prompt", "session", "none"],
   "sources": {
     "provider": {"approval": false, "fields": {
       "name": {"type": "provider", "required": true},
@@ -190,7 +201,8 @@
     "session": {"min_every": "2s", "approval": true, "fields": {
       "target": {"type": "target", "default": "local"},
       "session": {"type": "string", "required": true},
-      "every": {"type": "every", "required": true}}}
+      "every": {"type": "every", "required": true}}},
+    "none": {"approval": false, "fields": {}}
   },
   "formats": {"widget": 1, "board": 1}
 }

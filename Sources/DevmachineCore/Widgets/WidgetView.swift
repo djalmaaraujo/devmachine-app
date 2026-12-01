@@ -78,12 +78,14 @@ public struct ListItemTemplate: Hashable, Sendable {
 public struct ViewAction: Hashable, Sendable {
     public let key: String
     public let label: String?
+    public let icon: String?
     public let hold: Bool
     public let command: CommandSource
 
-    public init(key: String, label: String? = nil, hold: Bool = false, command: CommandSource) {
+    public init(key: String, label: String? = nil, icon: String? = nil, hold: Bool = false, command: CommandSource) {
         self.key = key
         self.label = label
+        self.icon = icon
         self.hold = hold
         self.command = command
     }
@@ -119,6 +121,9 @@ public struct WidgetView: Hashable, Sendable {
     public var isOnRule: StatusRule?
     public var turnOn: CommandSource?
     public var turnOff: CommandSource?
+    /// A grid's buttons in the order written; each key is its place.
+    public var buttons: [ViewAction] = []
+    public var columns: Int?
 
     public init(kind: String) {
         self.kind = kind
@@ -128,6 +133,7 @@ public struct WidgetView: Hashable, Sendable {
     /// Every command a press on this view can run, beside its source. The
     /// approval covers all of them.
     public var actions: [ViewAction] {
+        if kind == ControlViews.buttons { return buttons }
         guard kind == ControlViews.toggle else { return [] }
         return [
             turnOn.map { ViewAction(key: ToggleModel.turnOn, command: $0) },
@@ -226,6 +232,15 @@ public enum WidgetViewReader {
             view.turnOn = try action(fields, ToggleModel.turnOn, spec: known, kind: kind, scope: scope, contract: contract)
             view.turnOff = try action(fields, ToggleModel.turnOff, spec: known, kind: kind, scope: scope, contract: contract)
         }
+        if kind == ControlViews.buttons {
+            view.buttons = try gridButtons(fields["buttons"], spec: known["buttons"], scope: scope, contract: contract)
+            if let columns = fields["columns"], columns != .null {
+                guard let count = columns.number, count == count.rounded(), (1...6).contains(Int(count)) else {
+                    throw WidgetSpecProblem(["columns"], "view.columns \(columns.text) is outside 1 to 6")
+                }
+                view.columns = Int(count)
+            }
+        }
         if let item = fields["item"] {
             guard let itemFields = item.object else { throw WidgetSpecProblem(["item"], "view.item must be a mapping") }
             for key in itemFields.keys.sorted() where !["title", "subtitle", "status", "link"].contains(key) {
@@ -265,6 +280,52 @@ public enum WidgetViewReader {
         }
         return try WidgetSourceReader.readAction(
             value, at: [key], label: "view.\(key)", scope: scope, contract: contract, allowed: spec[key]?.fields ?? [:])
+    }
+
+    private static let buttonLooks: Set<String> = ["label", "icon", "hold"]
+
+    private static func gridButtons(
+        _ value: WidgetValue?, spec: WidgetContract.FieldSpec?, scope: WidgetScope, contract: WidgetContract
+    ) throws -> [ViewAction] {
+        let most = spec?.max?.number.map(Int.init) ?? 12
+        guard let items = value?.list, !items.isEmpty else {
+            throw WidgetSpecProblem(
+                value == nil ? [] : ["buttons"],
+                "a buttons view needs view.buttons: a list such as [{label: Hello, run: say, args: [hello]}]")
+        }
+        guard items.count <= most else {
+            throw WidgetSpecProblem(["buttons"], "view.buttons has \(items.count) buttons, and a grid holds at most \(most)")
+        }
+        let allowed = (spec?.fields ?? [:]).filter { !buttonLooks.contains($0.key) }
+        return try items.enumerated().map { index, item in
+            let label = "view.buttons[\(index)]"
+            let path = ["buttons", String(index)]
+            guard let fields = item.object else {
+                throw WidgetSpecProblem(path, "\(label) must be a mapping with label and run")
+            }
+            for key in fields.keys.sorted() where spec?.fields?[key] == nil {
+                let names = (spec?.fields ?? [:]).keys.sorted().joined(separator: ", ")
+                throw WidgetSpecProblem(path + [key], "\(label).\(key) is not a field of a button: it takes \(names)")
+            }
+            let name: String?
+            let icon: String?
+            do {
+                name = try words(fields, "label")
+                icon = try words(fields, "icon")
+            } catch let problem as WidgetSpecProblem {
+                throw WidgetSpecProblem(path + problem.path, problem.message.replacingOccurrences(of: "view.", with: label + "."))
+            }
+            guard let name else { throw WidgetSpecProblem(path, "\(label) needs label: the words on the button") }
+            var hold = false
+            if let value = fields["hold"] {
+                guard let flag = value.bool else { throw WidgetSpecProblem(path + ["hold"], "\(label).hold must be true or false") }
+                hold = flag
+            }
+            let command = try WidgetSourceReader.readAction(
+                .object(fields.filter { !buttonLooks.contains($0.key) }), at: path, label: label, scope: scope,
+                contract: contract, allowed: allowed)
+            return ViewAction(key: String(index), label: name, icon: icon, hold: hold, command: command)
+        }
     }
 
     private static func words(_ fields: [String: WidgetValue], _ key: String) throws -> String? {

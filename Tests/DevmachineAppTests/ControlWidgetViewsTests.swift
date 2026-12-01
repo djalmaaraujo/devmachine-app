@@ -72,6 +72,34 @@ final class ControlWidgetViewsTests: XCTestCase {
         }
     }
 
+    private func gridButtons(_ count: Int) -> [ViewAction] {
+        let icons = ["hand.wave", "plus.forwardslash.minus", "trash.fill", "bell.fill", "clock", "moon.fill"]
+        return (0..<count).map { index in
+            ViewAction(
+                key: String(index), label: "Button \(index + 1)", icon: icons[index % icons.count], hold: index == 2,
+                command: CommandSource(
+                    run: "say", script: nil, args: [], shell: false, target: .local, every: .manual, timeout: 30,
+                    mode: .poll, keep: 200, parse: .text))
+        }
+    }
+
+    func testAGridOfButtonsFitsWhenItDoesNotHaveToScroll() {
+        var state = SourceWidgetState()
+        state.actions["1"] = .failed(.timedOut(30))
+        for count in [1, 2, 6] {
+            for frame in [CGSize(width: 320, height: 160), CGSize(width: 640, height: 400)] {
+                for scale in DMFitCheck.scales {
+                    let size = CGSize(width: frame.width * scale, height: frame.height * scale)
+                    let result = DMFitCheck.render(scale: scale) {
+                        ButtonGridView(buttons: gridButtons(count), columns: nil, state: state, size: size, onAction: { _ in })
+                    }
+                    XCTAssertEqual(result.spilledPixels, 0, "\(count) buttons spill at \(frame) x\(scale)")
+                    XCTAssertEqual(result.size.height, size.height, accuracy: 1, "\(count) buttons at \(frame) x\(scale)")
+                }
+            }
+        }
+    }
+
     func testAFailedButtonStillFits() {
         var state = SourceWidgetState()
         state.error = .exited(status: 1, stderr: "no such voice")
@@ -142,6 +170,11 @@ final class ControlWidgetViewsTests: XCTestCase {
         var off = SourceWidgetState()
         off.output = .text("off")
         return [
+            { size in
+                AnyView(ButtonGridView(
+                    buttons: self.gridButtons(size.width > 300 ? 6 : 2), columns: nil, state: SourceWidgetState(), size: size,
+                    onAction: { _ in }))
+            },
             { size in AnyView(ControlWidgetView(title: "Lamp", source: self.toggle(), state: on, size: size, onRun: {})) },
             { size in AnyView(ControlWidgetView(title: "Lamp", source: self.toggle(), state: off, size: size, onRun: {})) },
             { size in AnyView(ControlWidgetView(title: "Say", source: self.source(button), state: answered, size: size, onRun: {})) },

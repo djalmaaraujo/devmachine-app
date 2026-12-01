@@ -132,7 +132,59 @@ final class ControlTilesTests: XCTestCase {
         XCTAssertEqual(ToggleModel.status(state, now: start), .failed(.exited(status: 2, stderr: "")))
     }
 
+    func testAGridPicksTheColumnsThatGiveTheLargestCells() {
+        let wide = ButtonGridLayout.plan(count: 4, width: 600, height: 100)
+        XCTAssertEqual(wide.columns, 4)
+        XCTAssertEqual(wide.rows, 1)
+        XCTAssertFalse(wide.scrolls)
+        let square = ButtonGridLayout.plan(count: 4, width: 300, height: 300)
+        XCTAssertEqual(square.columns, 2)
+        XCTAssertEqual(square.rows, 2)
+        XCTAssertEqual(square.cellWidth, 146)
+        XCTAssertEqual(square.cellHeight, 146)
+        let tall = ButtonGridLayout.plan(count: 3, width: 100, height: 600)
+        XCTAssertEqual(tall.columns, 1)
+        XCTAssertEqual(tall.rows, 3)
+    }
+
+    func testAGridKeepsTheColumnsItWasToldWhenTheyFit() {
+        XCTAssertEqual(ButtonGridLayout.plan(count: 6, width: 600, height: 300, columns: 3).columns, 3)
+        XCTAssertEqual(ButtonGridLayout.plan(count: 2, width: 600, height: 300, columns: 6).columns, 2)
+        XCTAssertEqual(ButtonGridLayout.plan(count: 6, width: 100, height: 300, columns: 6).columns, 2, "a cell is never narrower than a touch target")
+    }
+
+    func testEveryCellIsATouchTargetAndTheGridScrollsWhenTheyDoNotFit() {
+        for count in 1...12 {
+            for (width, height) in [(144.0, 64.0), (304.0, 144.0), (1_000.0, 600.0)] {
+                let layout = ButtonGridLayout.plan(count: count, width: width, height: height)
+                XCTAssertGreaterThanOrEqual(layout.cellWidth, 44, "\(count) in \(width)x\(height)")
+                XCTAssertGreaterThanOrEqual(layout.cellHeight, 44, "\(count) in \(width)x\(height)")
+                XCTAssertGreaterThanOrEqual(layout.columns * layout.rows, count)
+            }
+        }
+        XCTAssertTrue(ButtonGridLayout.plan(count: 12, width: 144, height: 64).scrolls)
+        XCTAssertFalse(ButtonGridLayout.plan(count: 12, width: 1_000, height: 600).scrolls)
+    }
+
+    func testANarrowGridCellStacksSmallInsteadOfCuttingItsWords() {
+        let cell = ControlTileLayout.of(width: 68, height: 64, inGrid: true)
+        XCTAssertEqual(cell.arrangement, .stacked)
+        XCTAssertEqual(cell.labelSize, 11)
+        XCTAssertEqual(ControlTileLayout.of(width: 68, height: 64).arrangement, .row)
+        XCTAssertEqual(ControlTileLayout.of(width: 68, height: 44, inGrid: true).arrangement, .row)
+        XCTAssertEqual(ControlTileLayout.of(width: 144, height: 64, inGrid: true).arrangement, .row)
+    }
+
+    func testAGridButtonShowsItsOwnLastPress() {
+        XCTAssertEqual(TileStatus.of(press: nil, now: start), .idle)
+        XCTAssertEqual(TileStatus.of(press: .running, now: start), .running)
+        XCTAssertEqual(TileStatus.of(press: .succeeded(start), now: start), .succeeded)
+        XCTAssertEqual(TileStatus.of(press: .succeeded(start), now: start.addingTimeInterval(5)), .idle)
+        XCTAssertEqual(TileStatus.of(press: .failed(.timedOut(30)), now: start), .failed(.timedOut(30)))
+    }
+
     func testAButtonIsAControlAndTextIsNot() {
+        XCTAssertTrue(ControlViews.isControl("buttons"))
         XCTAssertTrue(ControlViews.isControl("toggle"))
         XCTAssertTrue(ControlViews.isControl("button"))
         XCTAssertFalse(ControlViews.isControl("text"))

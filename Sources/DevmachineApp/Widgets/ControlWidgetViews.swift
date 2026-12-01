@@ -25,6 +25,8 @@ struct ControlWidgetView: View {
     var body: some View {
         switch source.view.kind {
         case ControlViews.toggle: toggle
+        case ControlViews.buttons:
+            ButtonGridView(buttons: source.view.buttons, columns: source.view.columns, state: state, size: size, onAction: onAction)
         default: button
         }
     }
@@ -75,6 +77,69 @@ struct ControlWidgetView: View {
     }
 }
 
+/// Several buttons in one card, each with its own icon, words and command.
+/// One run is in flight per widget, so the others wait while one runs.
+struct ButtonGridView: View {
+    let buttons: [ViewAction]
+    let columns: Int?
+    let state: SourceWidgetState
+    let size: CGSize
+    let onAction: (String) -> Void
+    @State private var now = Date()
+    @Environment(\.dmMetrics) private var m
+
+    private var lastPress: Date? {
+        state.actions.values.compactMap { press -> Date? in
+            if case let .succeeded(date) = press { return date }
+            return nil
+        }.max()
+    }
+
+    var body: some View {
+        let inset = m.space.md
+        let layout = ButtonGridLayout.plan(
+            count: buttons.count, width: Double(size.width - 2 * inset), height: Double(size.height - 2 * inset),
+            columns: columns, spacing: Double(m.pt(ButtonGridLayout.spacing)),
+            minimum: Double(m.pt(ControlTileLayout.touchTarget)))
+        Group {
+            if layout.scrolls {
+                ScrollView(.vertical) { grid(layout) }
+            } else {
+                grid(layout)
+            }
+        }
+        .padding(inset)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .dmGlass(radius: DMRadius.card)
+        .task(id: lastPress) {
+            now = Date()
+            try? await Task.sleep(for: .seconds(TileStatus.successShownFor))
+            now = Date()
+        }
+    }
+
+    private func grid(_ layout: ButtonGridLayout) -> some View {
+        let spacing = m.pt(ButtonGridLayout.spacing)
+        let cell = CGSize(width: layout.cellWidth.rounded(.down), height: layout.cellHeight.rounded(.down))
+        let busy = state.actions.values.contains(.running)
+        return VStack(alignment: .leading, spacing: spacing) {
+            ForEach(0..<layout.rows, id: \.self) { row in
+                HStack(spacing: spacing) {
+                    ForEach(buttons.dropFirst(row * layout.columns).prefix(layout.columns), id: \.key) { button in
+                        let status = TileStatus.of(press: state.actions[button.key], now: now)
+                        ControlTile(
+                            icon: ControlSymbol.name(button.icon, fallback: ControlViews.defaultIcon(ControlViews.button)),
+                            label: button.label ?? "", hint: button.hold ? HoldToConfirm.hint : nil, status: status,
+                            size: cell, hold: button.hold, isCell: true, onRetry: { onAction(button.key) },
+                            action: { onAction(button.key) })
+                            .disabled(busy && status != .running)
+                    }
+                }
+            }
+        }
+    }
+}
+
 enum ControlSwitchState: Equatable {
     case on, off, unknown
 }
@@ -113,6 +178,8 @@ struct ControlTile: View {
     var hold = false
     /// Set for a toggle: the switch drawn beside or under the words.
     var switchState: ControlSwitchState?
+    /// One of several in a card: a quiet fill instead of the card's glass.
+    var isCell = false
     var onRetry: (() -> Void)?
     let action: () -> Void
     @State private var showsError = false
@@ -120,7 +187,7 @@ struct ControlTile: View {
     @Environment(\.dmMetrics) private var m
 
     private var layout: ControlTileLayout {
-        ControlTileLayout.of(width: size.width / m.pt(1), height: size.height / m.pt(1))
+        ControlTileLayout.of(width: m.base(size.width), height: m.base(size.height), inGrid: isCell)
     }
 
     private var touchTarget: CGFloat { m.pt(ControlTileLayout.touchTarget) }
@@ -129,7 +196,7 @@ struct ControlTile: View {
         control
             .overlay(alignment: .topTrailing) { badge }
             .frame(width: size.width, height: size.height)
-            .dmGlass(radius: DMRadius.card)
+            .modifier(ControlTileChrome(isCell: isCell))
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(verbatim: [label, status.accessibilityText].compactMap { $0 }.joined(separator: ", ")))
     }
@@ -144,7 +211,7 @@ struct ControlTile: View {
                         .scaleEffect(x: holdProgress, y: 1, anchor: .leading)
                         .allowsHitTesting(false)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
+                .clipShape(RoundedRectangle(cornerRadius: isCell ? m.radius.tile : m.radius.card))
                 .onLongPressGesture(minimumDuration: HoldToConfirm.duration, maximumDistance: touchTarget) {
                     holdProgress = 0
                     action()
@@ -160,7 +227,7 @@ struct ControlTile: View {
                 .accessibilityAction(.default, action)
         } else {
             Button(action: action) { face }
-                .buttonStyle(ControlTilePressStyle())
+                .buttonStyle(ControlTilePressStyle(isCell: isCell))
                 .disabled(status == .running)
         }
     }
@@ -177,14 +244,14 @@ struct ControlTile: View {
                     if let switchState { ControlSwitch(state: switchState) }
                 }
             case .stacked:
-                VStack(spacing: m.space.md) {
+                VStack(spacing: isCell ? m.space.xs : m.space.md) {
                     glyph
                     words(alignment: .center)
                     if let switchState { ControlSwitch(state: switchState) }
                 }
             }
         }
-        .padding(m.space.lg)
+        .padding(isCell ? m.space.sm : m.space.lg)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
     }
@@ -254,20 +321,36 @@ struct ControlTile: View {
 
 /// The tile lights while it is pressed; a touch has no hover to show first.
 private struct ControlTilePressStyle: ButtonStyle {
+    var isCell = false
+
     func makeBody(configuration: Configuration) -> some View {
-        ControlTilePressBody(configuration: configuration)
+        ControlTilePressBody(configuration: configuration, isCell: isCell)
+    }
+}
+
+private struct ControlTileChrome: ViewModifier {
+    let isCell: Bool
+
+    func body(content: Content) -> some View {
+        if isCell {
+            content.dmSurface(Color.dmHover, radius: DMRadius.tile)
+        } else {
+            content.dmGlass(radius: DMRadius.card)
+        }
     }
 }
 
 private struct ControlTilePressBody: View {
     let configuration: ButtonStyleConfiguration
+    let isCell: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dmMetrics) private var m
 
     var body: some View {
         configuration.label
             .background(
-                configuration.isPressed ? Color.dmActive : Color.clear, in: RoundedRectangle(cornerRadius: m.radius.card))
+                configuration.isPressed ? Color.dmActive : Color.clear,
+                in: RoundedRectangle(cornerRadius: isCell ? m.radius.tile : m.radius.card))
             .opacity(isEnabled ? 1 : 0.6)
     }
 }

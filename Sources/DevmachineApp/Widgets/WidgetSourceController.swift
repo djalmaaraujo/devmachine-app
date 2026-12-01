@@ -18,7 +18,7 @@ struct SourceRunners: Sendable {
         case .prompt: return prompt
         case .session: return session
         case .packageProvider: return packageProvider
-        case .provider: return nil
+        case .provider, .none: return nil
         }
     }
 }

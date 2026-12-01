@@ -4,8 +4,9 @@ import Foundation
 public enum ControlViews {
     public static let button = "button"
     public static let toggle = "toggle"
+    public static let buttons = "buttons"
 
-    public static let kinds: Set<String> = [button, toggle]
+    public static let kinds: Set<String> = [button, toggle, buttons]
 
     public static func isControl(_ kind: String) -> Bool { kinds.contains(kind) }
 
@@ -35,6 +36,16 @@ public enum TileStatus: Equatable, Sendable {
         return .idle
     }
 
+    /// One button of a grid, from how its last press went.
+    public static func of(press: ActionRunState?, now: Date) -> TileStatus {
+        switch press {
+        case nil: return .idle
+        case .running?: return .running
+        case let .failed(error)?: return .failed(error)
+        case let .succeeded(date)?: return of(isRunning: false, error: nil, lastSuccess: date, now: now)
+        }
+    }
+
     public var accessibilityText: String? {
         switch self {
         case .idle: return nil
@@ -60,8 +71,13 @@ public struct ControlTileLayout: Equatable, Sendable {
     public static let touchTarget: Double = 44
     static let stackedMinimum: Double = 120
 
-    public static func of(width: Double, height: Double) -> ControlTileLayout {
+    /// `inGrid` is one button of several: a narrow cell has no room for
+    /// words beside the icon, so it stacks them small instead.
+    public static func of(width: Double, height: Double, inGrid: Bool = false) -> ControlTileLayout {
         let side = min(width, height)
+        if inGrid, width < 100, height >= 56, width < stackedMinimum || height < stackedMinimum {
+            return ControlTileLayout(arrangement: .stacked, iconSize: 18, labelSize: 11, showsCaption: false)
+        }
         guard width >= stackedMinimum, height >= stackedMinimum else {
             return ControlTileLayout(arrangement: .row, iconSize: 20, labelSize: 13, showsCaption: false)
         }
@@ -156,5 +172,50 @@ public enum ToggleModel {
             return nil
         }.max()
         return TileStatus.of(isRunning: false, error: nil, lastSuccess: last, now: now)
+    }
+}
+
+/// How a grid's buttons share its frame. Every cell is at least a touch
+/// target; when the rows do not fit, the grid scrolls. Sizes are points at
+/// 100% unless the caller passes its own scaled `spacing` and `minimum`
+/// with a scaled frame.
+public struct ButtonGridLayout: Equatable, Sendable {
+    public let columns: Int
+    public let rows: Int
+    public let cellWidth: Double
+    public let cellHeight: Double
+    public let scrolls: Bool
+
+    public static let spacing: Double = 8
+
+    /// `columns` is the view's own choice; without one, the count that
+    /// gives the largest cells on their smaller side.
+    public static func plan(
+        count: Int, width: Double, height: Double, columns: Int? = nil, spacing: Double = ButtonGridLayout.spacing,
+        minimum: Double = ControlTileLayout.touchTarget
+    ) -> ButtonGridLayout {
+        let count = Swift.max(1, count)
+        let widest = Swift.max(1, Int(((width + spacing) / (minimum + spacing)).rounded(.down)))
+        func cell(_ columns: Int) -> (width: Double, height: Double, rows: Int) {
+            let rows = Int((Double(count) / Double(columns)).rounded(.up))
+            return (
+                (width - Double(columns - 1) * spacing) / Double(columns),
+                (height - Double(rows - 1) * spacing) / Double(rows), rows)
+        }
+        let chosen: Int
+        if let columns {
+            chosen = Swift.min(Swift.max(1, columns), widest, count)
+        } else {
+            chosen = (1...Swift.min(count, widest)).max { first, second in
+                let one = cell(first)
+                let two = cell(second)
+                return Swift.min(one.width, one.height) < Swift.min(two.width, two.height)
+            } ?? 1
+        }
+        let size = cell(chosen)
+        let scrolls = size.height < minimum
+        return ButtonGridLayout(
+            columns: chosen, rows: size.rows, cellWidth: Swift.max(0, size.width),
+            cellHeight: scrolls ? minimum : size.height, scrolls: scrolls)
     }
 }

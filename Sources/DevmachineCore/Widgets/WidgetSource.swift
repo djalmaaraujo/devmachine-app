@@ -127,9 +127,12 @@ public enum WidgetSource: Hashable, Sendable {
     case prompt(PromptSource)
     case session(SessionSource)
     case packageProvider(PackageProviderSource)
+    /// Reads nothing: the view is a control that acts on a press.
+    case none
 
     public var kind: String {
         switch self {
+        case .none: return "none"
         case .provider, .packageProvider: return "provider"
         case .command: return "command"
         case .url: return "url"
@@ -146,7 +149,7 @@ public enum WidgetSource: Hashable, Sendable {
         case let .command(source): return source.parse.rawValue
         case let .url(source): return source.parse.rawValue
         case .prompt: return "text"
-        case .session: return nil
+        case .session, .none: return nil
         case .packageProvider: return ParseMode.json.rawValue
         }
     }
@@ -159,12 +162,13 @@ public enum WidgetSource: Hashable, Sendable {
         case let .prompt(source): return source.every
         case let .session(source): return source.every
         case let .packageProvider(source): return source.every
+        case .none: return .manual
         }
     }
 
     public var target: WidgetTarget? {
         switch self {
-        case .provider, .url: return nil
+        case .provider, .url, .none: return nil
         case let .command(source): return source.target
         case let .prompt(source): return source.target
         case let .session(source): return source.target
@@ -177,7 +181,7 @@ public enum WidgetSource: Hashable, Sendable {
     public var runsCode: Bool {
         switch self {
         case .command, .prompt, .session, .packageProvider: return true
-        case .provider, .url: return false
+        case .provider, .url, .none: return false
         }
     }
 }

@@ -12,12 +12,13 @@ final class InlineWidgetFormTests: XCTestCase {
         form.shellLine = "cat /tmp/lamp"
         form.turnOnLine = "echo on > /tmp/lamp"
         form.turnOffLine = "echo off > /tmp/lamp"
+        form.gridButtons = [GridButtonForm(label: "Hello", icon: "hand.wave", line: "say hello")]
         return form
     }
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command",
+        .button: "command", .toggle: "command", .buttons: "none",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -274,7 +275,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -449,6 +450,38 @@ final class InlineWidgetFormTests: XCTestCase {
 
             """)
         XCTAssertNil(InlineWidgetForm(inline: try XCTUnwrap(board.widgets[0].inline), surface: "home"))
+    }
+
+    func testAGridIsOneShellLinePerButton() throws {
+        var form = filled(.buttons)
+        form.gridButtons.append(GridButtonForm(label: "Trash", line: "rm -rf ~/.Trash/*", hold: true))
+        form.columns = "2"
+        XCTAssertEqual(form.fields, ["title", "buttons", "columns", "target", "button.0", "button.1"])
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.source, .none)
+        XCTAssertEqual(inline.view.buttons.map(\.label), ["Hello", "Trash"])
+        XCTAssertEqual(inline.view.buttons.map(\.command.run), ["say hello", "rm -rf ~/.Trash/*"])
+        XCTAssertEqual(inline.view.buttons.map(\.hold), [false, true])
+        XCTAssertEqual(inline.view.columns, 2)
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .buttons)
+        XCTAssertEqual(again.gridButtons.map(\.line), ["say hello", "rm -rf ~/.Trash/*"])
+        XCTAssertEqual(again.gridButtons.map(\.icon), ["hand.wave", ""])
+        XCTAssertEqual(again.columns, "2")
+    }
+
+    func testAGridProblemLandsOnItsButton() {
+        var form = filled(.buttons)
+        form.gridButtons.append(GridButtonForm(label: "", line: "date"))
+        guard case let .failure(label) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(label.field, "button.1")
+        form.gridButtons[1] = GridButtonForm(label: "Now", line: "")
+        guard case let .failure(line) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(line.field, "button.1")
+        form.gridButtons[1].line = "date"
+        form.columns = "40"
+        guard case let .failure(columns) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(columns.field, "columns")
     }
 
     func testAButtonWithoutWordsWritesNoIconOrLabel() {
