@@ -100,6 +100,24 @@ final class ControlWidgetViewsTests: XCTestCase {
         }
     }
 
+    private func launcher(_ target: LauncherTarget) -> ResolvedSource {
+        var view = WidgetView(kind: "launcher")
+        view.launch = target
+        return ResolvedSource(source: .none, view: view, every: .manual, needsApproval: false, package: nil, packagePath: nil)
+    }
+
+    func testALauncherFitsAndShowsWithoutAnyApproval() throws {
+        let page = launcher(.url(try XCTUnwrap(URL(string: "https://status.example.com/long/path"))))
+        assertFits("launcher") { size in
+            ControlWidgetView(title: "Status page of everything", source: page, state: SourceWidgetState(), size: size, onRun: {})
+        }
+        XCTAssertEqual(
+            SourceWidgetCardMode.of(approval: .notNeeded, needsApproval: false, isDemo: true, viewKind: "launcher"), .content,
+            "nothing runs, so demo mode draws it too")
+        XCTAssertEqual(
+            SourceWidgetCardMode.of(approval: .notNeeded, needsApproval: false, isDemo: true, viewKind: "button"), .demo)
+    }
+
     func testAFailedButtonStillFits() {
         var state = SourceWidgetState()
         state.error = .exited(status: 1, stderr: "no such voice")
@@ -170,6 +188,11 @@ final class ControlWidgetViewsTests: XCTestCase {
         var off = SourceWidgetState()
         off.output = .text("off")
         return [
+            { size in
+                AnyView(ControlWidgetView(
+                    title: "Docs", source: self.launcher(.session(workspace: "acme", name: "main")), state: SourceWidgetState(),
+                    size: size, onRun: {}))
+            },
             { size in
                 AnyView(ButtonGridView(
                     buttons: self.gridButtons(size.width > 300 ? 6 : 2), columns: nil, state: SourceWidgetState(), size: size,

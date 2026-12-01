@@ -504,6 +504,13 @@ extension WidgetContract {
                 "buttons": FieldSpec(type: "list", required: true, min: .int(1), max: .int(12), fields: gridButton),
                 "columns": FieldSpec(type: "int", min: .int(1), max: .int(6)),
             ]),
+            "launcher": ViewSpec(accepts: ["kind:none"], fields: [
+                "icon": FieldSpec(type: "string"),
+                "label": FieldSpec(type: "string"),
+                "url": FieldSpec(type: "url"),
+                "workspace": FieldSpec(type: "string"),
+                "session": FieldSpec(type: "string"),
+            ]),
         ],
         sourceKinds: ["provider", "command", "url", "prompt", "session", "none"],
         sources: [

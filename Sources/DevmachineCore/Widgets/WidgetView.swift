@@ -124,6 +124,8 @@ public struct WidgetView: Hashable, Sendable {
     /// A grid's buttons in the order written; each key is its place.
     public var buttons: [ViewAction] = []
     public var columns: Int?
+    /// What a launcher opens on a press. It runs nothing.
+    public var launch: LauncherTarget?
 
     public init(kind: String) {
         self.kind = kind
@@ -240,6 +242,10 @@ public enum WidgetViewReader {
                 }
                 view.columns = Int(count)
             }
+        }
+        if kind == ControlViews.launcher {
+            view.launch = try LauncherTarget.read(
+                url: try words(fields, "url"), workspace: try words(fields, "workspace"), session: try words(fields, "session"))
         }
         if let item = fields["item"] {
             guard let itemFields = item.object else { throw WidgetSpecProblem(["item"], "view.item must be a mapping") }

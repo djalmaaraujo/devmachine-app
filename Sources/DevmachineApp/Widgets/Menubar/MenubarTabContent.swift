@@ -21,7 +21,7 @@ struct MenubarTabContent: View {
                 GeometryReader { proxy in
                     SourceWidgetCard(
                         id: entry.id, title: title, source: source, controller: panel.sources, size: proxy.size,
-                        onOpenSession: openSession)
+                        onOpenSession: openSession, onLaunch: openLauncher)
                 }
             } else {
                 switch resolved.viewKind {
@@ -40,6 +40,13 @@ struct MenubarTabContent: View {
         case nil:
             Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private func openLauncher(_ target: LauncherTarget) {
+        if case .url = target { return model.openLauncher(target) }
+        NSApp.activate(ignoringOtherApps: true)
+        openWindow(id: "main")
+        model.openLauncher(target)
     }
 
     private func openSession(_ target: WidgetTarget, _ session: String) {

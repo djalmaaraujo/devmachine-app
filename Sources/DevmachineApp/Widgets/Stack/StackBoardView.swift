@@ -198,7 +198,7 @@ struct StackBoardView: View {
             if let source = resolved.source {
                 SourceWidgetCard(
                     id: entry.id, title: row.title, source: source, controller: controller.sources, size: size, hugs: hugs,
-                    onOpenSession: model.openWidgetSession)
+                    onOpenSession: model.openWidgetSession, onLaunch: { model.openLauncher($0) })
                     .frame(height: hugs ? nil : size.height)
                     .padding(.horizontal, inset)
             } else if let kind = StackAppViewKind(viewKind: resolved.viewKind) {

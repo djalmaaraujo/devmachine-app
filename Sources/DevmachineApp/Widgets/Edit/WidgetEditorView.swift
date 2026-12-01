@@ -143,6 +143,40 @@ struct WidgetEditorView: View {
             commandFields(form, old: old)
             targetPicker(form.target) { v in set { $0.target = v } }
             tileFields(form, old: old)
+        case .launcher:
+            field("Opens", "launchKind") {
+                Picker(selection: Binding(get: { form.launchKind }, set: { v in set { $0.launchKind = v } })) {
+                    Text(verbatim: "A web page").tag(LaunchKind.url)
+                    Text(verbatim: "A session").tag(LaunchKind.session)
+                    Text(verbatim: "A workspace").tag(LaunchKind.workspace)
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.segmented)
+            }
+            if form.launchKind == .url {
+                field("Address", "url") {
+                    TextField("https://example.com", text: Binding(get: { form.url }, set: { v in set { $0.url = v } })).dmField()
+                }
+            } else {
+                field("Workspace", "launchWorkspace") {
+                    Picker(selection: Binding(get: { form.launchWorkspace }, set: { v in set { $0.launchWorkspace = v } })) {
+                        if form.launchKind == .session { Text(verbatim: "This Mac").tag("") }
+                        ForEach(options.options(.workspaces)) { Text(verbatim: $0.label).tag($0.id) }
+                        if !form.launchWorkspace.isEmpty, !options.options(.workspaces).contains(where: { $0.id == form.launchWorkspace }) {
+                            Text(verbatim: "\(form.launchWorkspace) (not found)").tag(form.launchWorkspace)
+                        }
+                    } label: {
+                        EmptyView()
+                    }
+                }
+                if form.launchKind == .session {
+                    field("Session", "session") {
+                        TextField("main", text: Binding(get: { form.session }, set: { v in set { $0.session = v } })).dmField()
+                    }
+                }
+            }
+            tileFields(form, old: old)
         case .buttons:
             ForEach(Array(form.gridButtons.enumerated()), id: \.element.id) { index, button in
                 field("Button \(index + 1)", InlineWidgetForm.buttonField(index)) {

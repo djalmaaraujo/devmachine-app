@@ -338,6 +338,18 @@ holds the rules that apply everywhere; this file is binding for its area.
     with its `label` and (when true) `hold`: editing one, removing one,
     reordering, relabelling or dropping a hold asks again. Icons and
     `columns` never do.
+  - **`launcher`** opens something and runs nothing, over `source: {kind:
+    none}`: `url` (http or https only, to the default browser, the rule a
+    list item's link follows), `session` with `workspace` (selected like a
+    session widget's click) or alone (a session on this Mac), or
+    `workspace` alone (its sessions side by side, `openSessionGrid`).
+    `LauncherTarget.read` (Core) allows one thing to open and no template.
+    It has no actions, so it never asks for approval and draws in demo
+    mode. `AppModel.openLauncher` is the one place a press lands; a board
+    hands it down as `onLaunch` (Home, the sidebars, the menu bar popover).
+- **`every` cannot be overridden on a control that runs only when
+  pressed**: a typed entry of a `button` widget, or of one over `kind:
+  none`, refuses it (`EntryOverrideRules.everyProblem`), as the CLI does.
 - **A control view's own commands are view actions** (`ViewAction`,
   `WidgetView.actions`): `turn_on` and `turn_off` are mappings with `run`,
   `args`, `shell`, `target` and `timeout`, read by

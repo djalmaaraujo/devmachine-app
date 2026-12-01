@@ -2,6 +2,23 @@ import AppKit
 import DevmachineCore
 import SwiftUI
 
+extension AppModel {
+    /// A launcher's press, from any board. An address goes to the default
+    /// browser, and only a web one; a session is selected like a session
+    /// widget's click; a workspace opens its sessions side by side.
+    func openLauncher(_ target: LauncherTarget) {
+        switch target {
+        case let .url(url):
+            if PreviewURLPolicy.isWeb(url) { NSWorkspace.shared.open(url) }
+        case let .session(workspace, name):
+            openWidgetSession(workspace.map(WidgetTarget.workspace) ?? .local, name)
+        case let .workspace(name):
+            guard let workspace = visibleWorkspaces.first(where: { $0.name == name }) else { return }
+            openSessionGrid(workspace.alias)
+        }
+    }
+}
+
 enum ControlSymbol {
     /// A name SF Symbols does not have would draw nothing, so the view's own
     /// icon is drawn instead.
@@ -20,10 +37,12 @@ struct ControlWidgetView: View {
     let size: CGSize
     let onRun: () -> Void
     var onAction: (String) -> Void = { _ in }
+    var onLaunch: (LauncherTarget) -> Void = { _ in }
     @State private var now = Date()
 
     var body: some View {
         switch source.view.kind {
+        case ControlViews.launcher: launcher
         case ControlViews.toggle: toggle
         case ControlViews.buttons:
             ButtonGridView(buttons: source.view.buttons, columns: source.view.columns, state: state, size: size, onAction: onAction)
@@ -46,6 +65,17 @@ struct ControlWidgetView: View {
             if case let .succeeded(date) = press { return date }
             return nil
         }.max()
+    }
+
+    /// Opens a page, a session or a workspace. Nothing runs, so it has no
+    /// status to show.
+    @ViewBuilder
+    private var launcher: some View {
+        if let target = source.view.launch {
+            ControlTile(
+                icon: ControlSymbol.name(source.view.icon, fallback: target.defaultIcon), label: source.view.label ?? title,
+                caption: target.caption, status: .idle, size: size, action: { onLaunch(target) })
+        }
     }
 
     private var toggle: some View {

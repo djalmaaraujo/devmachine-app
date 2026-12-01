@@ -48,7 +48,7 @@ enum SourceWidgetCardMode: Equatable {
     /// yet, so a source that needs approval shows the card until it has.
     static func of(approval: ApprovalState, needsApproval: Bool, isDemo: Bool, viewKind: String) -> SourceWidgetCardMode {
         guard approval.canRun, !(needsApproval && approval == .notNeeded) else { return .approval }
-        return isDemo && viewKind != "web" ? .demo : .content
+        return isDemo && viewKind != "web" && viewKind != ControlViews.launcher ? .demo : .content
     }
 }
 
@@ -175,6 +175,7 @@ struct SourceWidgetCard: View {
     let size: CGSize
     var hugs = false
     let onOpenSession: (WidgetTarget, String) -> Void
+    var onLaunch: (LauncherTarget) -> Void = { _ in }
 
     var body: some View {
         let approval = controller.approvalState(id)
@@ -195,7 +196,7 @@ struct SourceWidgetCard: View {
             SourceWidgetContent(
                 title: title, source: source, state: controller.state(id), history: controller.history(id), size: size,
                 onRun: { controller.runNow(id) }, onAction: { controller.runAction(id, $0) },
-                onOpenSession: sessionAction, webAddress: webAddress, hugs: hugs)
+                onLaunch: onLaunch, onOpenSession: sessionAction, webAddress: webAddress, hugs: hugs)
         }
     }
 

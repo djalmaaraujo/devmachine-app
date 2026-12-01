@@ -195,4 +195,20 @@ final class ControlPressTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(30))
         XCTAssertTrue(runner.requests.isEmpty)
     }
+
+    func testALauncherIsNeverAJobAndNeverRunsAnything() async {
+        var view = WidgetView(kind: "launcher")
+        view.launch = .workspace("acme")
+        let entry = SourceWidgetEntry(
+            id: "open",
+            source: ResolvedSource(source: .none, view: view, every: .manual, needsApproval: false, package: nil, packagePath: nil),
+            isVisible: true)
+        controller.update([entry])
+        XCTAssertEqual(controller.approvalState("open"), .notNeeded)
+        controller.tick()
+        controller.runNow("open")
+        controller.runAction("open", "0")
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(runner.requests.isEmpty)
+    }
 }

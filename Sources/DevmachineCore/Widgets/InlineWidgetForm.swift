@@ -10,6 +10,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case button
     case toggle
     case buttons
+    case launcher
 
     public var id: String { rawValue }
 
@@ -23,6 +24,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .button: return "Button"
         case .toggle: return "Toggle"
         case .buttons: return "Button grid"
+        case .launcher: return "Launcher"
         }
     }
 
@@ -36,6 +38,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .button: return "Run a command when you press a tile."
         case .toggle: return "Show on or off, and switch it when you press the tile."
         case .buttons: return "Several buttons in one widget, each with its own command."
+        case .launcher: return "Open a web page, a session or a workspace with one press."
         }
     }
 
@@ -50,13 +53,14 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .button: return "button"
         case .toggle: return "toggle"
         case .buttons: return "button grid"
+        case .launcher: return "launcher"
         }
     }
 
     public var preset: String {
         switch self {
         case .webPage, .session: return "large"
-        case .button, .toggle: return "small"
+        case .button, .toggle, .launcher: return "small"
         case .command, .urlStatus, .prompt, .buttons: return "medium"
         }
     }
@@ -64,7 +68,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     /// A tile to press, not an output to read.
     public var isControl: Bool {
         switch self {
-        case .button, .toggle, .buttons: return true
+        case .button, .toggle, .buttons, .launcher: return true
         case .command, .urlStatus, .webPage, .prompt, .session: return false
         }
     }
@@ -73,6 +77,11 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     public static func offered(on layout: String) -> [InlineWidgetTemplate] {
         layout == "slot" ? [.command, .urlStatus] : allCases
     }
+}
+
+/// What a launcher opens, as the form's picker names it.
+public enum LaunchKind: String, Sendable, CaseIterable {
+    case url, session, workspace
 }
 
 /// One button of a grid as the form holds it: its command is a shell line.
@@ -138,6 +147,10 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var turnOnLine = ""
     public var turnOffLine = ""
     public var gridButtons = [GridButtonForm()]
+    /// A launcher opens `url`, or `session` in `launchWorkspace` (empty: on
+    /// this Mac), or `launchWorkspace` itself.
+    public var launchKind = LaunchKind.url
+    public var launchWorkspace = ""
     public var columns = ""
     public static let mostGridButtons = 12
 
@@ -167,6 +180,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .buttons:
             every = "manual"
             view = ControlViews.buttons
+        case .launcher:
+            every = "manual"
+            view = ControlViews.launcher
         }
     }
 
@@ -199,6 +215,22 @@ public struct InlineWidgetForm: Equatable, Sendable {
             }
             form.target = command.target
             form.parse = command.parse.rawValue
+        case .none where inline.view.kind == ControlViews.launcher:
+            form = InlineWidgetForm(template: .launcher)
+            switch inline.view.launch {
+            case let .url(url)?:
+                form.launchKind = .url
+                form.url = url.absoluteString
+            case let .session(workspace, name)?:
+                form.launchKind = .session
+                form.launchWorkspace = workspace ?? ""
+                form.session = name
+            case let .workspace(name)?:
+                form.launchKind = .workspace
+                form.launchWorkspace = name
+            case nil:
+                return nil
+            }
         case .none:
             guard inline.view.kind == ControlViews.buttons, inline.view.buttons.allSatisfy(\.command.shell) else { return nil }
             form = InlineWidgetForm(template: .buttons)
@@ -256,6 +288,13 @@ public struct InlineWidgetForm: Equatable, Sendable {
             shown.formUnion(["target", "icon", "label", "hold"])
         case .toggle:
             shown.formUnion(["shellLine", "isOn", "turnOnLine", "turnOffLine", "target", "every", "icon", "label"])
+        case .launcher:
+            shown.formUnion(["launchKind", "icon", "label"])
+            switch launchKind {
+            case .url: shown.insert("url")
+            case .session: shown.formUnion(["launchWorkspace", "session"])
+            case .workspace: shown.insert("launchWorkspace")
+            }
         case .buttons:
             shown.formUnion(["buttons", "columns", "target"])
             shown.formUnion(gridButtons.indices.map(Self.buttonField))
@@ -274,7 +313,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button, .toggle, .buttons: kind = "command"
+        case .command, .button, .toggle, .buttons, .launcher: kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
         case .session: kind = "session"
@@ -376,6 +415,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .command, .button: mainField = commandStyle == .shell ? "shellLine" : "run"
         case .toggle: mainField = "shellLine"
         case .buttons: mainField = "buttons"
+        case .launcher: mainField = "launchKind"
         case .urlStatus, .webPage: mainField = "url"
         case .prompt: mainField = "prompt"
         case .session: mainField = "session"
@@ -395,7 +435,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
             add("      target: \(targetText)", "target")
             add("      every: \(Self.block(template.isControl ? "manual" : every))", "every")
             if !template.isControl { add("      parse: \(Self.block(parse))", "parse") }
-        case .buttons:
+        case .buttons, .launcher:
             add("      kind: none", nil)
         case .toggle:
             add("      kind: command", "shellLine")
@@ -442,6 +482,18 @@ public struct InlineWidgetForm: Equatable, Sendable {
             if let icon = Self.trimmed(icon) { add("      icon: \(Self.block(icon))", "icon") }
             if let label = Self.trimmed(label) { add("      label: \(Self.block(label))", "label") }
             if template == .button, hold { add("      hold: true", "hold") }
+        }
+        if template == .launcher {
+            let workspace = Self.trimmed(launchWorkspace)
+            switch launchKind {
+            case .url:
+                add("      url: \(Self.block(url.trimmingCharacters(in: .whitespacesAndNewlines)))", "url")
+            case .session:
+                if let workspace { add("      workspace: \(Self.block(workspace))", "launchWorkspace") }
+                add("      session: \(Self.block(session.trimmingCharacters(in: .whitespacesAndNewlines)))", "session")
+            case .workspace:
+                add("      workspace: \(Self.block(workspace ?? ""))", "launchWorkspace")
+            }
         }
         if template == .toggle {
             if let rule = Self.trimmed(isOn) { add("      is_on: \(Self.block(rule))", "isOn") }

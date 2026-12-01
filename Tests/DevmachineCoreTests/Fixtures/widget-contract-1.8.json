@@ -162,7 +162,13 @@
         "shell": {"type": "bool", "default": false},
         "target": {"type": "target", "default": "local"},
         "timeout": {"type": "duration", "default": "30s", "max": "10m"}}},
-      "columns": {"type": "int", "min": 1, "max": 6}}}
+      "columns": {"type": "int", "min": 1, "max": 6}}},
+    "launcher": {"accepts": ["kind:none"], "fields": {
+      "icon": {"type": "string"},
+      "label": {"type": "string"},
+      "url": {"type": "url"},
+      "workspace": {"type": "string"},
+      "session": {"type": "string"}}}
   },
   "source_kinds": ["provider", "command", "url", "prompt", "session", "none"],
   "sources": {

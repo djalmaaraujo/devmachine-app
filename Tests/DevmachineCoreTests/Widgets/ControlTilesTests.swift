@@ -183,7 +183,18 @@ final class ControlTilesTests: XCTestCase {
         XCTAssertEqual(TileStatus.of(press: .failed(.timedOut(30)), now: start), .failed(.timedOut(30)))
     }
 
+    func testALauncherSaysWhereItLeads() throws {
+        let page = LauncherTarget.url(try XCTUnwrap(URL(string: "https://example.com/status?x=1")))
+        XCTAssertEqual(page.caption, "example.com")
+        XCTAssertEqual(page.defaultIcon, "safari")
+        XCTAssertEqual(LauncherTarget.session(workspace: "acme", name: "main").caption, "main in acme")
+        XCTAssertEqual(LauncherTarget.session(workspace: nil, name: "notes").caption, "notes on this Mac")
+        XCTAssertEqual(LauncherTarget.workspace("acme").caption, "Workspace acme")
+        XCTAssertEqual(LauncherTarget.workspace("acme").defaultIcon, "square.grid.2x2")
+    }
+
     func testAButtonIsAControlAndTextIsNot() {
+        XCTAssertTrue(ControlViews.isControl("launcher"))
         XCTAssertTrue(ControlViews.isControl("buttons"))
         XCTAssertTrue(ControlViews.isControl("toggle"))
         XCTAssertTrue(ControlViews.isControl("button"))

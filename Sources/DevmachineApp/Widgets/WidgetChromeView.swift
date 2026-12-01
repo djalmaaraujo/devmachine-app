@@ -65,6 +65,7 @@ struct WidgetChromeView: View {
     var onPillSize: (CGSize) -> Void = { _ in }
     var sources: WidgetSourceController?
     var onOpenSession: (WidgetTarget, String) -> Void = { _, _ in }
+    var onLaunch: (LauncherTarget) -> Void = { _ in }
     var choices: [ChoiceInput] = []
     var onChoose: (ChoiceInput) -> Void = { _ in }
     var onEdit: (() -> Void)? = nil
@@ -240,7 +241,7 @@ struct WidgetChromeView: View {
             if let source = resolved.source, let sources {
                 SourceWidgetCard(
                     id: widget.id, title: title, source: source, controller: sources, size: size, hugs: hugs,
-                    onOpenSession: onOpenSession)
+                    onOpenSession: onOpenSession, onLaunch: onLaunch)
             } else {
                 AppWidgetView(resolved: resolved, size: size, hugs: hugs)
             }

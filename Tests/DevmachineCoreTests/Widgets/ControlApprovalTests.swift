@@ -265,4 +265,34 @@ final class ControlApprovalTests: XCTestCase {
         XCTAssertNotNil(try SourceApprovalGate.blocked(
             SourceRunRequest(instanceID: "tile", source: edited, approvals: approvals, action: "0")))
     }
+
+    func testALauncherNeverAsksBecauseItRunsNothing() throws {
+        for view in [
+            "view: {kind: launcher, url: \"https://example.com\"}",
+            "view: {kind: launcher, workspace: acme, session: main}",
+            "view: {kind: launcher, workspace: acme}",
+        ] {
+            let source = try resolved("source: {kind: none}\n" + view)
+            XCTAssertFalse(source.needsApproval, view)
+            XCTAssertNil(try ApprovalSubject.hash(for: source, context: [:]), view)
+            XCTAssertNil(try SourceApprovalGate.blocked(SourceRunRequest(instanceID: "tile", source: source)), view)
+        }
+    }
+
+    func testAControlThatRunsOnlyWhenPressedTakesNoEveryOverride() throws {
+        let pad = try resolved(grid)
+        let widget = CatalogWidget.inline(id: "tile", title: "Tile", sizes: [], fits: [], viewKind: "buttons")
+        let resolvedGrid = ResolvedWidget(
+            widget: widget, provider: "", viewKind: "buttons", arguments: [:], every: 0,
+            minimum: CanvasSize(w: 160, h: 80), source: pad)
+        XCTAssertEqual(
+            EntryOverrideRules.everyProblem(id: "tile", type: "acme/pad", every: "60s", resolved: resolvedGrid),
+            "tile: it reads nothing and runs only when pressed, so it takes no every")
+        let resolvedButton = ResolvedWidget(
+            widget: widget, provider: "", viewKind: "button", arguments: [:], every: 0,
+            minimum: CanvasSize(w: 160, h: 80), source: try resolved(button))
+        XCTAssertEqual(
+            EntryOverrideRules.everyProblem(id: "tile", type: "acme/say", every: "60s", resolved: resolvedButton),
+            "tile: a button runs its command when it is pressed, so it takes no every")
+    }
 }

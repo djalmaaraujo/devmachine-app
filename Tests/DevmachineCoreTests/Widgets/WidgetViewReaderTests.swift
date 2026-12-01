@@ -360,4 +360,43 @@ final class WidgetViewReaderTests: XCTestCase {
             problem(["kind": .string("text")], .none)?.message,
             "view.kind \"text\" takes text, lines, ansi, and this none source gives a session screen")
     }
+
+    private func launcher(_ fields: [String: WidgetValue]) -> [String: WidgetValue] {
+        fields.merging(["kind": .string("launcher")]) { first, _ in first }
+    }
+
+    func testALauncherOpensAPageASessionOrAWorkspace() throws {
+        XCTAssertEqual(
+            try read(launcher(["url": .string("https://example.com/status")]), .none).launch,
+            .url(try XCTUnwrap(URL(string: "https://example.com/status"))))
+        XCTAssertEqual(
+            try read(launcher(["workspace": .string("acme"), "session": .string("main")]), .none).launch,
+            .session(workspace: "acme", name: "main"))
+        XCTAssertEqual(try read(launcher(["session": .string("notes")]), .none).launch, .session(workspace: nil, name: "notes"))
+        XCTAssertEqual(try read(launcher(["workspace": .string("acme")]), .none).launch, .workspace("acme"))
+        XCTAssertTrue(try read(launcher(["workspace": .string("acme")]), .none).actions.isEmpty, "a launcher runs nothing")
+    }
+
+    func testALauncherOpensOnlyAWebAddress() {
+        for address in ["file:///etc/passwd", "ssh://example.com", "javascript:alert(1)", "example.com", "https://", "x-apple.systempreferences:"] {
+            XCTAssertEqual(
+                problem(launcher(["url": .string(address)]), .none)?.message,
+                "view.url \"\(address)\" starts with http:// or https://", address)
+        }
+    }
+
+    func testALauncherOpensOneThing() {
+        XCTAssertEqual(
+            problem(launcher([:]), .none)?.message,
+            "a launcher view needs something to open: view.url, view.workspace, or view.session (with view.workspace, or alone for a session on this Mac)")
+        XCTAssertEqual(
+            problem(launcher(["url": .string("https://example.com"), "session": .string("main")]), .none)?.message,
+            "view.url opens a web page, so the launcher takes no workspace or session beside it")
+        XCTAssertEqual(
+            problem(launcher(["workspace": .string("{{context.selected}}")]), .none)?.message,
+            "view.workspace cannot hold a template: it names one thing to open")
+        XCTAssertEqual(
+            problem(launcher(["url": .string("https://example.com"), "run": .string("say")]), .none)?.message,
+            "view.run is not a field of a launcher view")
+    }
 }

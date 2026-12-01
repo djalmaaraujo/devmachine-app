@@ -65,6 +65,12 @@ public enum EntryOverrideRules {
         if resolved.source?.every == .continuous {
             return "\(id): a stream runs while the widget is on screen, so it takes no every"
         }
+        if case .none? = resolved.source?.source {
+            return "\(id): it reads nothing and runs only when pressed, so it takes no every"
+        }
+        if resolved.viewKind == ControlViews.button {
+            return "\(id): a button runs its command when it is pressed, so it takes no every"
+        }
         let readsProvider = resolved.widget.source.kind == "provider"
         if text == "manual" {
             guard readsProvider else { return nil }

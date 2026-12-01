@@ -18,7 +18,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -275,7 +275,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -482,6 +482,39 @@ final class InlineWidgetFormTests: XCTestCase {
         form.columns = "40"
         guard case let .failure(columns) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
         XCTAssertEqual(columns.field, "columns")
+    }
+
+    func testALauncherWritesOnlyWhatItOpens() throws {
+        var form = filled(.launcher)
+        XCTAssertEqual(form.fields, ["title", "launchKind", "icon", "label", "url"])
+        var inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.source, .none)
+        XCTAssertEqual(inline.view.launch, .url(try XCTUnwrap(URL(string: "https://example.com"))))
+        XCTAssertEqual(InlineWidgetForm(inline: inline, surface: "home")?.url, "https://example.com")
+
+        form.launchKind = .session
+        form.launchWorkspace = "acme"
+        XCTAssertEqual(form.fields, ["title", "launchKind", "icon", "label", "launchWorkspace", "session"])
+        inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.launch, .session(workspace: "acme", name: "main"))
+        XCTAssertFalse(form.yaml(surface: "home", id: "check").text.contains("url:"))
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.launchKind, .session)
+        XCTAssertEqual(again.launchWorkspace, "acme")
+        XCTAssertEqual(again.session, "main")
+
+        form.launchWorkspace = ""
+        XCTAssertEqual(try form.read(surface: "home", id: "check").get().view.launch, .session(workspace: nil, name: "main"))
+        form.launchKind = .workspace
+        form.launchWorkspace = "acme"
+        XCTAssertEqual(try form.read(surface: "home", id: "check").get().view.launch, .workspace("acme"))
+    }
+
+    func testALauncherAddressThatIsNotAWebPageLandsOnItsField() {
+        var form = filled(.launcher)
+        form.url = "file:///etc/passwd"
+        guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(problem.field, "url")
     }
 
     func testAButtonWithoutWordsWritesNoIconOrLabel() {

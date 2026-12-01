@@ -415,6 +415,7 @@ private struct BoardCanvasLayer: View {
             onPillSize: { pillSizes[widget.id] = $0 },
             sources: sources,
             onOpenSession: openSession,
+            onLaunch: { model.openLauncher($0) },
             choices: controller.choices(for: widget.id),
             onChoose: { choice in
                 choosing = WidgetChoiceRequest(entryID: widget.id, input: choice, title: title(widget, resolution))

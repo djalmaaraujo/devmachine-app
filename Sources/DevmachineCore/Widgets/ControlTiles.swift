@@ -5,8 +5,9 @@ public enum ControlViews {
     public static let button = "button"
     public static let toggle = "toggle"
     public static let buttons = "buttons"
+    public static let launcher = "launcher"
 
-    public static let kinds: Set<String> = [button, toggle, buttons]
+    public static let kinds: Set<String> = [button, toggle, buttons, launcher]
 
     public static func isControl(_ kind: String) -> Bool { kinds.contains(kind) }
 
@@ -14,6 +15,7 @@ public enum ControlViews {
     public static func defaultIcon(_ kind: String) -> String {
         switch kind {
         case toggle: return "power"
+        case launcher: return "arrow.up.forward.app"
         default: return "play.fill"
         }
     }
@@ -217,5 +219,54 @@ public struct ButtonGridLayout: Equatable, Sendable {
         return ButtonGridLayout(
             columns: chosen, rows: size.rows, cellWidth: Swift.max(0, size.width),
             cellHeight: scrolls ? minimum : size.height, scrolls: scrolls)
+    }
+}
+
+/// What a launcher tile opens. It runs no command, so it never asks for
+/// approval: it only opens what the person could open by hand.
+public enum LauncherTarget: Hashable, Sendable {
+    case url(URL)
+    /// A session of a workspace, or with no workspace a session on this Mac.
+    case session(workspace: String?, name: String)
+    case workspace(String)
+
+    /// The reader's rules: one thing to open, and a web address only.
+    static func read(url: String?, workspace: String?, session: String?) throws -> LauncherTarget {
+        for (key, value) in [("url", url), ("workspace", workspace), ("session", session)] {
+            if let value, value.contains(WidgetSourceReader.templatePattern) {
+                throw WidgetSpecProblem([key], "view.\(key) cannot hold a template: it names one thing to open")
+            }
+        }
+        if let url {
+            guard workspace == nil, session == nil else {
+                throw WidgetSpecProblem(["url"], "view.url opens a web page, so the launcher takes no workspace or session beside it")
+            }
+            guard let address = URL(string: url), PreviewURLPolicy.isWeb(address), address.host?.isEmpty == false else {
+                throw WidgetSpecProblem(["url"], "view.url \"\(url)\" starts with http:// or https://")
+            }
+            return .url(address)
+        }
+        if let session { return .session(workspace: workspace, name: session) }
+        if let workspace { return .workspace(workspace) }
+        throw WidgetSpecProblem(
+            [], "a launcher view needs something to open: view.url, view.workspace, or view.session (with view.workspace, or alone for a session on this Mac)")
+    }
+
+    public var defaultIcon: String {
+        switch self {
+        case .url: return "safari"
+        case .session: return "terminal"
+        case .workspace: return "square.grid.2x2"
+        }
+    }
+
+    /// The line under the label: where the press leads.
+    public var caption: String {
+        switch self {
+        case let .url(url): return url.host ?? url.absoluteString
+        case let .session(workspace?, name): return "\(name) in \(workspace)"
+        case let .session(nil, name): return "\(name) on this Mac"
+        case let .workspace(name): return "Workspace \(name)"
+        }
     }
 }
