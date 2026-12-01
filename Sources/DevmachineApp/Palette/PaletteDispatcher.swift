@@ -120,6 +120,8 @@ struct PaletteDispatcher {
             if let machine { sites.prefer(machine: machine) }
             model.requestAddSubdomain()
         case .addWidget: model.requestWidgetGallery()
+        case let .toggleDetached(place): DetachedWindows.shared.toggle(place)
+        case let .moveDetached(place): DetachedWindows.shared.moveToNextDisplay(place)
         case let .sendFile(kind): system.chooseFileAndSend(to: kind)
         case .endSession: model.requestEndSession()
         case let .shareSession(ref): model.requestShare(ref)

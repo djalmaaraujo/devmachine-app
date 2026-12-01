@@ -19,8 +19,27 @@ enum CommandRegistry {
             + previewCommands(context)
             + machineCommands(context)
             + chatCommands(context)
+            + detachedCommands(context)
             + logCommands(context)
             + settingsCommands()
+    }
+
+    /// Open or bring back each place that can live in its own window; the
+    /// move only while that window exists.
+    static func detachedCommands(_ context: PaletteContext) -> [PaletteCommand] {
+        DetachedPlace.allCases.flatMap { place -> [PaletteCommand] in
+            let detached = context.detached.contains(place)
+            let keywords = ["window", "detach", "display", "screen", "monitor", "pop out", place.rawValue]
+            let toggle = PaletteCommand(
+                id: "action.detach." + place.rawValue,
+                title: detached ? place.bringBackTitle : place.openTitle, subtitle: "", category: .action,
+                systemImage: "macwindow.on.rectangle", keywords: keywords, action: .toggleDetached(place))
+            guard detached else { return [toggle] }
+            return [toggle, PaletteCommand(
+                id: "action.detach-move." + place.rawValue, title: place.moveTitle, subtitle: "",
+                category: .action, systemImage: "rectangle.on.rectangle", keywords: keywords,
+                action: .moveDetached(place))]
+        }
     }
 
     private static let logKeywords = ["logs", "log", "debug", "diagnostics", "support", "bug", "report", "help"]

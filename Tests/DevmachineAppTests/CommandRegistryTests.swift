@@ -35,6 +35,25 @@ final class CommandRegistryTests: XCTestCase {
         return context
     }
 
+    func testAnAttachedPlaceOffersItsOwnWindowAndNoMove() {
+        let titles = commands(context()).map(\.title)
+        for place in DetachedPlace.allCases {
+            XCTAssertTrue(titles.contains(place.openTitle))
+            XCTAssertFalse(titles.contains(place.bringBackTitle))
+            XCTAssertFalse(titles.contains(place.moveTitle))
+        }
+    }
+
+    func testADetachedPlaceOffersToComeBackAndToMove() {
+        var detached = context()
+        detached.detached = [.home]
+        let all = commands(detached)
+        XCTAssertEqual(all.first { $0.title == "Bring Home Back" }?.action, .toggleDetached(.home))
+        XCTAssertEqual(all.first { $0.title == "Move Home to the Next Display" }?.action, .moveDetached(.home))
+        XCTAssertFalse(all.map(\.title).contains("Open Home in Its Own Window"))
+        XCTAssertTrue(all.map(\.title).contains("Open All in one in Its Own Window"))
+    }
+
     private func commands(_ context: PaletteContext) -> [PaletteCommand] {
         CommandRegistry.commands(in: context)
     }
