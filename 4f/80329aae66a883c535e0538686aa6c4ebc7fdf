@@ -1,0 +1,27 @@
+Sources/DevmachineApp/CommandPaletteView.swift
+  s_18f1c106805a76::t_e814e2ea736850 39
+Sources/DevmachineApp/Palette/CommandRegistry.swift
+  s_18f1c106805a76::t_5aaf6d75789a0f 22,27-44
+Sources/DevmachineApp/Palette/PaletteCommand.swift
+  s_18f1c106805a76::t_fa6ecff8ab77ba 48-49,109
+Sources/DevmachineApp/Palette/PaletteDispatcher.swift
+  s_18f1c106805a76::t_b19ba208531632 123-124
+Tests/DevmachineAppTests/CommandRegistryTests.swift
+  s_18f1c106805a76::t_acccd21e90df2e 38-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4f80329aae66a883c535e0538686aa6c4ebc7fdf",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
