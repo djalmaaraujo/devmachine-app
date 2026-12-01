@@ -1,0 +1,49 @@
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_b3d8a5d1f98b0d 125-131,327,333,336
+Sources/DevmachineApp/Widgets/MetricWidgetViews.swift
+  s_18f1c106805a76::t_426628bef448b6 15-19,148-235
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_789669b752b85f 258-259
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_23feadd4e51a52 15,31,47,64,71,80,89,97,193,226-227,351-353,382-387,400,414,513,523
+Sources/DevmachineCore/Widgets/MetricViews.swift
+  s_18f1c106805a76::t_67bcb861d58752 7,9,163-225
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_33ac704299b385 492-499
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_d5cb8f6f87ddbc 134-137,253-269
+Tests/DevmachineAppTests/MetricWidgetViewsTests.swift
+  s_18f1c106805a76::t_af17bb599eab14 40-49,51-53,152-162
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_dcec743574f4d3 8
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_84d18a305c50d6 136-142
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_f8510cfd5ac2af 21,278,536,584-616
+Tests/DevmachineCoreTests/Widgets/ProgressModelTests.swift
+  s_18f1c106805a76::t_82a46bd5e90e34 1-80
+Tests/DevmachineCoreTests/Widgets/WidgetContractTests.swift
+  s_18f1c106805a76::t_22e9877c32d684 24
+Tests/DevmachineCoreTests/Widgets/WidgetViewReaderTests.swift
+  s_18f1c106805a76::t_c7238d59689cc1 432-458
+docs/claude/home.md
+  s_18f1c106805a76::t_18cc3fee55aeff 147,372-381
+docs/claude/widgets.md
+  s_18f1c106805a76::t_59c2d89e29eb79 255,264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8a04cfd3c74b489fa6c429e6d34439ac749568ab",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
