@@ -3,15 +3,6 @@ import Combine
 import DevmachineCore
 import SwiftUI
 
-/// A click or a touch in a detached window acts at once and leaves the key
-/// window alone. As a plain window it took key, and the next click in the
-/// main window was spent on giving key back: a session row did not open.
-/// It still becomes key for a text field (a page's name, the widget editor).
-final class DetachedPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
-}
-
 /// The windows of the places that left the main window, one per place.
 /// Built by hand, as the island and Quick Chat are: they open from the model
 /// and the island too, where no view can call `openWindow`.
@@ -58,13 +49,10 @@ final class DetachedWindows: NSObject, NSWindowDelegate {
             return
         }
         guard let content else { return }
-        let window = DetachedPanel(
+        let window = NSWindow(
             contentRect: CGRect(origin: .zero, size: DetachedWindowPlacement.fallback),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView, .nonactivatingPanel],
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
-        window.becomesKeyOnlyIfNeeded = true
-        window.hidesOnDeactivate = false
-        window.isFloatingPanel = false
         window.title = place.title
         window.identifier = NSUserInterfaceItemIdentifier(Self.name(place))
         window.titlebarAppearsTransparent = true
