@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-11-30-home-canvas-fit-design.md
+  s_30f985501161ea::t_058bfa20a291fe 1-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49c08af530527ec16c2dcdc55cffcc2fd22e3029",
+  "prompts": {},
+  "sessions": {
+    "s_30f985501161ea": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1fb780b9-a4c6-4e50-a919-c065d7dd2303",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
