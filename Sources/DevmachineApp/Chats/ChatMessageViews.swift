@@ -15,11 +15,11 @@ struct ChatUserBubble: View {
             Spacer(minLength: m.pt(leadingSpace))
             Text(verbatim: text)
                 .font(.dm(fontSize))
-                .foregroundStyle(Color.white.opacity(0.95))
+                .foregroundStyle(Color.dmInk.opacity(0.95))
                 .textSelection(.enabled)
                 .padding(.horizontal, m.pt(fontSize > 12.5 ? 14 : 10))
                 .padding(.vertical, m.pt(fontSize > 12.5 ? 10 : 6))
-                .dmSurface(Color.white.opacity(0.08), radius: fontSize > 12.5 ? DMRadius.card : DMRadius.toast,
+                .dmSurface(Color.dmInk.opacity(0.08), radius: fontSize > 12.5 ? DMRadius.card : DMRadius.toast,
                            style: .continuous)
         }
     }
@@ -48,7 +48,7 @@ struct ChatToolLine: View {
         .foregroundStyle(Color.dmMuted)
         .padding(.horizontal, m.pt(9))
         .padding(.vertical, m.pt(5))
-        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.row)))
+        .background(Color.dmInk.opacity(0.035), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.row)))
         .dmHelp(tool.line)
     }
 }
@@ -68,10 +68,10 @@ struct ChatDeniedLine: View {
             Image(systemName: "lock.fill").font(.dm(10))
             Text(verbatim: Self.text(tool)).font(.dm(11.5, design: .monospaced)).lineLimit(1)
         }
-        .foregroundStyle(Color.orange.opacity(0.85))
+        .foregroundStyle(Color.dmWarning.opacity(0.85))
         .padding(.horizontal, m.pt(9))
         .padding(.vertical, m.pt(5))
-        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.row)))
+        .background(Color.dmWarning.opacity(0.08), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.row)))
         .dmHelp(tool.summary.isEmpty ? Self.text(tool) : "\(tool.name) \(tool.summary)")
     }
 }
@@ -176,13 +176,13 @@ enum ChatCursor {
 
 @MainActor
 enum ChatMarkdown {
-    static let inlineCode = Color(hex: 0xE6B673)
-    static let link = Color(hex: 0x5AA9E6)
+    static var inlineCode: Color { Color.dmCode }
+    static var link: Color { Color.dmLink }
 
     static func theme(fontSize: CGFloat) -> Theme {
         Theme.basic
             .text {
-                ForegroundColor(Color.white.opacity(0.88))
+                ForegroundColor(Color.dmInk.opacity(0.88))
                 FontSize(DMFont.size(fontSize))
             }
             .code {
@@ -195,7 +195,7 @@ enum ChatMarkdown {
             }
             .strong {
                 FontWeight(.semibold)
-                ForegroundColor(Color.white)
+                ForegroundColor(Color.dmInk)
             }
             .paragraph { configuration in
                 configuration.label
@@ -249,11 +249,11 @@ struct ChatCodeBlock: View {
             }
             .padding(.horizontal, m.pt(12))
             .padding(.vertical, m.pt(6))
-            .background(Color.white.opacity(0.03))
+            .background(Color.dmInk.opacity(0.03))
             ScrollView(.horizontal, showsIndicators: false) {
                 CodeText(trimmedCode)
                     .highlightLanguage(HighlightLanguage(rawValue: language.lowercased()) ?? .plaintext)
-                    .codeTextColors(.theme(.atomOne))
+                    .codeTextColors(SyntaxColors.codeText)
                     .font(.dm(12, design: .monospaced))
                     .lineSpacing(m.pt(3))
                     .textSelection(.enabled)
@@ -262,7 +262,7 @@ struct ChatCodeBlock: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color(hex: 0x0E1217), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)))
+        .background(Color.dmInset, in: RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)))
         .overlay(RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)).stroke(Color.dmStroke, lineWidth: 0.5))
     }
 }

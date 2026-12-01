@@ -53,7 +53,7 @@ struct SessionGridView: View {
                 Text(ref.alias == Workspace.local.alias
                      ? model.displayName(for: ref) : "\(ref.alias) / \(ref.name)")
                     .font(.dm(11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.middle)
                 TerminalTransportBadge(kind: model.terminalKind(for: ref))
@@ -101,7 +101,7 @@ struct SessionGridView: View {
             .demoClickTarget("grid-right:\(ref.name)")
         }
         .font(.dm(11, weight: .medium))
-        .foregroundStyle(.white.opacity(0.85))
+        .foregroundStyle(Color.dmInk.opacity(0.85))
         .padding(.horizontal, 4)
         .padding(.vertical, 2)
         .dmGlass(in: Capsule(), stroke: .clear)

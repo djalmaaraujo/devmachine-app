@@ -22,7 +22,7 @@ struct FocusPage: View {
                 .padding(m.space.xl)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             if showsDialog, let front {
-                Color.black.opacity(0.6)
+                Color.dmShade.opacity(0.6)
                     .contentShape(Rectangle())
                     .onTapGesture { closeDialog() }
                     .transition(.opacity)
@@ -79,7 +79,7 @@ struct FocusPage: View {
             HStack(alignment: .firstTextBaseline, spacing: m.space.md) {
                 Text(verbatim: SidebarNav.allInOneTitle)
                     .font(.dm(26, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                 Text(verbatim: FocusPage.counts(
                     waiting: cards.count, working: store.workingCount, sessions: store.sessions.count))
                     .font(.dm(14))
@@ -185,7 +185,7 @@ struct FocusPage: View {
 
 extension AgentAsk.Kind {
     var title: String { self == .choice ? "Question" : "Turn ended" }
-    var color: Color { self == .choice ? .orange : .green }
+    var color: Color { self == .choice ? Color.dmWarning : Color.dmSuccess }
 }
 
 struct FocusDialog: View {
@@ -210,7 +210,7 @@ struct FocusDialog: View {
                 if !card.ask.question.isEmpty {
                     Text(verbatim: card.ask.question)
                         .font(.dm(17, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.dmInk)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -246,7 +246,7 @@ struct FocusDialog: View {
                 if let error = store.sendErrors[card.session.id] {
                     Text(verbatim: "The answer did not reach the session: \(error)")
                         .font(.dm(13))
-                        .foregroundStyle(.red)
+                        .foregroundStyle(Color.dmDanger)
                         .textSelection(.enabled)
                 }
             }
@@ -254,7 +254,7 @@ struct FocusDialog: View {
         }
         .frame(maxWidth: m.pt(900), alignment: .leading)
         .clipShape(RoundedRectangle(cornerRadius: m.radius.card, style: .continuous))
-        .dmSurface(Color(hex: 0x1D232C), radius: DMRadius.card, style: .continuous)
+        .dmSurface(Color.dmRaised, radius: DMRadius.card, style: .continuous)
         .background(alignment: .bottom) { FocusStackEdges(count: total - 1) }
         .onAppear {
             store.suggest(for: card)
@@ -266,7 +266,7 @@ struct FocusDialog: View {
             DMPill(text: card.ask.kind.title, color: card.ask.kind.color, font: .dm(12, weight: .semibold))
             Text(verbatim: card.session.name)
                 .font(.dm(16, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
                 .lineLimit(1)
             Text(verbatim: card.session.workspace)
                 .font(.dm(14))
@@ -293,7 +293,7 @@ struct FocusDialog: View {
         ScrollView {
             Text(verbatim: card.ask.context)
                 .font(.dm(14))
-                .foregroundStyle(Color(hex: 0xE2E6EA))
+                .foregroundStyle(Color.dmRowText)
                 .lineSpacing(m.pt(4))
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -358,7 +358,7 @@ private struct FocusStackEdges: View {
 
     private func edge(depth: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: m.radius.card, style: .continuous)
-            .fill(Color(hex: 0x1D232C).opacity(1.0 - 0.3 * Double(depth)))
+            .fill(Color.dmRaised.opacity(1.0 - 0.3 * Double(depth)))
             .frame(height: m.pt(40))
             .padding(.horizontal, m.pt(18) * depth)
             .offset(y: m.pt(9) * depth)
@@ -378,7 +378,7 @@ private struct FocusOptionRow: View {
                 VStack(alignment: .leading, spacing: m.pt(2)) {
                     Text(verbatim: option.label)
                         .font(.dm(16, weight: .medium))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.dmInk)
                     if let detail = option.detail {
                         Text(verbatim: detail)
                             .font(.dm(13))
@@ -395,7 +395,7 @@ private struct FocusOptionRow: View {
                 in: RoundedRectangle(cornerRadius: m.radius.tile, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: m.radius.tile, style: .continuous)
-                    .strokeBorder(hovered ? Color.white.opacity(0.45) : Color.white.opacity(0.2), lineWidth: 1)
+                    .strokeBorder(hovered ? Color.dmInk.opacity(0.45) : Color.dmInk.opacity(0.2), lineWidth: 1)
             }
             .contentShape(Rectangle())
         }
@@ -431,7 +431,7 @@ private struct FocusWaitingTile: View {
                 DMPill(text: card.ask.kind.title, color: card.ask.kind.color, font: .dm(12, weight: .semibold))
                 Text(verbatim: card.session.name)
                     .font(.dm(15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                     .lineLimit(1)
                 Text(verbatim: card.session.workspace)
                     .font(.dm(13))
@@ -460,7 +460,7 @@ struct FocusSessionTile: View {
                 stateLabel
                 Text(verbatim: session.name)
                     .font(.dm(16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                     .lineLimit(1)
                 Text(verbatim: session.workspace)
                     .font(.dm(13))
@@ -530,12 +530,12 @@ struct FocusSessionTile: View {
         case let .working(status):
             HStack(spacing: m.space.sm) {
                 ProgressView().controlSize(.small)
-                DMPill(text: status, color: Color(hex: 0x3B82F6), font: font)
+                DMPill(text: status, color: Color.dmInfo, font: font)
             }
         case let .asking(ask) where ask.needsPerson:
-            DMPill(text: "Waiting for you", color: .orange, font: font)
+            DMPill(text: "Waiting for you", color: Color.dmWarning, font: font)
         case .asking:
-            DMPill(text: "Turn ended", color: .green, font: font)
+            DMPill(text: "Turn ended", color: Color.dmSuccess, font: font)
         case .idle:
             DMPill(text: "Idle", color: Color.dmMuted, font: font)
         }

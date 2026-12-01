@@ -39,7 +39,7 @@ struct WallpaperBackground: View {
             .overlay { wallpaper }
             .overlay(
                 LinearGradient(
-                    colors: Self.dimming(style: style, choice: active).map { .black.opacity($0) },
+                    colors: Self.dimming(style: style, choice: active).map { dim.opacity($0) },
                     startPoint: .top, endPoint: .bottom
                 )
             )
@@ -50,8 +50,15 @@ struct WallpaperBackground: View {
             .allowsHitTesting(false)
     }
 
-    /// The black laid over the wallpaper, top and bottom, so Home's text
-    /// reads on any photo. The map is already dark and quiet; it needs only
+    /// What is laid over the wallpaper. Home's photo takes the theme's
+    /// `wallpaper_dim`, which the text drawn on it (`on_wallpaper`) is
+    /// chosen against. The ambient wash sits under translucent terminals, so
+    /// it is pulled toward the theme's content colour instead: dark under a
+    /// dark theme, pale under a light one.
+    private var dim: Color { style == .ambient ? Color.dmContentBg : Color.dmWallpaperDim }
+
+    /// How much of it is laid over the wallpaper, top and bottom, so Home's
+    /// text reads on any photo. The map is already dark and quiet; it needs only
     /// the bottom darkened, under the stats pill.
     /// Home's free area is already clear of the cards, the clock and the
     /// pill by a gap; 48 more points each side would leave a smudge.
@@ -78,7 +85,7 @@ struct WallpaperBackground: View {
             case .photo:
                 filled
             case .ambient:
-                filled.saturation(1.25).brightness(-0.25)
+                filled.saturation(1.25).brightness(ThemeRuntime.shared.isLight ? 0 : -0.25)
             }
         } else {
             fallback
@@ -111,7 +118,7 @@ struct WallpaperBackground: View {
 
     private var fallback: some View {
         LinearGradient(
-            colors: [Color(hex: 0x1B2733), Color(hex: 0x0E1217)],
+            colors: [Color.dmWallpaperTop, Color.dmWallpaperBottom],
             startPoint: .topLeading, endPoint: .bottomTrailing
         )
     }
@@ -180,7 +187,7 @@ enum PeaksPainter {
 
     @MainActor
     static func image(size: NSSize, sky: NSColor, horizon: NSColor) -> NSImage? {
-        guard let skyGradient = NSGradient(colors: [horizon, sky, sky.blended(withFraction: 0.4, of: .black) ?? sky]) else {
+        guard let skyGradient = NSGradient(colors: [horizon, sky, sky.blended(withFraction: 0.4, of: NSColor.black) ?? sky]) else {
             return nil
         }
         let image = NSImage(size: size)

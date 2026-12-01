@@ -18,26 +18,31 @@ final class PRStateStyleTests: XCTestCase {
         }
     }
 
+    /// GitHub's scheme, in the theme's own green, grey, purple and red.
     func testEachStateHasTheGitHubColour() {
-        XCTAssertEqual(PRStateKind.open.colorHex, 0x3FB950)
-        XCTAssertEqual(PRStateKind.draft.colorHex, 0x8B949E)
-        XCTAssertEqual(PRStateKind.merged.colorHex, 0xA371F7)
-        XCTAssertEqual(PRStateKind.closed.colorHex, 0xF85149)
+        XCTAssertEqual(PRStateKind.open.colorToken, .success)
+        XCTAssertEqual(PRStateKind.draft.colorToken, .muted)
+        XCTAssertEqual(PRStateKind.merged.colorToken, .special)
+        XCTAssertEqual(PRStateKind.closed.colorToken, .danger)
     }
 
-    func testNoTwoStatesLookTheSame() {
-        let looks = PRStateKind.allCases.map { "\($0.symbol)|\($0.colorHex)" }
-        XCTAssertEqual(Set(looks).count, PRStateKind.allCases.count)
+    func testNoTwoStatesLookTheSameInAnyBuiltInTheme() {
+        for theme in BuiltInThemes.all {
+            let looks = PRStateKind.allCases.map { "\($0.symbol)|\(theme.color($0.colorToken).hex)" }
+            XCTAssertEqual(Set(looks).count, PRStateKind.allCases.count, theme.id)
+        }
     }
 }
 
 @MainActor
 final class DMKindLabelTests: XCTestCase {
-    func testTheTextReadsAtFourAndAHalfToOneOnBothPanels() {
-        for panel in [Color.dmSidebarBgHex, Color.dmContentBgHex] {
-            let fill = Contrast.white(opacity: DMKindLabel.fillOpacity, over: panel)
-            XCTAssertGreaterThanOrEqual(Contrast.ratio(DMKindLabel.textHex, fill), 4.5)
-            XCTAssertLessThan(Contrast.ratio(DMKindLabel.textHex, fill), 5.5)
+    func testTheTextReadsAtFourAndAHalfToOneOnBothPanelsInEveryBuiltInTheme() {
+        for theme in BuiltInThemes.all {
+            for panel in [ThemeColorToken.sidebar, .content] {
+                let fill = theme.color(DMKindLabel.fill).composited(over: theme.color(panel))
+                XCTAssertGreaterThanOrEqual(
+                    theme.color(DMKindLabel.text).contrast(on: fill), 4.5, "\(theme.id) on \(panel.rawValue)")
+            }
         }
     }
 

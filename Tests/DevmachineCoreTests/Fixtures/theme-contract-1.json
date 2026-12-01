@@ -1,0 +1,349 @@
+{
+  "format": 1,
+  "appearances": [
+    "dark",
+    "light"
+  ],
+  "name_pattern": "^[a-z][a-z0-9-]*$",
+  "color_syntax": "#RRGGBB or #RRGGBBAA",
+  "colors": [
+    {
+      "name": "content",
+      "summary": "the center of the window",
+      "opaque": true
+    },
+    {
+      "name": "sidebar",
+      "summary": "the sidebars",
+      "opaque": true
+    },
+    {
+      "name": "surface",
+      "summary": "a raised card or composer",
+      "opaque": true
+    },
+    {
+      "name": "inset",
+      "summary": "a recessed area such as a code block",
+      "opaque": true
+    },
+    {
+      "name": "glass",
+      "summary": "the tint over a frosted card",
+      "opaque": false
+    },
+    {
+      "name": "ink",
+      "summary": "the strongest text and the base of translucent overlays",
+      "opaque": false
+    },
+    {
+      "name": "text",
+      "summary": "body text",
+      "opaque": false
+    },
+    {
+      "name": "muted",
+      "summary": "secondary text",
+      "opaque": false
+    },
+    {
+      "name": "hover",
+      "summary": "the tint under the pointer",
+      "opaque": false
+    },
+    {
+      "name": "selection",
+      "summary": "the tint of a selected row",
+      "opaque": false
+    },
+    {
+      "name": "active",
+      "summary": "the tint of a pressed or current control",
+      "opaque": false
+    },
+    {
+      "name": "stripe",
+      "summary": "the tint of every other table row",
+      "opaque": false
+    },
+    {
+      "name": "band",
+      "summary": "the tint that sets one area apart from the next",
+      "opaque": false
+    },
+    {
+      "name": "skeleton",
+      "summary": "the tint of a placeholder while content loads",
+      "opaque": false
+    },
+    {
+      "name": "divider",
+      "summary": "a hairline between areas",
+      "opaque": false
+    },
+    {
+      "name": "stroke",
+      "summary": "the edge of a card or field",
+      "opaque": false
+    },
+    {
+      "name": "shade",
+      "summary": "shadows and scrims",
+      "opaque": false
+    },
+    {
+      "name": "accent",
+      "summary": "the primary action and selected controls",
+      "opaque": true
+    },
+    {
+      "name": "on_accent",
+      "summary": "text on the accent",
+      "opaque": false
+    },
+    {
+      "name": "link",
+      "summary": "links and file accents",
+      "opaque": false
+    },
+    {
+      "name": "success",
+      "summary": "status: it worked",
+      "opaque": false
+    },
+    {
+      "name": "warning",
+      "summary": "status: it needs attention",
+      "opaque": false
+    },
+    {
+      "name": "danger",
+      "summary": "status: it failed, or it removes something",
+      "opaque": false
+    },
+    {
+      "name": "caution",
+      "summary": "status: pending or changed",
+      "opaque": false
+    },
+    {
+      "name": "info",
+      "summary": "status: running or informative",
+      "opaque": false
+    },
+    {
+      "name": "special",
+      "summary": "status: merged, and other marks that are none of the above",
+      "opaque": false
+    },
+    {
+      "name": "code",
+      "summary": "inline code",
+      "opaque": false
+    },
+    {
+      "name": "danger_fill",
+      "summary": "a destructive button",
+      "opaque": true
+    },
+    {
+      "name": "on_danger",
+      "summary": "text on a destructive button",
+      "opaque": false
+    },
+    {
+      "name": "wallpaper_dim",
+      "summary": "laid over Home's wallpaper",
+      "opaque": false
+    },
+    {
+      "name": "on_wallpaper",
+      "summary": "text drawn straight on the wallpaper",
+      "opaque": false
+    },
+    {
+      "name": "wallpaper_top",
+      "summary": "the top of the gradient shown when there is no photo",
+      "opaque": true
+    },
+    {
+      "name": "wallpaper_bottom",
+      "summary": "the bottom of the gradient shown when there is no photo",
+      "opaque": true
+    }
+  ],
+  "radii": [
+    {
+      "name": "terminal",
+      "default": 4
+    },
+    {
+      "name": "key_cap",
+      "default": 5
+    },
+    {
+      "name": "row",
+      "default": 6
+    },
+    {
+      "name": "control",
+      "default": 7
+    },
+    {
+      "name": "tile",
+      "default": 8
+    },
+    {
+      "name": "pill",
+      "default": 10
+    },
+    {
+      "name": "toast",
+      "default": 12
+    },
+    {
+      "name": "panel",
+      "default": 14
+    },
+    {
+      "name": "card",
+      "default": 16
+    },
+    {
+      "name": "bubble",
+      "default": 20
+    }
+  ],
+  "radius_range": [
+    0,
+    40
+  ],
+  "terminal": {
+    "colors": [
+      "foreground",
+      "background",
+      "cursor",
+      "selection"
+    ],
+    "ansi": 16
+  },
+  "syntax": [
+    "text",
+    "comment",
+    "keyword",
+    "string",
+    "number",
+    "type",
+    "function",
+    "variable",
+    "constant"
+  ],
+  "contrast": [
+    {
+      "foreground": "text",
+      "background": "content",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "text",
+      "background": "sidebar",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "text",
+      "background": "surface",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "text",
+      "background": "inset",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "ink",
+      "background": "content",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "ink",
+      "background": "sidebar",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "ink",
+      "background": "surface",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "muted",
+      "background": "content",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "muted",
+      "background": "sidebar",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "muted",
+      "background": "surface",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "link",
+      "background": "content",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "on_accent",
+      "background": "accent",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "on_danger",
+      "background": "danger_fill",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "terminal.foreground",
+      "background": "terminal.background",
+      "minimum": 4.5
+    },
+    {
+      "foreground": "success",
+      "background": "content",
+      "minimum": 3
+    },
+    {
+      "foreground": "warning",
+      "background": "content",
+      "minimum": 3
+    },
+    {
+      "foreground": "danger",
+      "background": "content",
+      "minimum": 3
+    },
+    {
+      "foreground": "caution",
+      "background": "content",
+      "minimum": 3
+    },
+    {
+      "foreground": "info",
+      "background": "content",
+      "minimum": 3
+    },
+    {
+      "foreground": "special",
+      "background": "content",
+      "minimum": 3
+    },
+    {
+      "foreground": "code",
+      "background": "content",
+      "minimum": 3
+    }
+  ]
+}

@@ -44,7 +44,7 @@ struct DMLogView: View {
             .frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil)
             .frame(height: fills ? nil : m.pt(expanded ? expandedHeight : collapsedHeight))
         }
-        .dmSurface(Color.black.opacity(0.55), radius: DMRadius.control)
+        .dmSurface(Color.dmInset, radius: DMRadius.control)
     }
 
     private var header: some View {

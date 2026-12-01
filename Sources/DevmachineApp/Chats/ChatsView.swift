@@ -81,7 +81,7 @@ struct ChatsSidebar: View {
             DMSearchField(prompt: "Search chats", text: $query)
                 .padding(.horizontal, m.pt(10))
                 .frame(height: m.pt(30))
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.control)))
+                .background(Color.dmInk.opacity(0.04), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.control)))
                 .padding(.horizontal, m.pt(10))
                 .padding(.top, m.pt(8))
                 .padding(.bottom, m.pt(6))

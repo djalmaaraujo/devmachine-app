@@ -58,7 +58,7 @@ struct WorkspacesSettingsView: View {
                 breadcrumb
                 Text(verbatim: WorkspacesContent.subtitle(store.flow))
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.5))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
@@ -82,11 +82,11 @@ struct WorkspacesSettingsView: View {
                     .help(store.isRunning ? "Stop the run first." : "Back to every workspace")
                 Image(systemName: "chevron.right")
                     .font(.dm(11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(Color.dmInk.opacity(0.4))
             }
             Text(verbatim: crumbs[crumbs.count - 1])
                 .font(.dm(15, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
         }
     }
 
@@ -162,26 +162,26 @@ struct WorkspacesSettingsView: View {
             Label {
                 Text(verbatim: known ? section.machine : "Other workspaces")
                     .font(.dm(13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
             } icon: {
                 Image(systemName: known ? "server.rack" : "questionmark.square.dashed")
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.5))
             }
             if let location = section.location {
                 Label(location, systemImage: "mappin.and.ellipse")
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.5))
             }
             if !known {
                 Text(verbatim: "The sidebar knows these; the CLI's list does not say where they live.")
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.5))
             }
             Spacer()
             Text(verbatim: section.rows.count == 1 ? "1 workspace" : "\(section.rows.count) workspaces")
                 .font(.dm(11))
-                .foregroundStyle(.white.opacity(0.4))
+                .foregroundStyle(Color.dmInk.opacity(0.4))
         }
         .padding(.horizontal, m.space.sm)
     }
@@ -252,14 +252,14 @@ struct WorkspacesSettingsView: View {
     private func syncPill(_ state: WorkspaceSyncState) -> some View {
         switch state {
         case .applied:
-            DMPill(text: "Applied", color: .green)
+            DMPill(text: "Applied", color: Color.dmSuccess)
                 .help("The last sync installed every package it asks for.")
         case let .pending(missing):
-            DMPill(text: "Waiting for sync", color: .orange)
+            DMPill(text: "Waiting for sync", color: Color.dmWarning)
                 .help("Not on the machine yet: \(missing.joined(separator: ", ")). Sync its machine, "
                     + "or run devmachine sync.")
         case .neverSynced:
-            DMPill(text: "Not created yet", color: .orange)
+            DMPill(text: "Not created yet", color: Color.dmWarning)
                 .help("No sync has created this account on its machine yet.")
         case .unknown:
             EmptyView()
@@ -726,7 +726,7 @@ private struct WorkspaceAgentsNote: View {
                 ? "No coding agent is turned on, so none is offered here."
                 : "Only the coding agents turned on in Settings are offered.")
                 .font(.dm(11))
-                .foregroundStyle(noneOn ? Color.orange : Color.dmMuted)
+                .foregroundStyle(noneOn ? Color.dmWarning : Color.dmMuted)
                 .fixedSize(horizontal: false, vertical: true)
             DMButton("Settings → Coding agents", variant: .link, size: .small, action: openHarnesses)
         }
@@ -850,7 +850,7 @@ private struct WorkspaceDestroyForm: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                 }
                 .font(.dm(13, weight: .semibold))
-                .foregroundStyle(Color.red)
+                .foregroundStyle(Color.dmDanger)
                 bullet("The account \(user) and everything in its home folder.")
                 bullet("Its published sites: Caddy stops answering for them.")
                 bullet(flow.keepDNS
@@ -861,7 +861,7 @@ private struct WorkspaceDestroyForm: View {
             }
             .padding(m.space.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .dmSurface(Color.red.opacity(0.08), radius: DMRadius.panel)
+            .dmSurface(Color.dmDanger.opacity(0.08), radius: DMRadius.panel)
             Toggle(isOn: $flow.keepDNS) {
                 Text(verbatim: "Keep the DNS records of its sites (--keep-dns)")
                     .font(.dm(12))
@@ -903,7 +903,7 @@ private struct WorkspaceRunOutcome: View {
                 Label {
                     Text(verbatim: WorkspacesContent.doneTitle(flow))
                 } icon: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.green)
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dmSuccess)
                 }
                 .font(.dm(14, weight: .semibold))
                 .foregroundStyle(Color.dmRowText)
@@ -960,7 +960,7 @@ private struct WorkspaceWarning: View {
     var body: some View {
         Text(verbatim: text)
             .font(.dm(11))
-            .foregroundStyle(Color.orange)
+            .foregroundStyle(Color.dmWarning)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

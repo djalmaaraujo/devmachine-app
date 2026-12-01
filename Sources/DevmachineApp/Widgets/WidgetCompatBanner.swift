@@ -11,7 +11,7 @@ struct WidgetCompatBanner: View {
         if let gap = store.gap {
             VStack(alignment: .leading, spacing: m.row.horizontal) {
                 UpdateToastHeader(
-                    icon: "square.grid.2x2", tint: .orange, title: CompatibilityCopy.title(gap),
+                    icon: "square.grid.2x2", tint: Color.dmWarning, title: CompatibilityCopy.title(gap),
                     note: CompatibilityCopy.note(gap, manifest: store.manifest))
                 DMCommandBlock(gap.command.commandLine, wraps: true)
                 switch store.phase {

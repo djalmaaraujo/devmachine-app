@@ -128,15 +128,15 @@ struct CommandPaletteView: View {
                 .frame(width: m.pt(18))
             Text(verbatim: command.title)
                 .font(.dm(13, weight: .medium))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.dmRowText)
                 .lineLimit(1)
             Text(verbatim: command.subtitle)
                 .font(.dm(11))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dmMuted)
                 .lineLimit(1)
             Spacer(minLength: m.space.md)
             if let badge = command.badgeText {
-                DMPill(text: badge, color: .accentColor)
+                DMPill(text: badge, color: Color.dmAccent)
             }
             if let shortcut = command.shortcut {
                 DMKeyCap(key: shortcut)

@@ -99,7 +99,7 @@ struct HomePageDots: View {
             withAnimation(Self.animation) { controller.show(page) }
         } label: {
             Circle()
-                .fill(isCurrent ? Color.white : Color.dmMuted.opacity(0.6))
+                .fill(isCurrent ? Color.dmInk : Color.dmMuted.opacity(0.6))
                 .frame(width: isCurrent ? 9 : 7, height: isCurrent ? 9 : 7)
                 .frame(width: Self.target, height: Self.target)
                 .contentShape(Rectangle())

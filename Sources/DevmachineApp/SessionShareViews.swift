@@ -50,11 +50,11 @@ struct SessionShareBadge: View {
         HStack(spacing: 2) {
             Image(systemName: unread > 0 ? "bubble.left.and.bubble.right.fill" : "person.2.fill")
                 .font(.dm(9))
-                .foregroundStyle(unread > 0 ? Color.accentColor : record.mode == .write ? Color.orange : Color.dmRowText)
+                .foregroundStyle(unread > 0 ? Color.dmAccent : record.mode == .write ? Color.dmWarning : Color.dmRowText)
             if unread > 0 {
                 Text(verbatim: unread > 9 ? "9+" : "\(unread)")
                     .font(.dm(9, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.dmAccent)
             }
         }
         .help(unread > 0 ? "\(unread) new chat message\(unread == 1 ? "" : "s") · " + SessionShareText.help(record) : SessionShareText.help(record))
@@ -107,7 +107,7 @@ struct ShareSessionSheet: View {
             if mode == .write {
                 Text("They can type into this session. In a shell, or by approving a tool in a coding agent, they run commands as \(request.workspace)'s account.")
                     .font(.dm(11))
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Color.dmWarning)
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack {
@@ -275,9 +275,9 @@ struct SharesSettingsView: View {
                     .foregroundStyle(Color.dmMuted)
             }
             Spacer(minLength: m.space.md)
-            DMPill(text: record.mode.title, color: record.mode == .write ? .orange : Color.dmRowText)
+            DMPill(text: record.mode.title, color: record.mode == .write ? Color.dmWarning : Color.dmRowText)
             if live {
-                DMPill(text: "Live until \(SessionShareText.time(record.expiresAt))", color: .green)
+                DMPill(text: "Live until \(SessionShareText.time(record.expiresAt))", color: Color.dmSuccess)
                 if let url = record.url { DMCopyButton(text: url, title: "Copy link") }
                 DMButton("Stop", variant: .ghostDanger, size: .small, isLoading: shares.busy.contains(record.id)) {
                     Task { await shares.stop(record) }
@@ -332,7 +332,7 @@ struct SessionChatView: View {
             if let failure = chat.failure[record.id] {
                 Text(failure)
                     .font(.dm(11))
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Color.dmWarning)
                     .padding(.horizontal, m.space.md)
             }
             composer

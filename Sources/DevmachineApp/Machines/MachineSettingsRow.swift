@@ -34,7 +34,7 @@ struct MachineSettingsRow: View {
             if !machine.isSelf {
                 Text(verbatim: Self.address(machine))
                     .font(.dm(11, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(Color.dmInk.opacity(0.55))
                     .textSelection(.enabled)
             }
             systemLine
@@ -52,11 +52,11 @@ struct MachineSettingsRow: View {
         }
         .padding(m.space.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .dmSurface(selected ? Color.white.opacity(0.08) : Color.white.opacity(0.05), radius: DMRadius.panel)
+        .dmSurface(selected ? Color.dmInk.opacity(0.08) : Color.dmInk.opacity(0.05), radius: DMRadius.panel)
         .overlay {
             if selected {
                 RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+                    .strokeBorder(Color.dmInk.opacity(0.35), lineWidth: 1)
                     .allowsHitTesting(false)
             }
         }
@@ -68,7 +68,7 @@ struct MachineSettingsRow: View {
         HStack(spacing: m.space.sm) {
             Text(verbatim: machine.name)
                 .font(.dm(13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.95))
+                .foregroundStyle(Color.dmInk.opacity(0.95))
             if machine.isSelf { DMKindLabel(text: "THIS MAC") }
             if machine.isLocalVM { DMKindLabel(text: "LIMA VM") }
             if CaddyDetection.hasCaddy(installedPackageNames: Set(machine.packages)), !machine.isSelf {
@@ -135,7 +135,7 @@ struct MachineSettingsRow: View {
                 label("System")
                 Text(verbatim: system)
                     .font(.dm(11.5))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
                     .textSelection(.enabled)
             }
         }
@@ -174,7 +174,7 @@ struct MachineSettingsRow: View {
             if values.isEmpty {
                 Text(verbatim: "none")
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.35))
+                    .foregroundStyle(Color.dmInk.opacity(0.35))
             } else {
                 FlowLayout(spacing: DMSpace.xs, rowSpacing: DMSpace.xs) {
                     ForEach(values, id: \.self) { DMKindLabel(text: $0) }
@@ -186,7 +186,7 @@ struct MachineSettingsRow: View {
     private func label(_ title: String) -> some View {
         Text(verbatim: title)
             .font(.dm(11))
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundStyle(Color.dmInk.opacity(0.45))
             .frame(width: m.pt(78), alignment: .leading)
     }
 
@@ -220,7 +220,7 @@ struct MachineLocationEditor: View {
                 if let problem = MachineLocation.problem(location) ?? details.locationError[machine.name] {
                     Text(verbatim: problem)
                         .font(.dm(11))
-                        .foregroundStyle(Color.orange)
+                        .foregroundStyle(Color.dmWarning)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 HStack {
@@ -382,7 +382,7 @@ struct MachinePanelView: View {
                             .font(.dm(11.5, weight: .medium))
                             .foregroundStyle(Color.dmRowText)
                         DMPill(text: credential.status.uppercased(),
-                               color: credential.status == "missing" ? .orange : Color.dmMuted)
+                               color: credential.status == "missing" ? Color.dmWarning : Color.dmMuted)
                         note("\(credential.package), \(credential.kind)")
                     }
                     if let fix = credential.fix { DMCommandBlock(fix) }
@@ -438,13 +438,13 @@ struct MachinePasswordLoginPanel: View {
                     }
                     .toggleStyle(.checkbox)
                     DMPill(text: account.allowed ? "PASSWORD OR KEY" : "KEY ONLY",
-                           color: account.allowed ? .orange : Color.dmMuted)
+                           color: account.allowed ? Color.dmWarning : Color.dmMuted)
                 }
             }
             if let error = details.passwordLoginError[machine.name] {
                 Text(verbatim: error)
                     .font(.dm(11))
-                    .foregroundStyle(Color.orange)
+                    .foregroundStyle(Color.dmWarning)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }

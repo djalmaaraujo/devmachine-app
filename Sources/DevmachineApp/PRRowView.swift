@@ -17,9 +17,9 @@ extension CIState {
 
     var color: Color {
         switch self {
-        case .success: return .green
-        case .failure: return .red
-        case .pending: return Color(red: 0.98, green: 0.75, blue: 0.18)
+        case .success: return Color.dmSuccess
+        case .failure: return Color.dmDanger
+        case .pending: return Color.dmCaution
         case .none: return .secondary
         }
     }
@@ -61,7 +61,7 @@ struct PRRowView: View {
                         .foregroundStyle(pr.ci.color.opacity(0.9))
                     Text(pr.repo)
                         .font(.dm(11))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dmMuted)
                         .lineLimit(1)
                 }
             }
@@ -78,7 +78,7 @@ struct PRRowView: View {
     private var indent: some View {
         HStack(spacing: 0) {
             ForEach(0..<depth, id: \.self) { _ in
-                Rectangle().fill(Color.secondary.opacity(0.25))
+                Rectangle().fill(Color.dmMuted.opacity(0.25))
                     .frame(width: m.pt(1.5))
                     .frame(maxHeight: .infinity)
                     .frame(width: m.pt(13), alignment: .center)

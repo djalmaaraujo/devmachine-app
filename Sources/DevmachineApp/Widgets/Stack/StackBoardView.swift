@@ -273,7 +273,7 @@ struct StackBoardView: View {
             let target = StackDragMath.targetIndex(from: from, translation: Double(drag.translation), heights: list)
             if target != from {
                 Rectangle()
-                    .fill(Color.accentColor)
+                    .fill(Color.dmAccent)
                     .frame(height: m.pt(2))
                     .offset(y: bannerHeight + CGFloat(StackDragMath.indicatorY(from: from, to: target, heights: list)))
                     .allowsHitTesting(false)

@@ -11,9 +11,13 @@ struct DMMetrics: Equatable, Sendable {
     static let baseFontSize: CGFloat = 13
 
     let scale: CGFloat
+    /// `ThemeRuntime.revision` when these metrics were made: a new theme
+    /// makes them differ, which redraws every view that reads them.
+    let themeRevision: Int
 
     init(scale: Double) {
         self.scale = CGFloat(scale)
+        themeRevision = ThemeRuntime.shared.revision
     }
 
     /// The metrics for the text size the interface is drawn at right now.

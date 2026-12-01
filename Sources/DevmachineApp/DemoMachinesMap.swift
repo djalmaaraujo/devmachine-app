@@ -71,7 +71,7 @@ enum DemoMachinesMap {
             machine: machine, takesLocation: true, knownLocations: ["local", "hostinger", "home"],
             details: MachineDetailsStore.shared, done: {})
             .background(Color(nsColor: .windowBackgroundColor))
-            .environment(\.colorScheme, .dark)
+            .dmThemed()
         let hosting = NSHostingView(rootView: view)
         hosting.frame = NSRect(origin: .zero, size: hosting.fittingSize)
         return hosting

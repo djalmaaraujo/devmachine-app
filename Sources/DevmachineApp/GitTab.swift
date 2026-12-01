@@ -12,7 +12,7 @@ struct GitTab: View {
     private static let sectionPadding = EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
     private static let rowHeight: CGFloat = 26
     private static let dotSize: CGFloat = 6
-    private static let accent = Color(hex: 0x5AA9E6)
+    private static var accent: Color { Color.dmLink }
 
     var body: some View {
         Group {
@@ -109,7 +109,7 @@ struct GitTab: View {
                     DMPill(text: "↓\(snapshot.behind)", color: Self.accent)
                 }
                 if snapshot.isDirty {
-                    DMPill(text: changesLabel(snapshot.dirtyFiles), color: .yellow)
+                    DMPill(text: changesLabel(snapshot.dirtyFiles), color: Color.dmCaution)
                 }
                 Spacer(minLength: 0)
             }
@@ -247,7 +247,7 @@ struct GitTab: View {
             Spacer(minLength: m.space.xs)
             Text(changesLabel(dirtyFiles))
                 .font(.dm(11))
-                .foregroundStyle(.yellow)
+                .foregroundStyle(Color.dmCaution)
         }
         .padding(.horizontal, m.space.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -272,8 +272,8 @@ struct GitTab: View {
 
 /// What the small dot in front of a worktree means.
 enum WorktreeDot {
-    static let current = Color.green
-    static let other = Color.dmDivider
+    static var current: Color { Color.dmSuccess }
+    static var other: Color { Color.dmDivider }
     static let currentHelp = "This session is in this worktree"
     static let otherHelp = "Another worktree of this repository"
     static let prunableHelp = "Its folder is gone; git still remembers it"
@@ -367,7 +367,7 @@ private struct LeftoverRow: View {
     var body: some View {
         HStack(spacing: m.space.sm) {
             Circle()
-                .strokeBorder(Color.yellow, lineWidth: 1)
+                .strokeBorder(Color.dmCaution, lineWidth: 1)
                 .frame(width: m.pt(5), height: m.pt(5))
             Text(verbatim: WorktreeRemovalText.shortPath(path))
                 .font(.dm(11, design: .monospaced))
@@ -442,8 +442,8 @@ private struct CommitRow: View {
     }
 
     private static func refColor(_ ref: String) -> Color {
-        if ref.hasPrefix("tag: ") { return Color(hex: 0xD9A23B) }
+        if ref.hasPrefix("tag: ") { return Color.dmCaution }
         if ref.contains("/") { return Color.dmMuted }
-        return Color(hex: 0x5AA9E6)
+        return Color.dmLink
     }
 }

@@ -252,7 +252,7 @@ struct DMPill: View {
 struct DMProgressBar: View {
     let done: Int
     let total: Int
-    var fillColor: Color = .green
+    var fillColor: Color = Color.dmSuccess
     var trackColor: Color = .dmDivider
     var barHeight: CGFloat = 5
     var cornerRadius: CGFloat = 3
@@ -292,18 +292,18 @@ struct DMStatBubble: View {
         VStack(spacing: m.pt(3)) {
             Text(verbatim: value)
                 .font(.dm(24, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
             Text(label)
                 .font(.dm(12, weight: .medium))
-                .foregroundStyle(.white.opacity(0.75))
+                .foregroundStyle(Color.dmInk.opacity(0.75))
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, m.pt(14))
         .padding(.horizontal, m.space.xl)
-        .dmGlass(radius: DMRadius.bubble, stroke: .white.opacity(0.15))
+        .dmGlass(radius: DMRadius.bubble, stroke: Color.dmInk.opacity(0.15))
     }
 }
 
@@ -318,29 +318,29 @@ struct DMToastCard: View {
             HStack(spacing: m.row.horizontal) {
                 Text(task.label)
                     .font(.dm(12, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.dmRowText)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: m.space.sm)
                 if task.isDone {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color.dmSuccess)
                         .font(.dm(12))
                 } else if let detail = task.detail {
                     Text(verbatim: detail)
                         .font(.dm(11))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dmMuted)
                 } else if task.showsCount {
                     // `Text("\(int)")` localizes: pt-BR renders 5182 as 5.182.
                     Text(verbatim: "\(task.completed) of \(task.total)")
                         .font(.dm(11))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dmMuted)
                 }
             }
             // The app's own bar, not the system one: the native linear
             // ProgressView drew its track across the window while the fill
             // stopped short.
-            DMProgressBar(done: task.completed, total: task.total, fillColor: .accentColor)
+            DMProgressBar(done: task.completed, total: task.total, fillColor: Color.dmAccent)
         }
         // The card is as wide as its bar, and no wider. The `Spacer` that pushes
         // the count to the right would otherwise take every point on offer, and the

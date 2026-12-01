@@ -103,10 +103,10 @@ struct WidgetApprovalCard: View {
                 Image(systemName: denied ? "pause.circle" : "hand.raised")
             }
             .font(.dm(12, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.dmInk)
             Text(verbatim: what)
                 .font(.dm(11, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Color.dmInk.opacity(0.9))
                 .lineLimit(4)
                 .truncationMode(.middle)
                 .textSelection(.enabled)
@@ -122,7 +122,7 @@ struct WidgetApprovalCard: View {
                     Image(systemName: "exclamationmark.octagon.fill")
                 }
                 .font(.dm(11, weight: .semibold))
-                .foregroundStyle(Color.red)
+                .foregroundStyle(Color.dmDanger)
             }
             Text(verbatim: WidgetApprovalText.whereAndWhen(prompt))
                 .font(.dm(11))
@@ -139,7 +139,7 @@ struct WidgetApprovalCard: View {
                     Image(systemName: "shippingbox")
                 }
                 .font(.dm(10, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Color.dmInk.opacity(0.9))
             } else if !denied, WidgetDensity.of(width: size.width / m.pt(1), height: hugs ? 0 : size.height / m.pt(1)) == .full {
                 Text(verbatim: WidgetApprovalText.warning(surface: surface))
                     .font(.dm(10))

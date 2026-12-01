@@ -37,7 +37,7 @@ struct OnboardingPage: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea()
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
         .task {
             if let demoScreen {
                 await DemoSetupFlow.seed(runner, screen: demoScreen)
@@ -70,13 +70,13 @@ struct OnboardingPage: View {
         VStack(alignment: .leading, spacing: m.pt(10)) {
             Text(runner.isAllSet ? "You are all set" : "Set up devmachine")
                 .font(.dm(20, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
             Text("This Mac needs the devmachine CLI and one machine: a server you have, or a virtual machine "
                 + "on this Mac. Every step is a devmachine command, and its log shows as it runs.")
                 .font(.dm(12.5))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
-            DMProgressBar(done: stagesDone, total: 4, fillColor: .green)
+            DMProgressBar(done: stagesDone, total: 4, fillColor: Color.dmSuccess)
                 .frame(maxWidth: m.pt(360))
         }
     }
@@ -95,7 +95,7 @@ struct OnboardingPage: View {
                 + "already have a server. No server? It makes a machine on this Mac instead. You see every "
                 + "command before it runs.")
                 .font(.dm(12))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
             DMButton("Set up devmachine", systemImage: "play.fill", size: .large,
                      isLoading: !flow.hasDetected) { runner.start() }
@@ -103,7 +103,7 @@ struct OnboardingPage: View {
         }
         .padding(m.space.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: .white.opacity(0.12))
+        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: Color.dmInk.opacity(0.12))
     }
 
     // MARK: - Steps outside the wizard
@@ -112,17 +112,17 @@ struct OnboardingPage: View {
         OnboardingPrepareView(runner: runner, prepare: runner.prepare)
             .padding(m.space.xl)
             .frame(maxWidth: .infinity, minHeight: m.pt(420), maxHeight: m.pt(600), alignment: .topLeading)
-            .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: .white.opacity(0.12))
+            .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: Color.dmInk.opacity(0.12))
     }
 
     private var cliTooOld: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             Text(verbatim: "This devmachine CLI is too old for the setup")
                 .font(.dm(14, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
             Text(verbatim: OnboardingContent.cliTooOld(flow.detection.cliVersion))
                 .font(.dm(12))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
             DMCommandBlock(CLIInstallPlan.noHomebrewCommand, wraps: true)
             HStack(spacing: m.space.sm) {
@@ -134,7 +134,7 @@ struct OnboardingPage: View {
         }
         .padding(m.space.xl)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: .white.opacity(0.12))
+        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: Color.dmInk.opacity(0.12))
     }
 
     // MARK: - Wizard
@@ -152,7 +152,7 @@ struct OnboardingPage: View {
         }
         .padding(m.space.xl)
         .frame(maxWidth: .infinity, minHeight: m.pt(480), maxHeight: m.pt(680), alignment: .topLeading)
-        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: .white.opacity(0.12))
+        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: Color.dmInk.opacity(0.12))
     }
 
     // MARK: - Success
@@ -162,14 +162,14 @@ struct OnboardingPage: View {
             HStack(spacing: m.space.md) {
                 Image(systemName: "checkmark.seal.fill")
                     .font(.dm(22))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.dmSuccess)
                 Text("Devmachine is ready")
                     .font(.dm(16, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
             }
             Text(OnboardingContent.ready(flow.detection.adminMachine, workspace: runner.wizard.madeWorkspace))
                 .font(.dm(12.5))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
             DMButton("Start using Devmachine", systemImage: "arrow.right", size: .large) {
                 runner.leave()
@@ -179,7 +179,7 @@ struct OnboardingPage: View {
         }
         .padding(m.pt(20))
         .frame(maxWidth: .infinity, alignment: .leading)
-        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: .white.opacity(0.14))
+        .dmGlass(radius: DMRadius.panel, style: .continuous, stroke: Color.dmInk.opacity(0.14))
     }
 }
 

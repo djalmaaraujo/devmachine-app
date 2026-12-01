@@ -64,7 +64,7 @@ struct ChatPane: View {
         HStack(spacing: m.pt(8)) {
             Text(verbatim: record?.title ?? "")
                 .font(.dm(14, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
                 .lineLimit(1)
             Spacer().frame(width: m.pt(6))
             ChatChip(harness: harness, title: ChatHarness.title(harness))
@@ -117,10 +117,10 @@ struct NewChatView: View {
             VStack(spacing: m.pt(8)) {
                 Image(systemName: "bubble.left.and.bubble.right")
                     .font(.dm(26))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(Color.dmAccent)
                 Text(verbatim: "What can I help you with?")
                     .font(.dm(26, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                 Text(verbatim: "Ask Claude or Codex on your workspace. Chats can read your files, never change them.")
                     .font(.dm(12.5))
                     .foregroundStyle(Color.dmMuted)
@@ -151,7 +151,7 @@ struct NewChatView: View {
                                 .foregroundStyle(Color.dmRowText)
                                 .padding(.horizontal, m.pt(10))
                                 .padding(.vertical, m.pt(5))
-                                .dmSurface(Color.white.opacity(0.05), in: Capsule())
+                                .dmSurface(Color.dmInk.opacity(0.05), in: Capsule())
                                 .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -199,7 +199,7 @@ struct NewChatView: View {
                     }
                     .padding(.horizontal, m.pt(10))
                     .padding(.vertical, m.pt(7))
-                    .background(Color.white.opacity(0.025), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.row)))
+                    .background(Color.dmInk.opacity(0.025), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.row)))
                     .contentShape(Rectangle())
                     .onTapGesture { store.select(chat.id) }
                     .accessibilityElement(children: .ignore)

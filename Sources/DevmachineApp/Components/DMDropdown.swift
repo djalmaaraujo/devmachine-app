@@ -53,7 +53,7 @@ struct DMDropdown<Value: Hashable>: View {
             }
             .padding(m.space.xs)
             .frame(minWidth: m.pt(180), alignment: .leading)
-            .environment(\.colorScheme, .dark)
+            .dmThemed()
         }
     }
 }

@@ -11,8 +11,9 @@ import DevmachineCore
 /// the program afterwards, and the wheel keeps SwiftTerm's rule, so tmux
 /// still scrolls its history.
 class SelectingTerminalView: LocalProcessTerminalView {
-    /// The zsh package gives tmux's copy mode this colour too (`mode-style`).
-    static let selectionColor = NSColor(srgbRed: 0, green: 0xA6 / 255, blue: 0xB2 / 255, alpha: 1)
+    /// The theme's terminal selection. The default theme keeps the colour
+    /// the zsh package gives tmux's copy mode too (`mode-style`).
+    static var selectionColor: NSColor { TerminalColors(theme: ThemeRuntime.shared.current).selection }
 
     var copiesOnSelect: () -> Bool = { true }
     var pasteboard: NSPasteboard = .general

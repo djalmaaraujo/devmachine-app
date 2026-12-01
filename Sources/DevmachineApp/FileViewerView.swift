@@ -19,7 +19,7 @@ struct FileViewerView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(Color.dmSidebarBg)
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 
     /// A tab with the file's name, the way an editor labels what is open, and
@@ -31,15 +31,15 @@ struct FileViewerView: View {
                 HStack(spacing: 6) {
                     Image(systemName: icon)
                         .font(.dm(10))
-                        .foregroundStyle(Color(hex: 0x5AA9E6))
+                        .foregroundStyle(Color.dmLink)
                     Text(store.preview?.name
                         ?? (store.path as NSString?)?.lastPathComponent ?? "Viewer")
                         .font(.dm(11.5))
-                        .foregroundStyle(.white.opacity(0.9))
+                        .foregroundStyle(Color.dmInk.opacity(0.9))
                         .lineLimit(1)
                     DMIconButton(
                         systemImage: "xmark", size: 9, weight: .semibold,
-                        tint: .white.opacity(0.45)
+                        tint: Color.dmInk.opacity(0.45)
                     ) { store.close() }
                     .help("Close the file")
                 }
@@ -54,7 +54,7 @@ struct FileViewerView: View {
             HStack(spacing: 8) {
                 Text(store.path ?? "")
                     .font(.dm(10))
-                    .foregroundStyle(.white.opacity(0.4))
+                    .foregroundStyle(Color.dmInk.opacity(0.4))
                     .lineLimit(1)
                     .truncationMode(.head)
                 Spacer(minLength: 4)
@@ -64,16 +64,16 @@ struct FileViewerView: View {
                     }
                     .toggleStyle(.switch)
                     .controlSize(.mini)
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Color.dmInk.opacity(0.6))
                 }
                 if let preview = store.preview {
                     Text(Self.size(preview.byteCount))
                         .font(.dm(10, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.4))
+                        .foregroundStyle(Color.dmInk.opacity(0.4))
                 }
                 DMIconButton(
                     systemImage: "arrow.clockwise", size: 10, weight: .semibold,
-                    tint: .white.opacity(0.5)
+                    tint: Color.dmInk.opacity(0.5)
                 ) { store.reload() }
                 .help("Read the file again")
             }
@@ -154,12 +154,12 @@ struct FileViewerView: View {
                         HStack(alignment: .top, spacing: 0) {
                             Text(verbatim: chunk.lines.indices.map { String(chunk.firstLine + $0) }.joined(separator: "\n"))
                                 .font(.dm(12, design: .monospaced))
-                                .foregroundStyle(.white.opacity(0.28))
+                                .foregroundStyle(Color.dmInk.opacity(0.28))
                                 .multilineTextAlignment(.trailing)
                                 .frame(width: numbers, alignment: .trailing)
                                 .padding(.trailing, 10)
                             Rectangle()
-                                .fill(Color.white.opacity(0.07))
+                                .fill(Color.dmInk.opacity(0.07))
                                 .frame(width: 1)
                                 .padding(.trailing, 12)
                             self.text(for: chunk)

@@ -51,7 +51,7 @@ enum DemoCLIUpdate {
         return UpdateDialog()
             .environmentObject(updates)
             .background(Color.dmContentBg)
-            .environment(\.colorScheme, .dark)
+            .dmThemed()
     }
 
     private static func stack(_ updates: UpdateController, model: AppModel) -> some View {
@@ -64,7 +64,7 @@ enum DemoCLIUpdate {
         .environmentObject(model)
         .padding(18)
         .background(Color.dmContentBg)
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 
     static func pane(_ state: State) async -> some View {
@@ -74,7 +74,7 @@ enum DemoCLIUpdate {
             .frame(width: 640)
             .padding(24)
             .background(Color.dmContentBg)
-            .environment(\.colorScheme, .dark)
+            .dmThemed()
     }
 
     private static let suite = "app.devmachine.mac.demo.cli-update"

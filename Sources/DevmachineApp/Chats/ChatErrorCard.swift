@@ -18,7 +18,7 @@ struct ChatErrorCard: View {
         ChatFailurePresentation(failure: failure, harness: harness, place: place)
     }
 
-    private var tint: Color { presentation.tone == .warning ? .orange : .red }
+    private var tint: Color { presentation.tone == .warning ? Color.dmWarning : Color.dmDanger }
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(compact ? 8 : 12)) {
@@ -28,24 +28,24 @@ struct ChatErrorCard: View {
                     .foregroundStyle(tint)
                 Text(verbatim: presentation.title)
                     .font(.dm(compact ? 12 : 14, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(verbatim: presentation.body)
                 .font(.dm(compact ? 11 : 12.5))
-                .foregroundStyle(Color.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
             actions
                 .padding(.top, m.pt(compact ? 0 : 4))
             if showsDetails, !failure.message.isEmpty {
                 Text(verbatim: failure.message)
                     .font(.dm(11, design: .monospaced))
-                    .foregroundStyle(Color.white.opacity(0.75))
+                    .foregroundStyle(Color.dmInk.opacity(0.75))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(m.pt(10))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .dmSurface(Color.black.opacity(0.25), radius: DMRadius.row)
+                    .dmSurface(Color.dmInset, radius: DMRadius.row)
             }
         }
         .padding(m.pt(compact ? 12 : 18))

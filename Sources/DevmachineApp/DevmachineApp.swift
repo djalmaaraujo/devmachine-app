@@ -17,6 +17,8 @@ struct DevmachineApp: App {
     @StateObject private var usageStore: HarnessUsageStore
     @StateObject private var settingsStore = SettingsStore.shared
     @StateObject private var wallpaperStore = WallpaperStore()
+    /// Observed so a new theme rebuilds `metrics`, and with it every window.
+    @ObservedObject private var themeStore = ThemeStore.shared
     @StateObject private var viewerStore = DemoMode.isActive ? DemoSnapshots.demoFileViewerStore() : FileViewerStore()
     @StateObject private var fileTreeStore = FileTreeStore()
     @StateObject private var fileSearchStore = FileSearchStore()
@@ -209,6 +211,8 @@ struct DevmachineApp: App {
                 .environmentObject(fileSearchStore)
                 .environmentObject(paletteRecents)
                 .environmentObject(updates)
+                .dmThemed()
+                .task { await themeStore.reload() }
                 .onAppear { restoreDetachedWindows() }
                 .onAppear {
                     updates.start()
@@ -326,6 +330,7 @@ struct DevmachineApp: App {
                 .environmentObject(fileTreeStore)
                 .environmentObject(model)
                 .environment(\.dmMetrics, metrics)
+                .dmThemed()
         }
         .defaultSize(width: 520, height: 600)
 
@@ -339,6 +344,7 @@ struct DevmachineApp: App {
                 .environment(\.harnessSettingsFacade, harnessSettingsFacade)
                 .environment(\.widgetOptionSources, .live(stats: statsStore, model: model, usage: usageStore, facade: harnessSettingsFacade))
                 .environment(\.dmMetrics, metrics)
+                .dmThemed()
         } label: {
             MenuBarLabelHost(label: MenubarController.shared.label)
         }

@@ -1,7 +1,8 @@
 import SwiftUI
 import DevmachineCore
 
-/// GitHub's own scheme, so a merged PR never passes for an open one.
+/// GitHub's own scheme, in the theme's colours: green open, grey draft,
+/// purple merged, red closed, so a merged PR never passes for an open one.
 extension PRStateKind {
     var symbol: String {
         switch self {
@@ -11,16 +12,16 @@ extension PRStateKind {
         }
     }
 
-    var colorHex: UInt32 {
+    var colorToken: ThemeColorToken {
         switch self {
-        case .open: return 0x3FB950
-        case .draft: return 0x8B949E
-        case .merged: return 0xA371F7
-        case .closed: return 0xF85149
+        case .open: return .success
+        case .draft: return .muted
+        case .merged: return .special
+        case .closed: return .danger
         }
     }
 
-    var color: Color { Color(hex: colorHex) }
+    var color: Color { Color.dm(colorToken) }
 }
 
 /// A pull request's state glyph, the same in every list that shows one.

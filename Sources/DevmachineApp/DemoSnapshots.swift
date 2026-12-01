@@ -1302,11 +1302,11 @@ enum DemoSnapshots {
         let outline = NSBezierPath(roundedRect: sheetRect, xRadius: radius, yRadius: radius)
         NSGraphicsContext.saveGraphicsState()
         let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(0.55)
+        shadow.shadowColor = NSColor.dm(.shade).withAlphaComponent(0.55)
         shadow.shadowBlurRadius = 30 * scale
         shadow.shadowOffset = NSSize(width: 0, height: -8 * scale)
         shadow.set()
-        NSColor(srgbRed: 0x16 / 255, green: 0x1B / 255, blue: 0x22 / 255, alpha: 1).setFill()
+        NSColor.dm(.surface).setFill()
         outline.fill()
         NSGraphicsContext.restoreGraphicsState()
         NSGraphicsContext.saveGraphicsState()
@@ -1315,7 +1315,7 @@ enum DemoSnapshots {
         sheetImage.addRepresentation(sheetRep)
         sheetImage.draw(in: sheetRect)
         NSGraphicsContext.restoreGraphicsState()
-        NSColor.white.withAlphaComponent(0.16).setStroke()
+        NSColor.dm(.ink).withAlphaComponent(0.16).setStroke()
         outline.lineWidth = scale
         outline.stroke()
         NSGraphicsContext.restoreGraphicsState()
@@ -1332,7 +1332,7 @@ enum DemoSnapshots {
     /// instead of the bitmap's transparent default (white once saved as an
     /// opaque PNG and viewed).
     static func flattenTransparency(_ rep: NSBitmapImageRep) -> NSBitmapImageRep {
-        let background = NSColor(srgbRed: 0x0E / 255, green: 0x12 / 255, blue: 0x17 / 255, alpha: 1)
+        let background = NSColor.dm(.sidebar)
         let size = NSSize(width: rep.pixelsWide, height: rep.pixelsHigh)
         guard let flattened = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: rep.pixelsWide, pixelsHigh: rep.pixelsHigh,

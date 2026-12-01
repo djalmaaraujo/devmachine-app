@@ -129,7 +129,7 @@ struct UsageSkeletonBar: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(isMask ? Color.black : UsagePalette.skeleton)
+            .fill(isMask ? UsagePalette.mask : UsagePalette.skeleton)
             .frame(maxWidth: .infinity)
             .frame(height: height)
     }
@@ -142,7 +142,7 @@ private struct UsageSkeletonShimmer: View {
         GeometryReader { proxy in
             let band = max(proxy.size.width * 0.5, 80)
             LinearGradient(
-                colors: [.clear, .white.opacity(0.06), .clear],
+                colors: [.clear, UsagePalette.shimmer, .clear],
                 startPoint: .leading, endPoint: .trailing)
                 .frame(width: band)
                 .offset(x: sweeping ? proxy.size.width : -band)

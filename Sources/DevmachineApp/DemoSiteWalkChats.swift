@@ -284,14 +284,14 @@ struct DemoQuickChatDesktop: View {
     var body: some View {
         ZStack(alignment: .top) {
             LinearGradient(
-                colors: [Color(hex: 0x2A3442), Color(hex: 0x3B2F3F), Color(hex: 0x1B2230)],
+                colors: [Color.dmWallpaperTop, Color.dmRaised, Color.dmWallpaperBottom],
                 startPoint: .topLeading, endPoint: .bottomTrailing)
             QuickChatCard(model: model)
                 .scaleEffect(1.35, anchor: .top)
                 .padding(.top, 170)
         }
         .frame(width: DemoSiteWalk.windowSize.width, height: DemoSiteWalk.windowSize.height)
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 }
 #endif

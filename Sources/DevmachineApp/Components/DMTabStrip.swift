@@ -94,6 +94,6 @@ private struct DMTabButton: View {
         if selected {
             return Color.dmActive
         }
-        return hovering ? Color.white.opacity(0.05) : Color.clear
+        return hovering ? Color.dmInk.opacity(0.05) : Color.clear
     }
 }

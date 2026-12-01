@@ -437,10 +437,10 @@ struct SubdomainsView: View {
 
     private func statusColor(_ status: ExposedSite.Status) -> Color {
         switch status {
-        case .published: return .green
-        case .pending: return .yellow
-        case .differs: return .red
-        case .unmanaged: return .blue
+        case .published: return Color.dmSuccess
+        case .pending: return Color.dmCaution
+        case .differs: return Color.dmDanger
+        case .unmanaged: return Color.dmInfo
         case .unknown: return .dmMuted
         }
     }
@@ -457,7 +457,7 @@ struct SubdomainsView: View {
             }
             .help("Logs")
 
-            DMIconButton(systemImage: "trash", size: 11, tint: .red, hitSize: DMHitSize.compact) {
+            DMIconButton(systemImage: "trash", size: 11, tint: Color.dmDanger, hitSize: DMHitSize.compact) {
                 confirmRemoveHost = row.site.host
             }
             .help("Stop publishing")

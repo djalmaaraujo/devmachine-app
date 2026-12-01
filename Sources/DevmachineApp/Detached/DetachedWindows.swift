@@ -72,7 +72,7 @@ final class DetachedWindows: NSObject, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.minSize = Self.minimumSize
         window.collectionBehavior = [.fullScreenPrimary]
-        window.backgroundColor = .black
+        window.backgroundColor = NSColor.dm(.content)
         window.contentView = NSHostingView(rootView: content(place))
         window.delegate = self
         let displays = NSScreen.screens.map(\.visibleFrame)

@@ -49,11 +49,11 @@ enum DMButtonSize: CaseIterable {
 }
 
 enum DMButtonPalette {
-    static let danger = Color(hex: 0xD2463E)
-    static let dangerText = Color(hex: 0xFF7B72)
-    static let outlineStroke = Color.white.opacity(0.28)
-    static let outlineFill = Color.white.opacity(0.08)
-    static let outlineHoverFill = Color.white.opacity(0.14)
+    static var danger: Color { Color.dmDangerFill }
+    static var dangerText: Color { Color.dmDanger }
+    static var outlineStroke: Color { Color.dmInk.opacity(0.28) }
+    static var outlineFill: Color { Color.dmInk.opacity(0.08) }
+    static var outlineHoverFill: Color { Color.dmInk.opacity(0.14) }
     static let pressedOpacity = 0.75
     static let disabledOpacity = 0.4
 }
@@ -78,17 +78,17 @@ struct DMButtonAppearance {
         var highlight = Color.clear
         switch variant {
         case .primary:
-            fill = .accentColor
-            foreground = .white
-            highlight = hovered ? Color.white.opacity(0.1) : .clear
+            fill = Color.dmAccent
+            foreground = Color.dmOnAccent
+            highlight = hovered ? Color.dmOnAccent.opacity(0.1) : .clear
         case .danger:
             fill = DMButtonPalette.danger
-            foreground = .white
-            highlight = hovered ? Color.white.opacity(0.1) : .clear
+            foreground = Color.dmOnDanger
+            highlight = hovered ? Color.dmOnDanger.opacity(0.1) : .clear
         case .outline:
             fill = hovered ? DMButtonPalette.outlineHoverFill : DMButtonPalette.outlineFill
             stroke = DMButtonPalette.outlineStroke
-            foreground = .white
+            foreground = Color.dmInk
         case .dangerOutline:
             fill = hovered ? DMButtonPalette.danger.opacity(0.12) : .clear
             stroke = DMButtonPalette.danger.opacity(0.7)
@@ -99,7 +99,7 @@ struct DMButtonAppearance {
             fill = hovered ? DMButtonPalette.danger.opacity(0.14) : .clear
             foreground = hovered ? DMButtonPalette.dangerText : .dmMuted
         case .link:
-            foreground = .accentColor
+            foreground = Color.dmLink
         }
         self.fill = fill
         self.highlight = highlight
@@ -185,7 +185,7 @@ private struct DMButtonBody: View {
             }
             .overlay {
                 if isFocused || style.simulated == .focused {
-                    shape.inset(by: -m.pt(2.5)).strokeBorder(Color.accentColor.opacity(0.85), lineWidth: 2)
+                    shape.inset(by: -m.pt(2.5)).strokeBorder(Color.dmAccent.opacity(0.85), lineWidth: 2)
                 }
             }
             .contentShape(shape)

@@ -1,17 +1,20 @@
 import SwiftUI
+import DevmachineCore
 
 /// Corner radii of the app's own surfaces, from the smallest to the largest.
+/// The values come from the theme being drawn (`ThemeRadiusToken`), in
+/// points at 100%.
 enum DMRadius {
-    static let terminal: CGFloat = 4
-    static let keyCap: CGFloat = 5
-    static let row: CGFloat = 6
-    static let control: CGFloat = 7
-    static let tile: CGFloat = 8
-    static let pill: CGFloat = 10
-    static let toast: CGFloat = 12
-    static let panel: CGFloat = 14
-    static let card: CGFloat = 16
-    static let bubble: CGFloat = 20
+    static var terminal: CGFloat { ThemeRuntime.shared.radius(.terminal) }
+    static var keyCap: CGFloat { ThemeRuntime.shared.radius(.keyCap) }
+    static var row: CGFloat { ThemeRuntime.shared.radius(.row) }
+    static var control: CGFloat { ThemeRuntime.shared.radius(.control) }
+    static var tile: CGFloat { ThemeRuntime.shared.radius(.tile) }
+    static var pill: CGFloat { ThemeRuntime.shared.radius(.pill) }
+    static var toast: CGFloat { ThemeRuntime.shared.radius(.toast) }
+    static var panel: CGFloat { ThemeRuntime.shared.radius(.panel) }
+    static var card: CGFloat { ThemeRuntime.shared.radius(.card) }
+    static var bubble: CGFloat { ThemeRuntime.shared.radius(.bubble) }
 }
 
 /// Sizes an icon button reserves for its click area, so a small glyph is

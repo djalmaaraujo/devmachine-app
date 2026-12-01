@@ -250,7 +250,7 @@ private struct ScheduledCard<Menu: View>: View {
 
     private var task: ScheduledTask { row.task }
     private var resting: Bool { task.paused || task.done }
-    private var tint: Color { task.action.isPrompt ? .accentColor : Color.dmRowText }
+    private var tint: Color { task.action.isPrompt ? Color.dmAccent : Color.dmRowText }
 
     var body: some View {
         HStack(spacing: m.space.lg) {
@@ -306,7 +306,7 @@ private struct ScheduledCard<Menu: View>: View {
         .dmSurface(
             isSelected ? Color.dmSelection : (hovering ? Color.dmHover : Color.dmBand),
             radius: DMRadius.tile,
-            stroke: isSelected ? Color.accentColor.opacity(0.55) : .dmStroke,
+            stroke: isSelected ? Color.dmAccent.opacity(0.55) : .dmStroke,
             lineWidth: isSelected ? 1 : 0.5)
         .opacity(resting ? 0.7 : 1)
         .onHover { hovering = $0 }
@@ -332,10 +332,10 @@ private struct ScheduledCard<Menu: View>: View {
 enum ScheduledStyle {
     static func color(_ status: ScheduledRunStatus?) -> Color {
         switch status {
-        case .succeeded: return .green
-        case .running: return .blue
-        case .failed, .error, .timeout: return .red
-        case .missed, .skipped: return .orange
+        case .succeeded: return Color.dmSuccess
+        case .running: return Color.dmInfo
+        case .failed, .error, .timeout: return Color.dmDanger
+        case .missed, .skipped: return Color.dmWarning
         case .other, nil: return Color.dmMuted.opacity(0.5)
         }
     }

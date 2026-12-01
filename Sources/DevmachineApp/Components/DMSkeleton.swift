@@ -66,7 +66,7 @@ struct DMSkeletonBlock: View {
 
     private var bar: some View {
         RoundedRectangle(cornerRadius: m.pt(radius), style: .continuous)
-            .fill(isMask ? Color.black : Color.dmSkeleton)
+            .fill(isMask ? Color.dmShade : Color.dmSkeleton)
     }
 }
 
@@ -130,7 +130,7 @@ private struct DMSkeletonShimmer: View {
         GeometryReader { proxy in
             let band = max(proxy.size.width * 0.5, 80)
             LinearGradient(
-                colors: [.clear, .white.opacity(0.06), .clear],
+                colors: [.clear, Color.dmInk.opacity(0.06), .clear],
                 startPoint: .leading, endPoint: .trailing)
                 .frame(width: band)
                 .offset(x: sweeping ? proxy.size.width : -band)

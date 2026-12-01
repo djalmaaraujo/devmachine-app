@@ -17,6 +17,9 @@ struct TerminalPaneView: NSViewRepresentable {
 
     let kind: TerminalKind
     var translucent: Bool = false
+    /// Read where the pane is built, so a new theme rebuilds it and
+    /// `updateNSView` repaints the terminal already on screen.
+    private let themeID = ThemeRuntime.shared.current.id
     /// Space between the card's edge and the first character, filled with the
     /// terminal's own background colour.
     var contentInsets = NSEdgeInsets(
@@ -108,17 +111,24 @@ struct TerminalPaneView: NSViewRepresentable {
         // padding is filled beside it, never under it: two layers stacked over
         // the same pixels can never match the strip that has only one, and that
         // difference is what used to read as a border around the text.
-        let background = translucent
-            ? NSColor(srgbRed: 0x10 / 255, green: 0x14 / 255, blue: 0x1A / 255, alpha: opacity)
-            : NSColor(srgbRed: 0x14 / 255, green: 0x19 / 255, blue: 0x1F / 255, alpha: 1)
+        let colors = TerminalColors(theme: ThemeRuntime.shared.current)
+        let background = translucent ? colors.background.withAlphaComponent(opacity) : colors.background
         let size = Appearance.clampTerminalFontSize(
             settings?.terminalFontSize ?? Appearance.defaultTerminalFontSize)
         if term.font.pointSize != size {
             term.font = NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
         }
         term.nativeBackgroundColor = background
-        term.nativeForegroundColor =
-            NSColor(srgbRed: 0xC9 / 255, green: 0xCE / 255, blue: 0xD4 / 255, alpha: 1)
+        term.nativeForegroundColor = colors.foreground
+        term.caretColor = colors.cursor
+        term.selectedTextBackgroundColor = colors.selection
+        if let ansi = colors.ansi, term.appliedANSI != ansi {
+            term.installColors(ansi.map(TerminalColors.swiftTerm))
+            term.appliedANSI = ansi
+        } else if colors.ansi == nil, term.appliedANSI != nil {
+            term.installColors(TerminalColors.defaultANSI)
+            term.appliedANSI = nil
+        }
         term.wantsLayer = true
         term.layer?.isOpaque = !translucent
         term.requestRedraw()

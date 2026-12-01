@@ -70,7 +70,7 @@ private struct DMFieldModifier: ViewModifier {
         content
             .textFieldStyle(.plain)
             .font(.dm(DMMetrics.baseFontSize))
-            .foregroundStyle(.white)
+            .foregroundStyle(Color.dmInk)
             .padding(.horizontal, m.row.horizontal)
             .padding(.vertical, m.row.vertical)
             .dmSurface(Color.dmSelection, radius: DMRadius.row, style: .continuous)

@@ -153,20 +153,21 @@ private struct DecorativeLayer: View, Equatable {
     }
 }
 
-/// The map's own palette: hairline's dark theme, set against the app's
-/// content background.
+/// The map's own palette, made of the theme's wallpaper colours: the map is
+/// drawn on its own plate, as Home's wallpaper or in Settings, never on a
+/// surface of the app.
 enum MapInk {
-    static let plate = Color(hex: 0x0B0E12)
-    static let hi = Color(hex: 0xF5F5F2)
-    static let edge = Color(hex: 0x8C9099)
-    static let mid = Color(hex: 0x4A4D55)
-    static let lo = Color(hex: 0x2A2E35)
-    static let trace = Color(hex: 0x4A4F58)
-    static let grid = Color.white.opacity(0.07)
-    static let coin = Color(hex: 0xE9EAE6)
-    static let mark = Color(hex: 0x050505)
-    static let brand = Color(hex: 0x28C840)
-    static let tag = Color(hex: 0x8A8D94)
+    static var plate: Color { Color.dmWallpaperBottom }
+    static var hi: Color { Color.dmOnWallpaper.opacity(0.96) }
+    static var edge: Color { Color.dmOnWallpaper.opacity(0.56) }
+    static var mid: Color { Color.dmOnWallpaper.opacity(0.30) }
+    static var lo: Color { Color.dmOnWallpaper.opacity(0.17) }
+    static var trace: Color { Color.dmOnWallpaper.opacity(0.30) }
+    static var grid: Color { Color.dmOnWallpaper.opacity(0.07) }
+    static var coin: Color { Color.dmOnWallpaper.opacity(0.92) }
+    static var mark: Color { Color.dmWallpaperBottom }
+    static var brand: Color { Color.dmSuccess }
+    static var tag: Color { Color.dmOnWallpaper.opacity(0.55) }
 }
 
 struct NetworkMapPainter {
@@ -249,7 +250,7 @@ struct NetworkMapPainter {
                 Path(bounds),
                 with: .radialGradient(
                     Gradient(stops: [
-                        .init(color: .black, location: 0), .init(color: .black.opacity(0.4), location: 0.6),
+                        .init(color: Color.dmShade, location: 0), .init(color: Color.dmShade.opacity(0.4), location: 0.6),
                         .init(color: .clear, location: 1),
                     ]),
                     center: center,
@@ -270,7 +271,7 @@ struct NetworkMapPainter {
         let frame = geometry.frame(ofZone: zone)
         let radius = 10.0
         let shape = Path(roundedRect: frame, cornerSize: CGSize(width: radius, height: radius))
-        context.fill(shape, with: .color(Color.white.opacity(0.018)))
+        context.fill(shape, with: .color(Color.dmInk.opacity(0.018)))
         context.stroke(shape, with: .color(MapInk.mid), style: StrokeStyle(lineWidth: 0.8, dash: [1.5, 3.5]))
         let text = Text(verbatim: zone.name.uppercased())
             .font(.system(size: 9 * fontScale, weight: .medium, design: .monospaced))

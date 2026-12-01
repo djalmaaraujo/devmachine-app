@@ -145,12 +145,12 @@ struct ContextSectionWidgetView: View {
             case .done:
                 Image(systemName: "checkmark.circle.fill")
                     .font(.dm(11))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color.dmSuccess)
                     .frame(width: m.pt(16))
             case .failed:
                 Image(systemName: "xmark.circle.fill")
                     .font(.dm(11))
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.dmDanger)
                     .frame(width: m.pt(16))
             }
             Text(agent.label)
@@ -189,8 +189,8 @@ struct ContextSectionWidgetView: View {
     private func planItemRow(_ item: ContextState.Plan.Item) -> some View {
         let (symbol, color, textColor): (String, Color, Color) = {
             switch item.state {
-            case "done": return ("✓", .green, Color.dmMuted)
-            case "active": return ("●", .yellow, .white)
+            case "done": return ("✓", Color.dmSuccess, Color.dmMuted)
+            case "active": return ("●", Color.dmCaution, Color.dmInk)
             default: return ("○", Color.dmDivider, Color.dmRowText)
             }
         }()
@@ -234,7 +234,7 @@ struct ContextSectionWidgetView: View {
                 HStack(spacing: m.space.sm) {
                     Text(verbatim: "#\(pr.number)")
                         .font(.dm(12, design: .monospaced))
-                        .foregroundStyle(Color(hex: 0x5AA9E6))
+                        .foregroundStyle(Color.dmLink)
                     Text(pr.repo)
                         .font(.dm(12))
                         .foregroundStyle(Color.dmRowText)
@@ -282,7 +282,7 @@ struct ContextSectionWidgetView: View {
                 Image(systemName: "bubble.left.fill").font(.dm(9))
                 Text(verbatim: "\(count)").font(.dm(10, design: .monospaced))
             }
-            .foregroundStyle(Color(hex: 0xE0B341))
+            .foregroundStyle(Color.dmCaution)
             .help(count == 1 ? "1 review comment to answer" : "\(count) review comments to answer")
             .padding(.top, m.space.xxs)
         }
@@ -311,7 +311,7 @@ struct ContextSectionWidgetView: View {
             DMKindLabel(text: link.kind.uppercased())
             Text(link.label)
                 .font(.dm(12))
-                .foregroundStyle(Color(hex: 0x5AA9E6))
+                .foregroundStyle(Color.dmLink)
                 .lineLimit(1)
                 .truncationMode(.tail)
         }

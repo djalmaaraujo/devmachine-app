@@ -61,7 +61,11 @@ final class HarnessRegistryTests: XCTestCase {
 
     func testNoTwoHarnessesShareAColorOrAProgram() {
         let adapters = HarnessRegistry.builtIn.adapters
-        XCTAssertEqual(Set(adapters.map { "\($0.descriptor.color)" }).count, adapters.count)
+        XCTAssertEqual(Set(adapters.map(\.descriptor.colorToken)).count, adapters.count)
+        for theme in BuiltInThemes.all {
+            let colors = adapters.map { theme.color($0.descriptor.colorToken).hex }
+            XCTAssertEqual(Set(colors).count, adapters.count, theme.id)
+        }
         let programs = adapters.flatMap(\.processNames)
         XCTAssertEqual(Set(programs).count, programs.count)
     }

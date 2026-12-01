@@ -27,7 +27,7 @@ struct DMChoiceCard: View {
                 if let systemImage {
                     Image(systemName: systemImage)
                         .font(.dm(DMIconSize.lg))
-                        .foregroundStyle(selected ? Color.accentColor : Color.dmMuted)
+                        .foregroundStyle(selected ? Color.dmAccent : Color.dmMuted)
                         .frame(width: m.pt(DMIconSize.lg) + m.space.md)
                 }
                 VStack(alignment: .leading, spacing: m.space.xs) {
@@ -51,7 +51,7 @@ struct DMChoiceCard: View {
                 Spacer(minLength: 0)
                 Image(systemName: mark)
                     .font(.dm(DMIconSize.md))
-                    .foregroundStyle(selected ? Color.accentColor : Color.dmMuted)
+                    .foregroundStyle(selected ? Color.dmAccent : Color.dmMuted)
             }
             .padding(m.space.lg)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -59,7 +59,7 @@ struct DMChoiceCard: View {
             .dmSurface(
                 selected ? Color.dmSelection : (hovering && isEnabled && !locked ? Color.dmHover : Color.dmBand),
                 radius: DMRadius.panel,
-                stroke: selected ? Color.accentColor.opacity(0.7) : Color.dmStroke)
+                stroke: selected ? Color.dmAccent.opacity(0.7) : Color.dmStroke)
             .opacity(isEnabled ? 1 : 0.5)
         }
         .buttonStyle(.plain)

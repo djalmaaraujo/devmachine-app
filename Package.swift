@@ -21,7 +21,8 @@ let package = Package(
     targets: [
         .target(
             name: "DevmachineCore",
-            dependencies: [.product(name: "Yams", package: "Yams")]
+            dependencies: [.product(name: "Yams", package: "Yams")],
+            resources: [.copy("Themes/BuiltIn")]
         ),
         .target(name: "HarnessUsageKit"),
         .executableTarget(
