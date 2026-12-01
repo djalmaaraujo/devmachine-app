@@ -79,30 +79,30 @@ struct ChatsSettingsView: View {
                     Image(systemName: "lock.fill").font(.dm(12)).foregroundStyle(Color.dmMuted)
                     VStack(alignment: .leading, spacing: m.pt(3)) {
                         Text(verbatim: "Chats can read files and run read-only commands. They never edit files.")
-                            .font(.dm(12)).foregroundStyle(.white.opacity(0.85))
+                            .font(.dm(12)).foregroundStyle(Color.dmInk.opacity(0.85))
                         Text(verbatim: "This is fixed. To change code, start a session in Code.")
-                            .font(.dm(10)).foregroundStyle(.white.opacity(0.45))
+                            .font(.dm(10)).foregroundStyle(Color.dmInk.opacity(0.45))
                     }
                 }
                 .padding(m.pt(12))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .dmSurface(Color.white.opacity(0.03), radius: DMRadius.tile)
+                .dmSurface(Color.dmInk.opacity(0.03), radius: DMRadius.tile)
             }
         }
     }
 
     private func subsection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
-            Text(verbatim: title).font(.dm(13, weight: .semibold)).foregroundStyle(.white)
+            Text(verbatim: title).font(.dm(13, weight: .semibold)).foregroundStyle(Color.dmInk)
             content()
         }
     }
 
     private func field(_ title: String, hint: String, @ViewBuilder control: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: m.pt(5)) {
-            Text(verbatim: title).font(.dm(11, weight: .semibold)).foregroundStyle(.white.opacity(0.7))
+            Text(verbatim: title).font(.dm(11, weight: .semibold)).foregroundStyle(Color.dmInk.opacity(0.7))
             control()
-            Text(verbatim: hint).font(.dm(11)).foregroundStyle(.white.opacity(0.5))
+            Text(verbatim: hint).font(.dm(11)).foregroundStyle(Color.dmInk.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -110,8 +110,8 @@ struct ChatsSettingsView: View {
     private func toggle(_ title: String, detail: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             VStack(alignment: .leading, spacing: m.pt(2)) {
-                Text(verbatim: title).font(.dm(12)).foregroundStyle(.white.opacity(0.85))
-                Text(verbatim: detail).font(.dm(10)).foregroundStyle(.white.opacity(0.45))
+                Text(verbatim: title).font(.dm(12)).foregroundStyle(Color.dmInk.opacity(0.85))
+                Text(verbatim: detail).font(.dm(10)).foregroundStyle(Color.dmInk.opacity(0.45))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -131,8 +131,8 @@ struct ChatsSettingsView: View {
             HStack(spacing: m.pt(8)) {
                 ChatHarnessGlyph(harness: harness, size: 16)
                 VStack(alignment: .leading, spacing: m.pt(2)) {
-                    Text(verbatim: ChatHarness.title(harness)).font(.dm(12)).foregroundStyle(.white.opacity(0.85))
-                    Text(verbatim: Self.harnessDetail(harness)).font(.dm(10)).foregroundStyle(.white.opacity(0.45))
+                    Text(verbatim: ChatHarness.title(harness)).font(.dm(12)).foregroundStyle(Color.dmInk.opacity(0.85))
+                    Text(verbatim: Self.harnessDetail(harness)).font(.dm(10)).foregroundStyle(Color.dmInk.opacity(0.45))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -175,7 +175,7 @@ struct ChatShortcutRecorder: View {
         .padding(.vertical, m.pt(4))
         .frame(minHeight: m.pt(28))
         .dmSurface(Color.dmSelection, radius: DMRadius.row,
-                   stroke: recording ? Color.accentColor : Color.accentColor.opacity(0.4))
+                   stroke: recording ? Color.dmAccent : Color.dmAccent.opacity(0.4))
         .contentShape(Rectangle())
         .onTapGesture { recording ? stop() : start() }
         .onDisappear { stop() }

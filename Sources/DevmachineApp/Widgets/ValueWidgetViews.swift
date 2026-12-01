@@ -4,9 +4,9 @@ import DevmachineCore
 enum WidgetLevelColor {
     static func color(_ level: WidgetLevel) -> Color {
         switch level {
-        case .ok: return .green
-        case .warn: return .orange
-        case .bad: return .red
+        case .ok: return Color.dmSuccess
+        case .warn: return Color.dmWarning
+        case .bad: return Color.dmDanger
         case .neutral: return Color.dmMuted
         }
     }
@@ -35,7 +35,7 @@ struct NumberWidgetView: View {
             Text(verbatim: NumberText.format(number, format: view.format, unit: view.unit))
                 .font(.dm(density == .full ? 44 : 26, weight: .semibold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .frame(maxWidth: .infinity, maxHeight: hugs ? nil : .infinity)
@@ -64,7 +64,7 @@ struct GaugeWidgetView: View {
                     Text(verbatim: model.label)
                         .font(.dm(20, weight: .semibold, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.dmInk)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                     DMProgressBar(done: Int((model.fraction * 100).rounded()), total: 100, fillColor: color, barHeight: 6, cornerRadius: 3)
@@ -97,7 +97,7 @@ private struct GaugeRing: View {
                 Text(verbatim: model.label)
                     .font(.dm(28, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.3)
                     .padding(.horizontal, line * 1.5)
@@ -127,7 +127,7 @@ struct StatusWidgetView: View {
                 Text(verbatim: model.label)
                     .font(.dm(density == .full ? 22 : 15, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                     .lineLimit(2)
                     .minimumScaleFactor(0.5)
             }
@@ -152,12 +152,12 @@ struct SparklineWidgetView: View {
                 Text(verbatim: NumberText.format(latest, format: view.format, unit: view.unit))
                     .font(.dm(density == .full ? 22 : 15, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
             }
             SparklineShape(values: history.map(\.value), top: view.max)
-                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+                .stroke(Color.dmAccent, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityHidden(true)
         }

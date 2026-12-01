@@ -175,7 +175,7 @@ struct AddSubdomainSheet: View {
                 if form.workspaceNames.isEmpty {
                     Text("No visible remote workspace is available.")
                         .font(.dm(11))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.dmMuted)
                 } else {
                     Picker("Workspace", selection: $form.selectedWorkspace) {
                         ForEach(form.workspaceNames, id: \.self) { name in
@@ -285,7 +285,7 @@ struct AddSubdomainSheet: View {
             if form.places.servingMachines.isEmpty {
                 Text("No machine has Caddy yet.")
                     .font(.dm(11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dmMuted)
             } else {
                 Picker("Published by", selection: $form.servingMachine) {
                     ForEach(form.places.servingMachines, id: \.self) { name in

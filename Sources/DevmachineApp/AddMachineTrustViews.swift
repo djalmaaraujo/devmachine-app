@@ -93,7 +93,7 @@ struct AddMachineScanView: View {
                     Image(systemName: "checkmark.seal.fill")
                 }
                 .font(.dm(11))
-                .foregroundStyle(Color.green)
+                .foregroundStyle(Color.dmSuccess)
             }
         }
     }
@@ -151,7 +151,7 @@ struct AddMachineWarning: View {
     var body: some View {
         Text(verbatim: text)
             .font(.dm(11))
-            .foregroundStyle(Color.orange)
+            .foregroundStyle(Color.dmWarning)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

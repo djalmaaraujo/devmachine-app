@@ -219,7 +219,7 @@ struct WorktreeRemovalSheet: View {
                             Image(systemName: warning.systemImage)
                         }
                         .font(.dm(12))
-                        .foregroundStyle(warning.isSerious ? Color.yellow : Color.dmMuted)
+                        .foregroundStyle(warning.isSerious ? Color.dmCaution : Color.dmMuted)
                     }
                 }
             }
@@ -257,7 +257,7 @@ struct WorktreeRemovalSheet: View {
                 Image(systemName: "person.crop.circle.badge.exclamationmark")
             }
             .font(.dm(12))
-            .foregroundStyle(Color.yellow)
+            .foregroundStyle(Color.dmCaution)
             VStack(alignment: .leading, spacing: m.space.xxs) {
                 ForEach(foreign.paths, id: \.self) { path in
                     Text(verbatim: path)
@@ -461,7 +461,7 @@ struct MergedWorktreesRemovalSheet: View {
         return VStack(alignment: .leading, spacing: m.pt(3)) {
             HStack(spacing: m.space.sm) {
                 Image(systemName: status.systemImage)
-                    .foregroundStyle(status.isSerious ? Color.red : status.isWarning ? Color.yellow : Color.green)
+                    .foregroundStyle(status.isSerious ? Color.dmDanger : status.isWarning ? Color.dmCaution : Color.dmSuccess)
                     .font(.dm(11))
                 pathText(result.path)
                 Spacer(minLength: m.space.xs)

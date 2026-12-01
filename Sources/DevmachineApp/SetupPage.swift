@@ -33,7 +33,7 @@ enum SettingsSection: String, CaseIterable {
         case .harnesses: return "Choose what new sessions start with."
         case .chats: return "Quick questions to Claude or Codex, apart from your coding sessions."
         case .shares: return "Sessions this Mac shared: who can still join, and until when."
-        case .appearance: return "The size of the interface, the wallpaper, and how a terminal looks."
+        case .appearance: return "The theme, the size of the interface, the wallpaper, and how a terminal looks."
         case .healthCheck: return "Checks that this Mac, the devmachine CLI and your machines work together. It runs devmachine doctor."
         case .about: return "This app's version and updates, and the devmachine CLI's."
         }
@@ -121,6 +121,7 @@ struct SetupPage: View {
             terminalOpacity: form.terminalOpacity,
             terminalFontSize: form.terminalFontSize,
             uiFontScale: form.uiFontScale,
+            theme: form.appTheme,
             keptTerminals: form.keptTerminals,
             debugLogging: form.debugLogging,
             remoteTerminalMode: form.remoteTerminalMode,
@@ -235,7 +236,7 @@ struct SetupPage: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 
     /// The list of sections. Everything used to be one column, so a change to
@@ -245,10 +246,10 @@ struct SetupPage: View {
             VStack(alignment: .leading, spacing: m.pt(3)) {
                 Text(isFirstRun ? "Welcome" : "Settings")
                     .font(.dm(18, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                 Text(isFirstRun ? "Tell the app where the host is." : "Devmachine")
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.5))
             }
             .padding(.horizontal, m.pt(14))
             .padding(.top, m.pt(18))
@@ -270,15 +271,15 @@ struct SetupPage: View {
             Image(systemName: item.systemImage)
                 .font(.dm(11))
                 .frame(width: m.pt(16))
-                .foregroundStyle(selected ? .white : .white.opacity(0.6))
+                .foregroundStyle(selected ? Color.dmInk : Color.dmInk.opacity(0.6))
             Text(item.title)
                 .font(.dm(12.5))
-                .foregroundStyle(selected ? .white : .white.opacity(0.75))
+                .foregroundStyle(selected ? Color.dmInk : Color.dmInk.opacity(0.75))
             Spacer(minLength: m.space.xs)
             if broken {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(.dm(10))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.dmWarning)
             }
         }
         .padding(.horizontal, m.pt(10))
@@ -286,7 +287,7 @@ struct SetupPage: View {
         .background(
             DMRowBackground(
                 selected: selected, cornerRadius: DMRadius.control, style: .continuous,
-                selectedColor: .white.opacity(0.14)))
+                selectedColor: Color.dmInk.opacity(0.14)))
         .padding(.horizontal, m.space.md)
         .contentShape(Rectangle())
         .onTapGesture { form.section = item }
@@ -344,10 +345,10 @@ struct SetupPage: View {
         VStack(alignment: .leading, spacing: m.space.xs) {
             Text(form.section.title)
                 .font(.dm(15, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
             Text(form.section.subtitle)
                 .font(.dm(11))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(Color.dmInk.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -361,10 +362,10 @@ struct SetupPage: View {
             if let issue = issues.first {
                 Image(systemName: "exclamationmark.circle.fill")
                     .font(.dm(11))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.dmWarning)
                 Text(issue.message)
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.dmInk.opacity(0.7))
                     .lineLimit(1)
                 if issue.remedy != nil {
                     DMButton("Run the setup", systemImage: "play.fill", variant: .outline, size: .small) {
@@ -374,10 +375,10 @@ struct SetupPage: View {
             } else if let notice = notices.first {
                 Image(systemName: "info.circle.fill")
                     .font(.dm(11))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.dmInfo)
                 Text(notice.message)
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.dmInk.opacity(0.7))
                     .lineLimit(1)
             }
             Spacer()
@@ -416,6 +417,7 @@ struct SetupPage: View {
 
     private var appearanceBlock: some View {
         VStack(alignment: .leading, spacing: m.pt(28)) {
+            subsection("Theme") { ThemeSettingsView(selected: $form.appTheme, store: ThemeStore.shared) }
             wallpaperBlock
             subsection("Home") { homeLayoutBlock }
             subsection("Sidebar and Context tab") { stackResetBlock(DefaultStackBoard.surfaces, hint: StackBoardCopy.resetHint) }
@@ -501,7 +503,7 @@ struct SetupPage: View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             Text(verbatim: title)
                 .font(.dm(13, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
             content()
         }
     }
@@ -529,7 +531,7 @@ struct SetupPage: View {
             VStack(alignment: .leading, spacing: m.pt(5)) {
                 Text(verbatim: "SSH agent socket")
                     .font(.dm(11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(Color.dmInk.opacity(0.7))
                 TextField("Leave empty to detect it automatically", text: $form.sshAgentSocket)
                     .dmField()
                 note(Self.sshAgentHint)
@@ -545,7 +547,7 @@ struct SetupPage: View {
         HStack(spacing: m.space.md) {
             Text(verbatim: value ?? empty)
                 .font(.dm(12, design: value == nil ? .default : .monospaced))
-                .foregroundStyle(value == nil ? .white.opacity(0.45) : .white.opacity(0.9))
+                .foregroundStyle(value == nil ? Color.dmInk.opacity(0.45) : Color.dmInk.opacity(0.9))
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .textSelection(.enabled)
@@ -595,12 +597,12 @@ struct SetupPage: View {
         VStack(alignment: .leading, spacing: m.pt(5)) {
             Text(title)
                 .font(.dm(11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
             content()
             if let issue = issues.first(where: { $0.field == field }) {
                 Text(issue.message)
                     .font(.dm(11))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.dmWarning)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                 if let remedy = issue.remedy {
@@ -612,7 +614,7 @@ struct SetupPage: View {
             } else if let notice = notices.first(where: { $0.field == field }) {
                 Text(notice.message)
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(Color.dmInk.opacity(0.75))
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: m.space.sm) {
                     DMButton("Run setup", systemImage: "play.fill", size: .small) { model.openOnboarding() }
@@ -623,18 +625,18 @@ struct SetupPage: View {
             } else if isDetected(field) {
                 Text("Detected from the devmachine CLI.")
                     .font(.dm(11))
-                    .foregroundStyle(.blue)
+                    .foregroundStyle(Color.dmInfo)
                     .fixedSize(horizontal: false, vertical: true)
                 if field == .baseDomain {
                     Text(hint)
                         .font(.dm(11))
-                        .foregroundStyle(.white.opacity(0.45))
+                        .foregroundStyle(Color.dmInk.opacity(0.45))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text(hint)
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.5))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -656,14 +658,14 @@ struct SetupPage: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: descriptor.title)
                     .font(.dm(12.5, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(Color.dmInk.opacity(0.9))
                 Text(verbatim: detail)
                     .font(.dm(10))
-                    .foregroundStyle(.white.opacity(0.45))
+                    .foregroundStyle(Color.dmInk.opacity(0.45))
                 if let note = remoteOnlyNote(descriptor.id) {
                     Text(verbatim: note)
                         .font(.dm(10))
-                        .foregroundStyle(.white.opacity(0.45))
+                        .foregroundStyle(Color.dmInk.opacity(0.45))
                 }
             }
         }
@@ -694,7 +696,7 @@ struct SetupPage: View {
                         if let message = form.harnessErrors[descriptor.id] {
                             Text(verbatim: message)
                                 .font(.dm(10))
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(Color.dmWarning)
                                 .padding(.leading, m.space.xxl)
                         }
                     }
@@ -764,7 +766,7 @@ struct SetupPage: View {
     private func settingsHeading(_ title: String) -> some View {
         Text(verbatim: title)
             .font(.dm(11, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.7))
+            .foregroundStyle(Color.dmInk.opacity(0.7))
     }
 
     private func launchChoicePicker(
@@ -782,10 +784,10 @@ struct SetupPage: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: title)
                         .font(.dm(12))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(Color.dmInk.opacity(0.85))
                     Text(verbatim: detail)
                         .font(.dm(10))
-                        .foregroundStyle(.white.opacity(0.4))
+                        .foregroundStyle(Color.dmInk.opacity(0.4))
                 }
                 Spacer(minLength: m.space.md)
                 Picker("", selection: Binding(
@@ -959,7 +961,7 @@ struct SetupPage: View {
             Toggle(isOn: $form.showsSessionTabs) {
                 Text(verbatim: "Show open sessions and files as tabs")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -975,7 +977,7 @@ struct SetupPage: View {
             Toggle(isOn: $form.showsHarnessIcons) {
                 Text(verbatim: "Show coding agent icon in sidebar sessions")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -984,7 +986,7 @@ struct SetupPage: View {
             HStack(spacing: m.space.lg) {
                 Text(verbatim: "Icon style")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(form.showsHarnessIcons ? 0.85 : 0.4))
+                    .foregroundStyle(Color.dmInk.opacity(form.showsHarnessIcons ? 0.85 : 0.4))
                 Picker("", selection: $form.harnessIconStyle) {
                     ForEach(HarnessIconStyle.allCases, id: \.self) { style in
                         Text(verbatim: style.title).tag(style)
@@ -999,28 +1001,28 @@ struct SetupPage: View {
             Toggle(isOn: $form.showsBusySpinner) {
                 Text(verbatim: "Show a spinner while the agent works")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
             Toggle(isOn: $form.showsBranch) {
                 Text(verbatim: "Show branch or folder")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
             Toggle(isOn: $form.showsSessionAge) {
                 Text(verbatim: "Show how long the session has run")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
             Toggle(isOn: $form.showsAttention) {
                 Text(verbatim: "Show a dot when the agent asks for attention")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -1039,7 +1041,7 @@ struct SetupPage: View {
             Toggle(isOn: $form.operatorSessionEnabled) {
                 Text(verbatim: "Enable Operator session")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -1052,7 +1054,7 @@ struct SetupPage: View {
             Toggle(isOn: $form.copyOnSelect) {
                 Text(verbatim: "Copy on select")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -1067,7 +1069,7 @@ struct SetupPage: View {
             HStack(spacing: m.space.lg) {
                 Text(verbatim: "Remote terminals")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
                 Spacer(minLength: m.space.md)
                 Picker("", selection: $form.remoteTerminalMode) {
                     ForEach(RemoteTerminalMode.allCases, id: \.self) { mode in
@@ -1092,7 +1094,7 @@ struct SetupPage: View {
             HStack(spacing: m.space.lg) {
                 Text(verbatim: "Open previews and links in")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
                 Spacer(minLength: m.space.md)
                 Picker("", selection: $form.linkOpening) {
                     ForEach(LinkOpening.allCases, id: \.self) { choice in
@@ -1118,7 +1120,7 @@ struct SetupPage: View {
             Toggle(isOn: $form.debugLogging) {
                 Text(verbatim: "Debug logging")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -1133,7 +1135,7 @@ struct SetupPage: View {
     private func note(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.dm(10))
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundStyle(Color.dmInk.opacity(0.45))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -1145,11 +1147,11 @@ struct SetupPage: View {
             HStack {
                 Text(verbatim: title)
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
                 Spacer()
                 Text(verbatim: reading)
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(Color.dmInk.opacity(0.55))
             }
             Slider(value: value, in: range, step: step) { editing in
                 if !editing { onRelease() }
@@ -1171,7 +1173,7 @@ struct SetupPage: View {
             )
             Text(verbatim: "Background")
                 .font(.dm(11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
             LazyVGrid(columns: Self.kindColumns(m), alignment: .leading, spacing: m.space.md) {
                 ForEach(WallpaperKind.allCases, id: \.self) { kindCard($0) }
             }
@@ -1189,7 +1191,7 @@ struct SetupPage: View {
 
             credit
                 .font(.dm(11))
-                .foregroundStyle(.white.opacity(0.5))
+                .foregroundStyle(Color.dmInk.opacity(0.5))
         }
     }
 
@@ -1207,7 +1209,7 @@ struct SetupPage: View {
     private func subheading(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.dm(11, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.7))
+            .foregroundStyle(Color.dmInk.opacity(0.7))
             .padding(.top, m.space.sm)
     }
 
@@ -1288,7 +1290,7 @@ struct SetupPage: View {
     private func photoCell(_ photo: WallpaperPhoto) -> some View {
         DMPictureChoice(selected: form.wallpaper == Self.choice(for: photo), action: { select(photo) }) {
             ZStack {
-                Color.white.opacity(0.06)
+                Color.dmInk.opacity(0.06)
                 if let image = wallpapers.thumbnails[photo.id] {
                     Image(nsImage: image).resizable().scaledToFill()
                 }
@@ -1380,6 +1382,7 @@ struct SetupPage: View {
             form.terminalOpacity = current.terminalOpacity
             form.terminalFontSize = current.terminalFontSize
             form.uiFontScale = current.uiFontScale
+            form.appTheme = current.theme
             form.keptTerminals = current.keptTerminals
             form.debugLogging = current.debugLogging
             form.remoteTerminalMode = current.remoteTerminalMode
@@ -1534,13 +1537,13 @@ private struct HomeSketch: View {
         let clock = Self.clock(width: width)
         return ZStack(alignment: .topLeading) {
             VStack(alignment: .leading, spacing: 16) {
-                card.fill(.white.opacity(0.13)).frame(width: Self.cardsWidth, height: 150)
-                card.fill(.white.opacity(0.13)).frame(width: Self.cardsWidth, height: 300)
+                card.fill(Color.dmInk.opacity(0.13)).frame(width: Self.cardsWidth, height: 150)
+                card.fill(Color.dmInk.opacity(0.13)).frame(width: Self.cardsWidth, height: 300)
             }
             .offset(x: Self.padding, y: Self.padding + 20)
             Text(verbatim: "12:00")
                 .font(.system(size: 100, weight: .thin, design: .rounded))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Color.dmInk.opacity(0.85))
                 .fixedSize()
                 .position(x: clock.midX, y: clock.midY)
         }

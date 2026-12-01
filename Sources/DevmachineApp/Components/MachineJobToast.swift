@@ -57,7 +57,7 @@ struct MachineJobToast: View {
             statusIcon
             Text(verbatim: title)
                 .font(.dm(12, weight: .semibold))
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.dmRowText)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: m.space.xs)
             if isOver {
@@ -71,13 +71,13 @@ struct MachineJobToast: View {
     private var statusIcon: some View {
         switch job.phase {
         case .pending:
-            Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(Color.accentColor).font(.dm(12))
+            Image(systemName: "arrow.triangle.2.circlepath").foregroundStyle(Color.dmAccent).font(.dm(12))
         case .queued, .running, .cancelled:
             ProgressView().controlSize(.mini)
         case .succeeded:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.dm(12))
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dmSuccess).font(.dm(12))
         case .failed:
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.dm(12))
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.dmDanger).font(.dm(12))
         }
     }
 

@@ -1,0 +1,90 @@
+# The default look: near-black neutral surfaces layered by small steps of
+# lightness, hairline edges and a monochrome accent.
+format: 1
+name: obsidian
+title: Obsidian
+summary: Near-black neutral surfaces, hairline edges and a monochrome accent
+appearance: dark
+colors:
+  # Surfaces, from the back to the front.
+  content: "#0E0F11"
+  sidebar: "#08090A"
+  surface: "#17181B"
+  inset: "#08090A"
+  glass: "#0E0F1180"
+  # Text.
+  ink: "#F7F8F8"
+  text: "#D0D3D8"
+  muted: "#8A8F98"
+  # Tints laid over a surface.
+  hover: "#FFFFFF0A"
+  selection: "#FFFFFF14"
+  active: "#FFFFFF18"
+  stripe: "#FFFFFF06"
+  band: "#FFFFFF08"
+  skeleton: "#FFFFFF12"
+  divider: "#FFFFFF0F"
+  stroke: "#FFFFFF1F"
+  shade: "#000000"
+  # Accent.
+  accent: "#F7F8F8"
+  on_accent: "#08090A"
+  link: "#77D4FF"
+  # Status.
+  success: "#00D294"
+  warning: "#FF9F43"
+  danger: "#FF6568"
+  caution: "#FCBB00"
+  info: "#3B9EFF"
+  special: "#A685FF"
+  code: "#FEE685"
+  danger_fill: "#D2363E"
+  on_danger: "#FFFFFF"
+  # The wallpaper behind Home.
+  wallpaper_dim: "#000000"
+  on_wallpaper: "#FFFFFF"
+  wallpaper_top: "#1A1B1E"
+  wallpaper_bottom: "#08090A"
+radii:
+  terminal: 4
+  key_cap: 5
+  row: 6
+  control: 7
+  tile: 8
+  pill: 10
+  toast: 12
+  panel: 14
+  card: 16
+  bubble: 20
+terminal:
+  foreground: "#D0D3D8"
+  background: "#0E0F11"
+  cursor: "#F7F8F8"
+  selection: "#00A6B2"
+  ansi:
+    - "#1A1B1E"
+    - "#FF6568"
+    - "#00D294"
+    - "#FCBB00"
+    - "#3B9EFF"
+    - "#A685FF"
+    - "#00BCFE"
+    - "#D0D3D8"
+    - "#62666D"
+    - "#FFA3A3"
+    - "#5EE9B5"
+    - "#FFD236"
+    - "#77B8FF"
+    - "#C4B0FF"
+    - "#77D4FF"
+    - "#F7F8F8"
+syntax:
+  text: "#D0D3D8"
+  comment: "#6F747D"
+  keyword: "#A685FF"
+  string: "#5EE9B5"
+  number: "#FFD236"
+  type: "#FEE685"
+  function: "#77D4FF"
+  variable: "#FFA3A3"
+  constant: "#00BCFE"

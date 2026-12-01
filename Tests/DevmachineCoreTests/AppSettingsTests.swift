@@ -206,6 +206,25 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: data).wallpaper, .networkMap(.large))
     }
 
+    func testSettingsSavedBeforeThemesDecodeToTheDefaultTheme() throws {
+        let old = Data("""
+        {
+          "opsRepoPath": "/Users/alice/.config/devmachine",
+          "hostAlias": "devmachine",
+          "publicIP": "203.0.113.7",
+          "baseDomain": "example.com"
+        }
+        """.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: old).theme, ThemeFormat.defaultThemeID)
+    }
+
+    func testTheThemeIsSavedAndReadBack() throws {
+        var settings = goodSettings
+        settings.theme = "acme-look/harbor"
+        let data = try JSONEncoder().encode(settings)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: data).theme, "acme-look/harbor")
+    }
+
     func testSettingsSavedBeforeWallpapersStillDecode() throws {
         let old = Data("""
         {

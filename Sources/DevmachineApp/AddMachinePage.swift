@@ -478,7 +478,7 @@ struct AddMachineDetailsView: View {
             if let expected = state.wizard.draft.expectedFingerprint {
                 Label { Text(verbatim: expected) } icon: { Image(systemName: "checkmark.seal.fill") }
                     .font(.dm(11))
-                    .foregroundStyle(Color.green)
+                    .foregroundStyle(Color.dmSuccess)
             } else if let problem = problems.first(where: { $0.field == .fingerprint }),
                       !state.wizard.draft.fingerprint.isEmpty {
                 warning(problem.message)
@@ -525,7 +525,7 @@ struct AddMachineDetailsView: View {
     private func warning(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.dm(11))
-            .foregroundStyle(Color.orange)
+            .foregroundStyle(Color.dmWarning)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -719,7 +719,7 @@ struct AddMachineRunView: View {
             Label {
                 Text(verbatim: "\(state.wizard.draft.name) is ready")
             } icon: {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.green)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dmSuccess)
             }
             .font(.dm(14, weight: .semibold))
             .foregroundStyle(Color.dmRowText)
@@ -778,7 +778,7 @@ struct MachineRunLayout<Outcome: View>: View {
             if inTerminal {
                 TerminalPaneView(kind: runner.terminalKind)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .dmSurface(Color.black, radius: DMRadius.panel)
+                    .dmSurface(Color.dmInset, radius: DMRadius.panel)
             } else {
                 DMLogView(lines: runner.lines, fills: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -838,8 +838,8 @@ struct MachineRunLayout<Outcome: View>: View {
         switch status {
         case .waiting: Image(systemName: "circle").foregroundStyle(Color.dmMuted)
         case .running: ProgressView().controlSize(.small)
-        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.green)
-        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Color.red)
+        case .done: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dmSuccess)
+        case .failed: Image(systemName: "xmark.circle.fill").foregroundStyle(Color.dmDanger)
         }
     }
 }

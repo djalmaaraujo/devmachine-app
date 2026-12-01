@@ -74,7 +74,7 @@ struct TerminalTransportBadge: View {
 
     var body: some View {
         if let pane = store.panes[kind], let transport = pane.transport {
-            DMPill(text: transport.rawValue, color: transport == .mosh ? .green : Color.dmMuted)
+            DMPill(text: transport.rawValue, color: transport == .mosh ? Color.dmSuccess : Color.dmMuted)
                 .help(Text(verbatim: pane.badgeHelp))
                 .accessibilityLabel(Text(verbatim: pane.badgeHelp))
         }

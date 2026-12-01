@@ -113,7 +113,7 @@ struct TextLinesView: View {
             }
         }
         .font(.dm(11, design: .monospaced))
-        .foregroundStyle(.white.opacity(0.9))
+        .foregroundStyle(Color.dmInk.opacity(0.9))
         .fixedSize(horizontal: !wrap, vertical: true)
         .textSelection(.enabled)
         .frame(maxWidth: wrap ? .infinity : nil, alignment: .leading)
@@ -150,7 +150,7 @@ struct MarkdownWidgetView: View {
     private var page: some View {
         Markdown(text)
             .markdownTextStyle {
-                ForegroundColor(.white.opacity(0.9))
+                ForegroundColor(Color.dmInk.opacity(0.9))
                 FontSize(DMFont.size(12))
             }
             .textSelection(.enabled)
@@ -197,13 +197,13 @@ struct ListWidgetView: View {
     private func row(_ item: DevmachineCore.ListItem) -> some View {
         HStack(spacing: m.space.sm) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: item.title).font(.dm(11, weight: .medium)).foregroundStyle(.white).lineLimit(1)
+                Text(verbatim: item.title).font(.dm(11, weight: .medium)).foregroundStyle(Color.dmInk).lineLimit(1)
                 if let subtitle = item.subtitle {
                     Text(verbatim: subtitle).font(.dm(10)).foregroundStyle(Color.dmMuted).lineLimit(1)
                 }
             }
             Spacer(minLength: m.space.xs)
-            if let status = item.status { DMPill(text: status, color: .white.opacity(0.8)) }
+            if let status = item.status { DMPill(text: status, color: Color.dmInk.opacity(0.8)) }
         }
         .frame(height: m.pt(Self.rowHeight))
         .contentShape(Rectangle())

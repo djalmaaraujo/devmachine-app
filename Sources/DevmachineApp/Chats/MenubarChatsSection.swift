@@ -17,8 +17,8 @@ struct MenubarChatsSection: View {
         VStack(alignment: .leading, spacing: m.pt(2)) {
             HStack(spacing: m.pt(10)) {
                 Image(systemName: "square.and.pencil").font(.dm(12, weight: .medium))
-                    .foregroundStyle(Color.accentColor).frame(width: m.pt(18))
-                Text(verbatim: "New chat").font(.dm(13, weight: .medium)).foregroundStyle(.white)
+                    .foregroundStyle(Color.dmAccent).frame(width: m.pt(18))
+                Text(verbatim: "New chat").font(.dm(13, weight: .medium)).foregroundStyle(Color.dmInk)
                 Spacer()
                 if let hotkey = store.settings.hotkey {
                     HStack(spacing: m.pt(3)) {

@@ -80,7 +80,7 @@ struct ContentView: View {
         .overlay {
             if model.showFileSearch, let target = model.commandTarget(for: model.selection) {
                 ZStack(alignment: .top) {
-                    Color.black.opacity(0.35)
+                    Color.dmShade.opacity(0.35)
                         .ignoresSafeArea()
                         .onTapGesture { model.showFileSearch = false }
                     FileSearchPaletteView(store: fileSearch, target: target)
@@ -91,7 +91,7 @@ struct ContentView: View {
             }
             if model.showCommandPalette {
                 ZStack(alignment: .top) {
-                    Color.black.opacity(0.35)
+                    Color.dmShade.opacity(0.35)
                         .ignoresSafeArea()
                         .onTapGesture { model.showCommandPalette = false }
                     CommandPaletteView()

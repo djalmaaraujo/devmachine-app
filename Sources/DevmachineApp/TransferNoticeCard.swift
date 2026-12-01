@@ -29,10 +29,10 @@ struct TransferNoticeCard: View {
             HStack(alignment: .firstTextBaseline, spacing: m.space.sm) {
                 Image(systemName: notice.failed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .font(.dm(12))
-                    .foregroundStyle(notice.failed ? Color.orange : Color.green)
+                    .foregroundStyle(notice.failed ? Color.dmWarning : Color.dmSuccess)
                 Text(notice.title)
                     .font(.dm(12, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.dmRowText)
                     .lineLimit(2)
                     .truncationMode(.middle)
                     .textSelection(.enabled)
@@ -43,7 +43,7 @@ struct TransferNoticeCard: View {
             if let detail = notice.detail {
                 Text(detail)
                     .font(.dm(11))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dmMuted)
                     .lineLimit(6)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)

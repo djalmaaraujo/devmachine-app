@@ -231,7 +231,7 @@ struct WorkspacesWidgetView: View {
                 .demoClickTarget("workspace:\(alias)")
                 if offline {
                     Circle()
-                        .fill(Color.red)
+                        .fill(Color.dmDanger)
                         .frame(width: m.pt(5), height: m.pt(5))
                         .help("Offline")
                 }
@@ -241,7 +241,7 @@ struct WorkspacesWidgetView: View {
                     DMIconButton(
                         systemImage: model.isWorkspaceInSessionGrid(alias) ? "rectangle.grid.2x2.fill" : "rectangle.grid.2x2",
                         size: 11,
-                        tint: model.isWorkspaceInSessionGrid(alias) ? Color.accentColor : Color.dmMuted,
+                        tint: model.isWorkspaceInSessionGrid(alias) ? Color.dmAccent : Color.dmMuted,
                         hitSize: DMHitSize.header
                     ) { model.openSessionGrid(alias) }
                     .help("Session grid")
@@ -460,7 +460,7 @@ struct WorkspacesWidgetView: View {
                             .scaleEffect(DMIconSize.sessionGlyph / 16.0)
                     case .attention:
                         Circle()
-                            .fill(Color.orange)
+                            .fill(Color.dmWarning)
                             .frame(width: m.pt(8), height: m.pt(8))
                             .help("The agent asked for attention")
                     case .none where glyph.reservesLeadingSlot:

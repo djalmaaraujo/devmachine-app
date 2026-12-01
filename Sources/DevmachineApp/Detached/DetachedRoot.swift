@@ -28,6 +28,7 @@ struct DetachedRoot: View {
         .coordinateSpace(.named(ContentView.windowSpace))
         .environment(\.isDetachedWindow, true)
         .environment(\.dmMetrics, DMMetrics(scale: settingsStore.effectiveUIFontScale))
+        .dmThemed()
         .id(settingsStore.effectiveUIFontScale)
         .frame(minWidth: DetachedWindows.minimumSize.width, minHeight: DetachedWindows.minimumSize.height)
     }

@@ -112,13 +112,13 @@ struct SourceWidgetContent: View {
         HStack(spacing: m.space.sm) {
             Text(verbatim: title)
                 .font(.dm(11, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Color.dmInk.opacity(0.85))
                 .lineLimit(1)
             Spacer(minLength: m.space.xs)
             if let error = state.error, state.output != nil || !state.lines.isEmpty {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .font(.dm(10))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.dmWarning)
                     .help(Text(verbatim: "\(error.title): \(error.details)"))
                     .accessibilityLabel(Text(verbatim: error.title))
             }

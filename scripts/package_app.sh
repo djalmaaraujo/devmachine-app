@@ -27,7 +27,7 @@ BIN="$(swift build -c release --show-bin-path)"
 for bundle in "$BIN"/*.bundle; do
   cp -R "$bundle" "$APP/Contents/Resources/"
 done
-for name in HighlightSwift_HighlightSwift.bundle SwiftTerm_SwiftTerm.bundle; do
+for name in HighlightSwift_HighlightSwift.bundle SwiftTerm_SwiftTerm.bundle DevmachineApp_DevmachineCore.bundle; do
   if [ ! -d "$APP/Contents/Resources/$name" ]; then
     echo "missing resource bundle: $name" >&2
     exit 1

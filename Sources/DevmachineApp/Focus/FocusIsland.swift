@@ -115,7 +115,8 @@ final class FocusIslandController: NSObject, ObservableObject, NSWindowDelegate 
                 openSession: { [weak self] in self?.openFirstSession() },
                 openAll: { [weak self] in self?.openAll() },
                 hide: { [weak self] in self?.setEnabled(false) })
-                .environment(\.dmMetrics, DMMetrics(scale: 1)))
+                .environment(\.dmMetrics, DMMetrics(scale: 1))
+                .dmThemed())
         }
         let frame = FocusIsland.frame(screen: screen.frame, notch: notch)
         if panel.frame != frame { panel.setFrame(frame, display: true) }
@@ -164,7 +165,8 @@ final class FocusIslandController: NSObject, ObservableObject, NSWindowDelegate 
             close: { [weak self] in self?.dismissAnswer() })
             .environmentObject(model)
             .environment(\.dmMetrics, DMMetrics(scale: SettingsStore.shared.effectiveUIFontScale))
-            .environment(\.dmShowsHelp, false))
+            .environment(\.dmShowsHelp, false)
+            .dmThemed())
         panel.setFrame(screen.frame, display: true)
         panel.makeKeyAndOrderFront(nil)
     }
@@ -249,7 +251,7 @@ struct FocusAnswerOverlay: View {
         let front = cards.first { $0.id == chosenID }
             ?? (chosenID == nil ? store.card(forSession: pinned) : nil) ?? cards.first
         ZStack {
-            Color.black.opacity(0.55)
+            Color.dmShade.opacity(0.55)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: close)
             if let front {
@@ -291,23 +293,23 @@ struct FocusIslandView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(verbatim: FocusIsland.title(sessions: cards.map(\.session.name)))
                         .font(.dm(12, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.dmText(on: .shade))
                     Text(verbatim: Self.line(cards.first))
                         .font(.dm(11))
-                        .foregroundStyle(Color.white.opacity(0.6))
+                        .foregroundStyle(Color.dmText(on: .shade).opacity(0.6))
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             Text(verbatim: "\(cards.count)")
                 .font(.dm(12, weight: .bold, design: .rounded))
-                .foregroundStyle(.black)
+                .foregroundStyle(Color.dmText(on: .warning))
                 .frame(minWidth: m.pt(20), minHeight: m.pt(20))
-                .background(Color.orange, in: Circle())
+                .background(Color.dmWarning, in: Circle())
         }
         .padding(.horizontal, m.space.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.black.opacity(isHovered ? 0.86 : 1), in: shape)
+        .background(Color.dmShade.opacity(isHovered ? 0.86 : 1), in: shape)
         .contentShape(shape)
         .onHover { isHovered = $0 }
         .onTapGesture(perform: answer)
@@ -335,7 +337,7 @@ struct FocusIslandView: View {
         } else {
             Image(systemName: "sparkle")
                 .font(.dm(14))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmText(on: .shade))
         }
     }
 

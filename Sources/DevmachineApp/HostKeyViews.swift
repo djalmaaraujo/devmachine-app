@@ -75,7 +75,7 @@ struct HostKeySidebarCard: View {
 
     var body: some View {
         HStack(spacing: m.space.sm) {
-            Image(systemName: "key.slash").foregroundStyle(.orange)
+            Image(systemName: "key.slash").foregroundStyle(Color.dmWarning)
             Text(verbatim: HostKeyContent.sidebarLine(machine: machine))
                 .font(.dm(11.5, weight: .semibold))
                 .foregroundStyle(Color.dmRowText)
@@ -146,10 +146,10 @@ struct HostKeySheet: View {
         case let .trusting(report):
             review(report, isTrusting: true)
         case .trusted:
-            header(HostKeyContent.trustedTitle(machine: machine), systemImage: "checkmark.circle.fill", tint: .green)
+            header(HostKeyContent.trustedTitle(machine: machine), systemImage: "checkmark.circle.fill", tint: Color.dmSuccess)
             paragraph(HostKeyContent.trustedBody)
         case .matching:
-            header(HostKeyContent.matchingTitle(machine: machine), systemImage: "checkmark.circle", tint: .green)
+            header(HostKeyContent.matchingTitle(machine: machine), systemImage: "checkmark.circle", tint: Color.dmSuccess)
             paragraph(HostKeyContent.matchingBody)
             HStack(spacing: m.space.sm) {
                 DMButton("Connect again", size: .small) {
@@ -194,7 +194,7 @@ struct HostKeySheet: View {
                 Image(systemName: ok ? "checkmark.seal.fill" : "xmark.octagon.fill")
             }
             .font(.dm(11.5))
-            .foregroundStyle(ok ? Color.green : Color.orange)
+            .foregroundStyle(ok ? Color.dmSuccess : Color.dmWarning)
         }
         HStack(spacing: m.space.sm) {
             DMButton(
@@ -244,7 +244,7 @@ struct HostKeySheet: View {
         }
     }
 
-    private func header(_ text: String, systemImage: String = "key.slash", tint: Color = .orange) -> some View {
+    private func header(_ text: String, systemImage: String = "key.slash", tint: Color = Color.dmWarning) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: m.space.sm) {
             Image(systemName: systemImage).foregroundStyle(tint)
             Text(verbatim: text)

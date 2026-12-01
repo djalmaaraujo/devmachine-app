@@ -141,7 +141,7 @@ struct FocusHooksRow: View {
                     if case let .failed(reason) = installer.status[machine.id] {
                         Text(verbatim: "Failed: \(reason)")
                             .font(.dm(13))
-                            .foregroundStyle(.red)
+                            .foregroundStyle(Color.dmDanger)
                             .textSelection(.enabled)
                     }
                 }

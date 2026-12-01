@@ -56,7 +56,7 @@ private struct TerminalUploadOverlay: ViewModifier {
     private var dropHighlight: some View {
         ZStack {
             RoundedRectangle(cornerRadius: m.radius.terminal, style: .continuous)
-                .fill(Color.accentColor.opacity(0.10))
+                .fill(Color.dmAccent.opacity(0.10))
             Label {
                 Text(verbatim: "Drop to upload to \(destination)")
             } icon: {
@@ -95,7 +95,7 @@ private struct UploadProgressCard: View {
             }
             DMProgressBar(
                 done: Int(clamping: done), total: Int(clamping: max(total, 1)),
-                fillColor: .accentColor)
+                fillColor: Color.dmAccent)
         }
         .frame(width: m.pt(300))
         .padding(.horizontal, m.space.lg)

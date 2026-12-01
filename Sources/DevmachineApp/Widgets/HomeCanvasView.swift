@@ -711,7 +711,7 @@ private struct GuideLine: View {
                 }
             }
             .stroke(
-                Color.accentColor.opacity(0.8),
+                Color.dmAccent.opacity(0.8),
                 style: StrokeStyle(lineWidth: 1, dash: kind == .centre ? [m.space.xs, m.space.xs] : []))
         }
     }

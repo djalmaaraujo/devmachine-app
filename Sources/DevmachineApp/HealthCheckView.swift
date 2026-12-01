@@ -41,7 +41,7 @@ struct HealthCheckView: View {
         HStack(spacing: m.space.md) {
             Text("Health check")
                 .font(.dm(12))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Color.dmInk.opacity(0.85))
             Spacer()
             if let lastRunAt = store.lastRunAt {
                 Text(verbatim: "last run \(Self.timeFormatter.string(from: lastRunAt))")
@@ -174,10 +174,10 @@ struct HealthCheckView: View {
 extension DoctorStatus {
     var color: Color {
         switch self {
-        case .pass: return .green
-        case .warn: return .orange
-        case .fail: return .red
-        case .skip: return .gray
+        case .pass: return Color.dmSuccess
+        case .warn: return Color.dmWarning
+        case .fail: return Color.dmDanger
+        case .skip: return Color.dmMuted
         }
     }
 

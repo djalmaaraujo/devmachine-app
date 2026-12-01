@@ -8,10 +8,31 @@ final class DMComponentsRenderTests: XCTestCase {
     /// `DEVMACHINE_RENDER=1` writes the gallery to /tmp so every shared
     /// component can be looked at side by side.
     func testTheGalleryRenders() throws {
-        let view = DMComponentsGallery()
-            .frame(width: 640)
-            .background(Color.dmContentBg)
-            .environment(\.colorScheme, .dark)
+        try render(theme: BuiltInThemes.fallback, to: "/tmp/devmachine-components.png")
+    }
+
+    /// The same gallery in every theme the app ships, beside the cards
+    /// Settings shows for them: `/tmp/devmachine-components-<name>.png`.
+    func testTheGalleryRendersInEveryBuiltInTheme() throws {
+        defer { ThemeRuntime.shared.apply(BuiltInThemes.fallback) }
+        for theme in BuiltInThemes.all {
+            try render(theme: theme, to: "/tmp/devmachine-components-\(theme.name).png")
+        }
+    }
+
+    private func render(theme: DMTheme, to path: String) throws {
+        ThemeRuntime.shared.apply(theme)
+        defer { ThemeRuntime.shared.apply(BuiltInThemes.fallback) }
+        let view = VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                ForEach(BuiltInThemes.all) { ThemeSwatch(theme: $0).frame(width: 200, height: 96) }
+            }
+            DMComponentsGallery()
+        }
+        .padding(14)
+        .frame(width: 668)
+        .background(Color.dmContentBg)
+        .dmThemed()
 
         let renderer = ImageRenderer(content: view)
         renderer.scale = 2
@@ -23,7 +44,7 @@ final class DMComponentsRenderTests: XCTestCase {
            let tiff = image.tiffRepresentation,
            let bitmap = NSBitmapImageRep(data: tiff),
            let png = bitmap.representation(using: .png, properties: [:]) {
-            try png.write(to: URL(fileURLWithPath: "/tmp/devmachine-components.png"))
+            try png.write(to: URL(fileURLWithPath: path))
         }
     }
 

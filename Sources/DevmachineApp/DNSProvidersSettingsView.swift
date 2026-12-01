@@ -24,10 +24,10 @@ struct DNSProvidersSettingsView: View {
 
     static func color(forLabel label: String) -> Color {
         switch label {
-        case "Ready": return .green
+        case "Ready": return Color.dmSuccess
         case "Not installed": return .dmMuted
-        case "Failed": return .red
-        default: return .orange
+        case "Failed": return Color.dmDanger
+        default: return Color.dmWarning
         }
     }
 

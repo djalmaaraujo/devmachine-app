@@ -20,7 +20,7 @@ struct DocumentPane: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(Color.dmSidebarBg)
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 
     /// With no tab selected the last one opened shows, so the pane is never
@@ -70,7 +70,7 @@ struct DocumentTabChip: View {
     /// A harness's own icon in place of the symbol, as the sidebar draws it.
     var image: NSImage? = nil
     var imageIsTemplate = false
-    var iconColor = Color(hex: 0x5AA9E6)
+    var iconColor = Color.dmLink
     @State private var hovering = false
 
     static let maxTitleLength = 36
@@ -85,7 +85,7 @@ struct DocumentTabChip: View {
                 icon
                 Text(verbatim: Self.shortened(title))
                     .font(.dm(11.5))
-                    .foregroundStyle(.white.opacity(selected ? 0.9 : 0.55))
+                    .foregroundStyle(Color.dmInk.opacity(selected ? 0.9 : 0.55))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
@@ -96,7 +96,7 @@ struct DocumentTabChip: View {
             // fires: an AppKit target takes the click (`TitlebarClickTarget`).
             .titlebarClick(menu: [(closeHelp, close)], perform: select)
             DMIconButton(
-                systemImage: "xmark", size: 9, weight: .semibold, tint: .white.opacity(0.45),
+                systemImage: "xmark", size: 9, weight: .semibold, tint: Color.dmInk.opacity(0.45),
                 hitSize: DMHitSize.compact, action: close)
                 .titlebarClick(perform: close)
                 .help(closeHelp)

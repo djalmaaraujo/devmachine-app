@@ -67,7 +67,7 @@ struct CenterTabStrip: View {
         .padding(.top, Self.rowTop(row: row, strip: strip))
         .frame(maxWidth: .infinity, minHeight: strip, maxHeight: strip, alignment: .topLeading)
         .background(Color.dmSidebarBg)
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Open tabs")
     }

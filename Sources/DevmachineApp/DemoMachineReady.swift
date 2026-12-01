@@ -45,11 +45,11 @@ enum DemoMachineReady {
     static func card(_ store: MachineReadinessStore, model: AppModel, machine: String) -> some View {
         MachineReadinessCard(store: store, machine: machine)
             .environmentObject(model)
-            .dmGlass(radius: DMRadius.panel, stroke: .white.opacity(0.15))
+            .dmGlass(radius: DMRadius.panel, stroke: Color.dmInk.opacity(0.15))
             .frame(width: 520)
             .padding(24)
             .background(Color.dmContentBg)
-            .environment(\.colorScheme, .dark)
+            .dmThemed()
     }
 
     private static func log(_ phase: MachineJobPhase) -> [String] {

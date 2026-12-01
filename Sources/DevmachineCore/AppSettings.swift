@@ -87,6 +87,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var terminalFontSize: Double
     /// Multiplies every size in the app's own interface.
     public var uiFontScale: Double
+    /// The theme the app is drawn with, `<package>/<name>`. One that is not
+    /// there any more draws the default and stays saved (`ThemeSelection`).
+    public var theme: String
     /// Terminals kept connected in the background.
     public var keptTerminals: Int
     /// Writes what happens around a terminal pane to a file. Off by default.
@@ -178,6 +181,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         terminalOpacity: Double = Appearance.defaultTerminalOpacity,
         terminalFontSize: Double = Appearance.defaultTerminalFontSize,
         uiFontScale: Double = Appearance.defaultUIFontScale,
+        theme: String = ThemeFormat.defaultThemeID,
         keptTerminals: Int = Appearance.defaultKeptTerminals,
         debugLogging: Bool = false,
         remoteTerminalMode: RemoteTerminalMode = .automatic,
@@ -211,6 +215,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.terminalOpacity = Appearance.clampTerminalOpacity(terminalOpacity)
         self.terminalFontSize = Appearance.clampTerminalFontSize(terminalFontSize)
         self.uiFontScale = Appearance.clampUIFontScale(uiFontScale)
+        self.theme = theme
         self.keptTerminals = Appearance.clampKeptTerminals(keptTerminals)
         self.debugLogging = debugLogging
         self.remoteTerminalMode = remoteTerminalMode
@@ -245,7 +250,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case opsRepoPath, hostAlias, publicIP, baseDomain, sshAgentSocket, wallpaper
+        case opsRepoPath, hostAlias, publicIP, baseDomain, sshAgentSocket, wallpaper, theme
         case terminalOpacity, terminalFontSize, uiFontScale, keptTerminals, debugLogging, remoteTerminalMode
         case copyOnSelect, showsHarnessIcons, harnessIconStyle, showsSessionTabs
         case showsBusySpinner, showsBranch, showsSessionAge, showsAttention
@@ -273,6 +278,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         uiFontScale = Appearance.clampUIFontScale(
             try values.decodeIfPresent(Double.self, forKey: .uiFontScale)
                 ?? Appearance.defaultUIFontScale)
+        theme = try values.decodeIfPresent(String.self, forKey: .theme) ?? ThemeFormat.defaultThemeID
         keptTerminals = Appearance.clampKeptTerminals(
             try values.decodeIfPresent(Int.self, forKey: .keptTerminals)
                 ?? Appearance.defaultKeptTerminals)
@@ -341,6 +347,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try values.encode(terminalOpacity, forKey: .terminalOpacity)
         try values.encode(terminalFontSize, forKey: .terminalFontSize)
         try values.encode(uiFontScale, forKey: .uiFontScale)
+        try values.encode(theme, forKey: .theme)
         try values.encode(keptTerminals, forKey: .keptTerminals)
         try values.encode(debugLogging, forKey: .debugLogging)
         try values.encode(remoteTerminalMode, forKey: .remoteTerminalMode)

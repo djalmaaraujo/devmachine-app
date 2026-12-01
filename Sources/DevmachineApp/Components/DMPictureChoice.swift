@@ -33,13 +33,13 @@ struct DMPictureChoice<Picture: View>: View {
             }
             .clipShape(shape)
             .background(selected ? Color.dmSelection : (hovering ? Color.dmHover : Color.dmBand), in: shape)
-            .overlay(shape.strokeBorder(selected ? Color.accentColor : Color.dmStroke, lineWidth: selected ? 2 : 0.5))
+            .overlay(shape.strokeBorder(selected ? Color.dmAccent : Color.dmStroke, lineWidth: selected ? 2 : 0.5))
             .overlay(alignment: .topTrailing) {
                 if selected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.dm(DMIconSize.lg))
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.accentColor)
+                        .foregroundStyle(Color.dmOnAccent, Color.dmAccent)
                         .padding(m.space.md)
                 }
             }

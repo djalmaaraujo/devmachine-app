@@ -95,7 +95,7 @@ struct FilesView: View {
     private func row(for entry: FileEntry) -> some View {
         DMRow(
             systemImage: entry.isDir ? "folder" : "doc",
-            iconColor: entry.isDir ? .blue : .dmMuted,
+            iconColor: entry.isDir ? Color.dmInfo : .dmMuted,
             title: entry.name,
             trailing: entry.isDir ? nil : AnyView(
                 DMIconButton(systemImage: "arrow.down.circle", tint: nil) {

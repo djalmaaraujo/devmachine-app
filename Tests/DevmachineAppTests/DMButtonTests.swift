@@ -10,15 +10,15 @@ final class DMButtonTests: XCTestCase {
     }
 
     func testPrimaryIsFilledWithTheAccent() {
-        XCTAssertEqual(look(.primary).fill, .accentColor)
-        XCTAssertEqual(look(.primary).foreground, .white)
+        XCTAssertEqual(look(.primary).fill, .dmAccent)
+        XCTAssertEqual(look(.primary).foreground, .dmOnAccent)
         XCTAssertNil(look(.primary).stroke)
     }
 
     func testOutlineIsASolidSecondaryButtonThatReadsAsClickable() {
         XCTAssertEqual(look(.outline).fill, DMButtonPalette.outlineFill)
         XCTAssertEqual(look(.outline).stroke, DMButtonPalette.outlineStroke)
-        XCTAssertEqual(look(.outline).foreground, .white)
+        XCTAssertEqual(look(.outline).foreground, .dmInk)
         XCTAssertEqual(look(.outline, hovered: true).fill, DMButtonPalette.outlineHoverFill)
     }
 
@@ -42,9 +42,9 @@ final class DMButtonTests: XCTestCase {
         XCTAssertEqual(look(.ghostDanger, hovered: true).foreground, DMButtonPalette.dangerText)
     }
 
-    func testLinkIsBareAccentText() {
+    func testLinkIsBareLinkColouredText() {
         XCTAssertTrue(look(.link).isBare)
-        XCTAssertEqual(look(.link).foreground, .accentColor)
+        XCTAssertEqual(look(.link).foreground, .dmLink)
         XCTAssertTrue(look(.link, hovered: true).underline)
         XCTAssertFalse(look(.primary).isBare)
     }

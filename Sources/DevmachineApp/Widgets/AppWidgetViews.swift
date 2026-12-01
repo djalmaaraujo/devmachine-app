@@ -26,16 +26,16 @@ struct ClockWidgetView: View {
                     .font(.dm(
                         ClockWidgetSizing.fontSize(width: size.width / m.pt(1), height: size.height / m.pt(1)),
                         weight: .thin, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmOnWallpaper)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .shadow(radius: m.pt(18), y: m.pt(2))
+                    .shadow(color: Color.dmShade.opacity(0.33), radius: m.pt(18), y: m.pt(2))
                 Text(context.date, format: .dateTime.weekday(.wide).day().month(.wide))
                     .font(.dm(13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.75))
+                    .foregroundStyle(Color.dmOnWallpaper.opacity(0.75))
                 Text(verbatim: HomeView.macName())
                     .font(.dm(13, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Color.dmOnWallpaper.opacity(0.6))
             }
             .frame(width: size.width, height: size.height)
         }
@@ -69,7 +69,7 @@ struct SummaryPill: View {
             Text(verbatim: "\(workspaces) workspaces")
         }
         .font(.dm(11, weight: .medium))
-        .foregroundStyle(.white.opacity(0.65))
+        .foregroundStyle(Color.dmInk.opacity(0.65))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .padding(.vertical, m.space.md)
@@ -125,7 +125,7 @@ struct MachinesWidgetView: View {
                 VStack(alignment: .leading, spacing: m.pt(Self.cardSpacing)) {
                     ForEach(attention, id: \.self) { machine in
                         MachineReadinessCard(store: readiness, machine: machine)
-                            .dmGlass(radius: DMRadius.panel, stroke: .white.opacity(0.15))
+                            .dmGlass(radius: DMRadius.panel, stroke: Color.dmInk.opacity(0.15))
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { attentionHeight = $0 }
@@ -259,7 +259,7 @@ struct HarnessUsageWidgetView: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
-            .dmGlass(radius: DMRadius.card, stroke: .white.opacity(0.15))
+            .dmGlass(radius: DMRadius.card, stroke: Color.dmInk.opacity(0.15))
         } else {
             WidgetPlaceholderView(
                 icon: "gauge.with.dots.needle.33percent",
@@ -297,7 +297,7 @@ private struct CompactUsageView: View {
                     Image(systemName: systemImage)
                 }
                 .font(.dm(12, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
                 .lineLimit(1)
                 Spacer(minLength: m.space.xs)
                 DMIconButton(systemImage: "arrow.clockwise", action: onRefresh)
@@ -321,7 +321,7 @@ private struct CompactUsageView: View {
         GridRow {
             Text(verbatim: block.label)
                 .font(.dm(11, weight: .medium))
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Color.dmInk.opacity(0.85))
                 .lineLimit(1)
                 .truncationMode(.tail)
             DMProgressBar(done: block.percent, total: 100, fillColor: accent, barHeight: 4, cornerRadius: 2)
@@ -330,7 +330,7 @@ private struct CompactUsageView: View {
             Text(verbatim: "\(block.percent)%")
                 .font(.dm(11, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
                 .fixedSize()
                 .gridColumnAlignment(.trailing)
             if showsReset {
@@ -393,7 +393,7 @@ struct AppWidgetView: View {
         case "app.pull-requests-panel":
             PRsView()
                 .clipShape(RoundedRectangle(cornerRadius: DMRadius.card))
-                .dmGlass(radius: DMRadius.card, stroke: .white.opacity(0.15))
+                .dmGlass(radius: DMRadius.card, stroke: Color.dmInk.opacity(0.15))
         default:
             WidgetPlaceholderView(
                 icon: "questionmark.square.dashed", title: "Needs a newer app",

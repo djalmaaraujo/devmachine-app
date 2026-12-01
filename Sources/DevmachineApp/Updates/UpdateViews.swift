@@ -171,7 +171,7 @@ struct UpdateProgressView: View {
             Text(verbatim: label)
                 .font(.dm(11))
                 .foregroundStyle(Color.dmMuted)
-            DMProgressBar(done: done, total: 100, fillColor: .accentColor)
+            DMProgressBar(done: done, total: 100, fillColor: Color.dmAccent)
         }
     }
 
@@ -228,7 +228,7 @@ struct UpdateBanner: View {
                 HStack(alignment: .top, spacing: m.row.horizontal) {
                     Image(systemName: "arrow.down.circle.fill")
                         .font(.dm(16))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.dmAccent)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: m.space.xxs) {
                         Text(verbatim: updates.appCardTitle)
@@ -313,7 +313,7 @@ struct CLIUpdateBanner: View {
         VStack(alignment: .leading, spacing: m.row.horizontal) {
             if case .updated(let version) = updates.cliPhase {
                 header(
-                    icon: "checkmark.circle.fill", tint: .green,
+                    icon: "checkmark.circle.fill", tint: Color.dmSuccess,
                     title: CLIUpdateContent.updated(version, report: updates.cliReport),
                     note: CLIUpdateContent.updatedNote(report: updates.cliReport))
                 UpdateBannerActions(
@@ -321,7 +321,7 @@ struct CLIUpdateBanner: View {
                     showNotes: { model.openSettings(.about) }, later: { updates.closeCLIUpdated() }, update: nil)
             } else if let notice = updates.cliNotice {
                 header(
-                    icon: "terminal.fill", tint: .accentColor, title: CLIUpdateContent.available(notice.latest),
+                    icon: "terminal.fill", tint: Color.dmAccent, title: CLIUpdateContent.available(notice.latest),
                     note: CLIUpdateContent.toastNote(installed: notice.installed))
                 state(notice)
             }
@@ -410,7 +410,7 @@ struct PackagesUpdateBanner: View {
             switch updates.packagesPhase {
             case .done(let report):
                 UpdateToastHeader(
-                    icon: "checkmark.circle.fill", tint: .green, title: PackagesUpdateContent.done(report),
+                    icon: "checkmark.circle.fill", tint: Color.dmSuccess, title: PackagesUpdateContent.done(report),
                     note: PackagesUpdateContent.syncSuggestion)
                 UpdateBannerActions(
                     notesTitle: PackagesUpdateContent.openMachinesTitle, laterTitle: "Close",
@@ -419,7 +419,7 @@ struct PackagesUpdateBanner: View {
             case .idle, .running, .failed:
                 if let notice = updates.packagesNotice {
                     UpdateToastHeader(
-                        icon: "shippingbox.fill", tint: .accentColor,
+                        icon: "shippingbox.fill", tint: Color.dmAccent,
                         title: PackagesUpdateContent.available(notice.latest), note: PackagesUpdateContent.note)
                     state(notice)
                 }
@@ -676,9 +676,9 @@ private struct UnifiedUpdateStepsView: View {
         case .running:
             ProgressView().controlSize(.small)
         case .done:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dmSuccess)
         case .failed:
-            Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+            Image(systemName: "xmark.octagon.fill").foregroundStyle(Color.dmDanger)
         case .upToDate:
             Image(systemName: "checkmark.circle").foregroundStyle(Color.dmMuted)
         case .skipped, .couldNotCheck:
@@ -707,10 +707,10 @@ struct UpdatesSettingsView: View {
             HStack(spacing: m.space.md) {
                 Text(verbatim: "Devmachine")
                     .font(.dm(13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                 Text(verbatim: updates.currentVersion?.description ?? "development build")
                     .font(.dm(11.5, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Color.dmInk.opacity(0.6))
                 Spacer()
                 DMButton("Check for Updates…", variant: .outline, size: .small, isLoading: updates.isChecking) {
                     updates.checkNow()
@@ -719,11 +719,11 @@ struct UpdatesSettingsView: View {
             }
             Text(verbatim: statusLine)
                 .font(.dm(11))
-                .foregroundStyle(.white.opacity(0.55))
+                .foregroundStyle(Color.dmInk.opacity(0.55))
             Toggle(isOn: Binding(get: { updates.automaticChecks }, set: { updates.automaticChecks = $0 })) {
                 Text(verbatim: "Check for updates automatically")
                     .font(.dm(12))
-                    .foregroundStyle(.white.opacity(0.85))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
             }
             .toggleStyle(.switch)
             .controlSize(.small)
@@ -745,17 +745,17 @@ struct UpdatesSettingsView: View {
             Text(verbatim: "Devmachine \(release.version?.description ?? release.tagName)"
                 + (updates.isSkipped ? " · skipped" : ""))
                 .font(.dm(12.5, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
             if !release.notes.isEmpty {
                 Markdown(release.notes)
-                    .markdownTextStyle { ForegroundColor(.white.opacity(0.8)) }
+                    .markdownTextStyle { ForegroundColor(Color.dmInk.opacity(0.8)) }
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             if case .homebrew = updates.installMethod {
                 VStack(alignment: .leading, spacing: m.space.sm) {
                     Text(verbatim: "Installed with Homebrew")
                         .font(.dm(11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(Color.dmInk.opacity(0.7))
                     DMCommandBlock(HomebrewAppUpgrade.displayCommand)
                 }
             }
@@ -782,7 +782,7 @@ struct UpdatesSettingsView: View {
             note("Your sessions keep running.")
         }
         .padding(m.pt(14))
-        .dmSurface(Color.white.opacity(0.06), radius: DMRadius.panel)
+        .dmSurface(Color.dmInk.opacity(0.06), radius: DMRadius.panel)
     }
 
     @ViewBuilder
@@ -791,14 +791,14 @@ struct UpdatesSettingsView: View {
             VStack(alignment: .leading, spacing: m.space.md) {
                 Text(verbatim: "devmachine CLI \(notice.latest) is available")
                     .font(.dm(12.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                 Text(verbatim: "You have \(notice.installed).")
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(Color.dmInk.opacity(0.55))
                 cliState(notice)
                 Text(verbatim: CLIUpdateContent.terminalLead(manual: !updates.canUpdateCLIInApp))
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.55))
+                    .foregroundStyle(Color.dmInk.opacity(0.55))
                 DMCommandBlock(notice.command)
                 note(CLIUpdateContent.scopeNote(installed: notice.installed))
             }
@@ -807,10 +807,10 @@ struct UpdatesSettingsView: View {
                 Label {
                     Text(verbatim: CLIUpdateContent.updated(version, report: updates.cliReport))
                         .font(.dm(12.5, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.dmInk)
                 } icon: {
                     Image(systemName: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
+                        .foregroundStyle(Color.dmSuccess)
                 }
                 if !updates.cliOutput.isEmpty {
                     DMLogView(lines: updates.cliOutput)
@@ -830,7 +830,7 @@ struct UpdatesSettingsView: View {
         case .needsManualUpdate:
             Text(verbatim: CLIUpdateContent.needsManualUpdate(installed: notice.installed))
                 .font(.dm(11))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(Color.dmInk.opacity(0.8))
                 .fixedSize(horizontal: false, vertical: true)
         case .idle, .updated:
             if updates.canUpdateCLIInApp {
@@ -838,7 +838,7 @@ struct UpdatesSettingsView: View {
             } else {
                 Text(verbatim: CLIUpdateContent.needsManualUpdate(installed: notice.installed))
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(Color.dmInk.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -874,7 +874,7 @@ struct UpdatesSettingsView: View {
     private func note(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.dm(10))
-            .foregroundStyle(.white.opacity(0.45))
+            .foregroundStyle(Color.dmInk.opacity(0.45))
             .fixedSize(horizontal: false, vertical: true)
     }
 }

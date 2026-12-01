@@ -55,7 +55,7 @@ struct DMJobCard<Footer: View>: View {
                 statusIcon
                 Text(verbatim: title)
                     .font(.dm(12, weight: .semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Color.dmRowText)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: m.space.xs)
                 if let onClose, status != .running {
@@ -81,11 +81,11 @@ struct DMJobCard<Footer: View>: View {
         case .running:
             ProgressView().controlSize(.mini)
         case .success:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green).font(.dm(12))
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dmSuccess).font(.dm(12))
         case .attention:
-            Image(systemName: "clock.badge.exclamationmark").foregroundStyle(.orange).font(.dm(12))
+            Image(systemName: "clock.badge.exclamationmark").foregroundStyle(Color.dmWarning).font(.dm(12))
         case .failed:
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red).font(.dm(12))
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.dmDanger).font(.dm(12))
         }
     }
 
@@ -116,11 +116,11 @@ struct DMJobCard<Footer: View>: View {
         case .running:
             ProgressView().controlSize(.mini).scaleEffect(0.8)
         case .done:
-            Image(systemName: "checkmark").foregroundStyle(.green).font(.dm(10, weight: .semibold))
+            Image(systemName: "checkmark").foregroundStyle(Color.dmSuccess).font(.dm(10, weight: .semibold))
         case .attention:
-            Image(systemName: "exclamationmark.circle").foregroundStyle(.orange).font(.dm(10))
+            Image(systemName: "exclamationmark.circle").foregroundStyle(Color.dmWarning).font(.dm(10))
         case .failed:
-            Image(systemName: "xmark").foregroundStyle(.red).font(.dm(10, weight: .semibold))
+            Image(systemName: "xmark").foregroundStyle(Color.dmDanger).font(.dm(10, weight: .semibold))
         case .skipped:
             Image(systemName: "minus").foregroundStyle(Color.dmMuted).font(.dm(10))
         }

@@ -31,7 +31,7 @@ struct ChatComposer: View {
             TextField(placeholder, text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.dm(13.5))
-                .foregroundStyle(Color.white.opacity(0.92))
+                .foregroundStyle(Color.dmInk.opacity(0.92))
                 .lineLimit(1...12)
                 .focused($focused)
                 .accessibilityLabel(placeholder.trimmingCharacters(in: CharacterSet(charactersIn: "…")))
@@ -71,8 +71,8 @@ struct ChatComposer: View {
             }
         }
         .padding(m.pt(14))
-        .dmSurface(Color(hex: 0x1A2027), radius: DMRadius.card, style: .continuous)
-        .shadow(color: .black.opacity(0.25), radius: m.pt(12), y: m.pt(4))
+        .dmSurface(Color.dmRaised, radius: DMRadius.card, style: .continuous)
+        .shadow(color: Color.dmShade.opacity(0.25), radius: m.pt(12), y: m.pt(4))
         .onAppear { if !DemoMode.isActive { focused = true } }
     }
 }
@@ -142,7 +142,7 @@ struct ChatPickerOverlay: ViewModifier {
                 GeometryReader { proxy in
                     let rect = proxy[anchor]
                     ZStack(alignment: .topLeading) {
-                        Color.black.opacity(0.001)
+                        Color.dmShade.opacity(0.001)
                             .onTapGesture { store.openPicker = nil }
                         if opensBelow {
                             ChatMenuCard(items: items(picker), width: 230, highlighted: highlighted(picker))

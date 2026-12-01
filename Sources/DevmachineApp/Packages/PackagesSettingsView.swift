@@ -324,7 +324,7 @@ struct PackagesSettingsView: View {
         }
         .padding(m.space.lg)
         .frame(width: m.pt(260), alignment: .leading)
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 
     private func startNewPackage(_ choice: SessionLaunchChoice, configDirectory: String?) {

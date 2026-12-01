@@ -121,9 +121,9 @@ struct MachineReadinessCard: View {
         case .running:
             ProgressView().controlSize(.mini)
         case .succeeded:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dmSuccess)
         case .failed where compact:
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.dmWarning)
         default:
             Image(systemName: "shippingbox").foregroundStyle(Color.dmMuted)
         }
@@ -191,7 +191,7 @@ struct PollPauseSidebarCard: View {
     var body: some View {
         HStack(spacing: m.space.sm) {
             Image(systemName: Self.symbol(for: reason))
-                .foregroundStyle(reason == .reconnecting || reason == .agentLocked ? Color.dmMuted : .orange)
+                .foregroundStyle(reason == .reconnecting || reason == .agentLocked ? Color.dmMuted : Color.dmWarning)
             Text(verbatim: notice)
                 .font(.dm(11.5, weight: .semibold))
                 .foregroundStyle(Color.dmRowText)
@@ -225,7 +225,7 @@ struct LoginWaitingSidebarCard: View {
 
     var body: some View {
         HStack(spacing: m.space.sm) {
-            Image(systemName: "touchid").foregroundStyle(.orange)
+            Image(systemName: "touchid").foregroundStyle(Color.dmWarning)
             Text(verbatim: Self.line(machine: machine))
                 .font(.dm(11.5, weight: .semibold))
                 .foregroundStyle(Color.dmRowText)

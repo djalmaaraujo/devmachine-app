@@ -796,6 +796,17 @@ struct DevmachineCLI: Sendable {
         return Data(result.stdout.utf8)
     }
 
+    /// `themes list --format json`: the themes the installed packages
+    /// carry. Nil from a CLI that has no `themes` command yet, which is not
+    /// an error: the app then shows only its own themes.
+    func themesList() throws -> Data? {
+        let result = try runner.runCapturing(
+            executable: executable, args: ["themes", "list", "--format", "json"], environment: environment())
+        if result.exitCode != 0, result.stderr.contains("unknown command \"themes\"") { return nil }
+        try requireSuccess(result)
+        return Data(result.stdout.utf8)
+    }
+
     /// The tmux sessions of every named workspace in one call. A workspace
     /// that could not be listed carries its `error`; the call itself fails
     /// only when the CLI cannot run it at all.

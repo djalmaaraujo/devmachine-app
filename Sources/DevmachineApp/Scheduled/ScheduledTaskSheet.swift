@@ -207,7 +207,7 @@ struct ScheduledTaskSheet: View {
     private var dangerBanner: some View {
         DMBanner(
             message: "\(draft.permissionMode) never asks before it acts: the agent can change or delete anything this account can.",
-            systemImage: "exclamationmark.octagon.fill", tint: .red, lineLimit: 3
+            systemImage: "exclamationmark.octagon.fill", tint: Color.dmDanger, lineLimit: 3
         ) {
             Toggle("I understand", isOn: $allowDangerous).toggleStyle(.checkbox)
         }
@@ -348,7 +348,7 @@ struct ScheduledTaskSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(m.space.md)
-        .background(Color.red.opacity(0.12))
+        .background(Color.dmDanger.opacity(0.12))
         .padding(.horizontal, m.pt(18))
         .padding(.top, m.space.sm)
     }

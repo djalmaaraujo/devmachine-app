@@ -38,7 +38,7 @@ struct MachineStatsCard: View {
                 HStack(spacing: m.space.sm) {
                     Text(verbatim: machine.name)
                         .font(.dm(12.5, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color.dmInk)
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: m.space.xs)
@@ -50,7 +50,7 @@ struct MachineStatsCard: View {
             .padding(m.space.lg)
             .frame(width: m.pt(Self.width), alignment: .leading)
             .contentShape(RoundedRectangle(cornerRadius: m.radius.panel))
-            .dmGlass(radius: DMRadius.panel, stroke: .white.opacity(0.15))
+            .dmGlass(radius: DMRadius.panel, stroke: Color.dmInk.opacity(0.15))
         }
         .buttonStyle(.plain)
         .help(state?.errorText ?? "Open \(machine.name) in Stats")
@@ -63,7 +63,7 @@ struct MachineStatsCard: View {
         } else if state?.errorText != nil {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.dm(10))
-                .foregroundStyle(.orange)
+                .foregroundStyle(Color.dmWarning)
         }
     }
 
@@ -80,7 +80,7 @@ struct MachineStatsCard: View {
         } else if let error = state?.errorText {
             Text(verbatim: FailureCause(message: error)?.summary ?? "Couldn't read this machine.")
                 .font(.dm(10.5))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Color.dmInk.opacity(0.7))
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
         } else {
@@ -111,7 +111,7 @@ struct MachineStatsCard: View {
                     Text(verbatim: StatsFreshness.ageText(since: refreshedAt, now: context.date))
                         .font(.dm(10))
                 }
-                .foregroundStyle(stale ? Color.orange.opacity(0.9) : Color.white.opacity(0.5))
+                .foregroundStyle(stale ? Color.dmWarning.opacity(0.9) : Color.dmInk.opacity(0.5))
             }
         }
     }
@@ -120,11 +120,11 @@ struct MachineStatsCard: View {
         HStack {
             Text(label)
                 .font(.dm(11))
-                .foregroundStyle(.white.opacity(0.6))
+                .foregroundStyle(Color.dmInk.opacity(0.6))
             Spacer(minLength: m.space.sm)
             Text(verbatim: value)
                 .font(.dm(11, weight: .medium))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
                 .fixedSize()
         }
     }

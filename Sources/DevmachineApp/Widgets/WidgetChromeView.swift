@@ -147,7 +147,7 @@ struct WidgetChromeView: View {
             Image(systemName: "rectangle.expand.vertical")
         }
         .font(.dm(11, weight: .medium))
-        .foregroundStyle(.white.opacity(0.85))
+        .foregroundStyle(Color.dmInk.opacity(0.85))
         .lineLimit(1)
         .padding(.vertical, m.space.sm)
         .padding(.horizontal, m.space.md)
@@ -192,7 +192,7 @@ struct WidgetChromeView: View {
             .overlay {
                 if hovering {
                     RoundedRectangle(cornerRadius: m.radius.card)
-                        .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+                        .strokeBorder(Color.dmInk.opacity(0.25), lineWidth: 1)
                         .allowsHitTesting(false)
                 }
             }
@@ -258,7 +258,7 @@ struct WidgetChromeView: View {
         HStack(spacing: 0) {
             Image(systemName: "line.3.horizontal")
                 .font(.dm(10, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(Color.dmInk.opacity(0.8))
                 .frame(width: m.size(WidgetChromeLayout.gripArea).width, height: m.size(WidgetChromeLayout.gripArea).height)
                 .contentShape(Rectangle())
                 .gesture(moveGesture)
@@ -269,7 +269,7 @@ struct WidgetChromeView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.dm(10, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.8))
+                    .foregroundStyle(Color.dmInk.opacity(0.8))
                     .frame(width: m.size(WidgetChromeLayout.menuArea).width, height: m.size(WidgetChromeLayout.menuArea).height)
                     .contentShape(Rectangle())
             }
@@ -327,7 +327,7 @@ struct WidgetChromeView: View {
     private var resizeCorner: some View {
         Image(systemName: "arrow.up.left.and.arrow.down.right")
             .font(.dm(9, weight: .semibold))
-            .foregroundStyle(.white.opacity(0.8))
+            .foregroundStyle(Color.dmInk.opacity(0.8))
             .frame(width: m.size(WidgetChromeLayout.resizeCorner).width, height: m.size(WidgetChromeLayout.resizeCorner).height)
             .contentShape(Rectangle())
             .canvasCursor(.crosshair)

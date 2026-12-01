@@ -89,11 +89,11 @@ struct FileSearchPaletteView: View {
         HStack {
             Text(verbatim: "Type in session  ⏎     Open file  ⇧⏎")
                 .font(.dm(10))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dmMuted)
             Spacer()
             Text(verbatim: "\(store.fileCount) files")
                 .font(.dm(10))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.dmMuted)
         }
         .padding(.horizontal, m.space.xl)
         .padding(.vertical, m.space.md)
@@ -133,7 +133,7 @@ struct FileSearchPaletteView: View {
     ) -> some View {
         runs.reduce(Text(verbatim: "")) { text, run in
             text + Text(verbatim: run.text)
-                .foregroundStyle(run.matched ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(base))
+                .foregroundStyle(run.matched ? AnyShapeStyle(Color.dmAccent) : AnyShapeStyle(base))
         }
         .font(.dm(weight == .medium ? 13 : 11, weight: weight))
         .lineLimit(1)
@@ -143,7 +143,7 @@ struct FileSearchPaletteView: View {
     private func note(_ text: String) -> some View {
         Text(text)
             .font(.dm(12))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.dmMuted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, m.space.xl)
             .padding(.vertical, m.pt(14))

@@ -210,7 +210,7 @@ struct StatsView: View {
                             DMProgressBar(
                                 done: Int(snapshot.swap.usedBytes / 1_048_576),
                                 total: Int(snapshot.swap.totalBytes / 1_048_576),
-                                fillColor: .orange
+                                fillColor: Color.dmWarning
                             )
                             Text(verbatim: "\(gb(snapshot.swap.usedBytes)) / \(gb(snapshot.swap.totalBytes)) GB swap")
                                 .font(.dm(11))

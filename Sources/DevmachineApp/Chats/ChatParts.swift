@@ -48,8 +48,8 @@ struct ChatChip: View {
         }
         .padding(.horizontal, m.pt(8))
         .frame(height: m.pt(height))
-        .dmSurface(open ? Color.white.opacity(0.14) : Color.white.opacity(0.06), radius: DMRadius.row,
-                   stroke: open ? Color.accentColor.opacity(0.7) : .dmStroke)
+        .dmSurface(open ? Color.dmInk.opacity(0.14) : Color.dmInk.opacity(0.06), radius: DMRadius.row,
+                   stroke: open ? Color.dmAccent.opacity(0.7) : .dmStroke)
     }
 }
 
@@ -65,7 +65,7 @@ struct ChatMCPChip: View {
         Button(action: toggle) {
             ChatChip(
                 systemImage: "puzzlepiece.extension", title: isOn ? "MCP on" : "MCP off",
-                tint: isOn ? .accentColor : .dmMuted, open: isOn, height: height, fontSize: fontSize)
+                tint: isOn ? Color.dmAccent : .dmMuted, open: isOn, height: height, fontSize: fontSize)
         }
         .buttonStyle(.plain)
         .dmHelp("Load this workspace's MCP servers (slower start)")
@@ -98,9 +98,9 @@ struct ChatSpinner: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.12), lineWidth: m.pt(1.6))
+            Circle().stroke(Color.dmInk.opacity(0.12), lineWidth: m.pt(1.6))
             Circle().trim(from: 0, to: 0.3)
-                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: m.pt(1.6), lineCap: .round))
+                .stroke(Color.dmAccent, style: StrokeStyle(lineWidth: m.pt(1.6), lineCap: .round))
                 .rotationEffect(.degrees(turning ? 330 : -30))
         }
         .frame(width: m.pt(size), height: m.pt(size))
@@ -116,7 +116,7 @@ struct ChatSendButton: View {
     var size: CGFloat = 26
     var enabled = true
     var stops = false
-    var tint: Color = .accentColor
+    var tint: Color = Color.dmAccent
     let action: () -> Void
     @Environment(\.dmMetrics) private var m
 
@@ -124,9 +124,9 @@ struct ChatSendButton: View {
         Button(action: action) {
             Image(systemName: stops ? "stop.fill" : "arrow.up")
                 .font(.dm(size * (stops ? 0.38 : 0.48), weight: .bold))
-                .foregroundStyle(.white.opacity(enabled || stops ? 1 : 0.5))
+                .foregroundStyle(stops ? Color.dmInk : (enabled ? Color.dmOnAccent : Color.dmInk.opacity(0.5)))
                 .frame(width: m.pt(size), height: m.pt(size))
-                .background(stops ? Color.white.opacity(0.14) : (enabled ? tint : Color.white.opacity(0.1)), in: Circle())
+                .background(stops ? Color.dmInk.opacity(0.14) : (enabled ? tint : Color.dmInk.opacity(0.1)), in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -187,9 +187,9 @@ struct ChatMenuCard: View {
         }
         .padding(m.pt(5))
         .frame(width: m.pt(width))
-        .background(Color(hex: 0x1D232B), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)))
+        .background(Color.dmRaised, in: RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)))
         .overlay(RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)).stroke(Color.dmStroke, lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.5), radius: m.pt(18), y: m.pt(8))
+        .shadow(color: Color.dmShade.opacity(0.5), radius: m.pt(18), y: m.pt(8))
     }
 
     private func row(_ item: ChatMenuItem) -> some View {
@@ -202,23 +202,23 @@ struct ChatMenuCard: View {
                 .frame(width: m.pt(12))
             if let harness = item.harness { ChatHarnessGlyph(harness: harness, size: 14) }
             if let systemImage = item.systemImage {
-                Image(systemName: systemImage).font(.dm(11)).foregroundStyle(lit ? .white : Color.dmMuted)
+                Image(systemName: systemImage).font(.dm(11)).foregroundStyle(lit ? Color.dmOnAccent : Color.dmMuted)
                     .frame(width: m.pt(14))
             }
             Text(verbatim: item.title).font(.dm(12.5)).lineLimit(1)
             if let detail = item.detail {
                 Text(verbatim: detail).font(.dm(11))
-                    .foregroundStyle(lit ? Color.white.opacity(0.7) : Color.dmMuted).lineLimit(1)
+                    .foregroundStyle(lit ? Color.dmOnAccent.opacity(0.75) : Color.dmMuted).lineLimit(1)
             }
             Spacer(minLength: m.pt(8))
             if let shortcut = item.shortcut {
                 Text(verbatim: shortcut).font(.dm(11)).foregroundStyle(Color.dmMuted)
             }
         }
-        .foregroundStyle(item.disabled ? Color.dmMuted.opacity(0.7) : Color.white.opacity(0.92))
+        .foregroundStyle(item.disabled ? Color.dmMuted.opacity(0.7) : (lit ? Color.dmOnAccent : Color.dmInk.opacity(0.92)))
         .padding(.horizontal, m.pt(6))
         .frame(height: m.pt(26))
-        .background(RoundedRectangle(cornerRadius: m.pt(DMRadius.row)).fill(lit ? Color.accentColor.opacity(0.85) : .clear))
+        .background(RoundedRectangle(cornerRadius: m.pt(DMRadius.row)).fill(lit ? Color.dmAccent.opacity(0.85) : .clear))
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? item.id : (hovered == item.id ? nil : hovered) }
         .onTapGesture { if !item.disabled { item.action?() } }

@@ -281,6 +281,7 @@ final class QuickChatPanelController: NSObject, NSWindowDelegate {
         QuickChatPanelView(model: model, resize: resize)
             .environment(\.dmMetrics, metrics)
             .environment(\.dmShowsHelp, false)
+            .dmThemed()
     }
 
     private func width(for screen: NSScreen?) -> CGFloat {
@@ -353,7 +354,7 @@ struct QuickChatPanelView: View {
                 }
                 return .handled
             }
-            .environment(\.colorScheme, .dark)
+            .dmThemed()
     }
 }
 
@@ -375,9 +376,9 @@ struct QuickChatCard: View {
             chipsRow
         }
         .frame(maxWidth: m.pt(QuickChatPanelController.cardWidth))
-        .background(Color(hex: 0x1A2027).opacity(0.97), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.bubble)))
-        .overlay(RoundedRectangle(cornerRadius: m.pt(DMRadius.bubble)).stroke(Color.white.opacity(0.14), lineWidth: 0.5))
-        .shadow(color: .black.opacity(0.55), radius: m.pt(30), y: m.pt(14))
+        .background(Color.dmRaised.opacity(0.97), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.bubble)))
+        .overlay(RoundedRectangle(cornerRadius: m.pt(DMRadius.bubble)).stroke(Color.dmInk.opacity(0.14), lineWidth: 0.5))
+        .shadow(color: Color.dmShade.opacity(0.55), radius: m.pt(30), y: m.pt(14))
         .overlay(alignment: .topTrailing) {
             if model.showsChooser {
                 ChatMenuCard(items: chooserItems, width: 320, highlighted: model.continuing ?? model.recentChats.first?.id)
@@ -412,13 +413,13 @@ struct QuickChatCard: View {
         HStack(spacing: m.pt(12)) {
             Image(systemName: "chevron.left.forwardslash.chevron.right")
                 .font(.dm(13, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmOnAccent)
                 .frame(width: m.pt(30), height: m.pt(30))
-                .background(Color.accentColor.opacity(0.85), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.control)))
+                .background(Color.dmAccent.opacity(0.85), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.control)))
             if model.isStreaming, let question = model.question {
                 Text(verbatim: question)
                     .font(.dm(16))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color.dmInk)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {
@@ -436,7 +437,7 @@ struct QuickChatCard: View {
                     height: 28, fontSize: 12.5)
             }
             ChatSendButton(
-                size: 30, stops: model.isStreaming, tint: Color(hex: 0xD97757)
+                size: 30, stops: model.isStreaming, tint: Color.dmAccent
             ) {
                 if model.isStreaming { model.stop() } else { model.send() }
             }
@@ -468,7 +469,7 @@ struct QuickChatCard: View {
             Text(verbatim: model.text.isEmpty ? prompt : model.text)
                 .accessibilityLabel(prompt)
                 .font(.dm(16))
-                .foregroundStyle(model.text.isEmpty ? Color.dmMuted : .white)
+                .foregroundStyle(model.text.isEmpty ? Color.dmMuted : Color.dmInk)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -527,7 +528,7 @@ struct QuickChatCard: View {
         }
         .padding(.horizontal, m.pt(14))
         .padding(.vertical, m.pt(9))
-        .background(Color.black.opacity(0.14))
+        .background(Color.dmBand)
         .clipShape(UnevenRoundedRectangle(
             bottomLeadingRadius: m.pt(DMRadius.bubble), bottomTrailingRadius: m.pt(DMRadius.bubble)))
     }

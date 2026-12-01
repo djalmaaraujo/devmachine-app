@@ -33,7 +33,7 @@ struct DMStatusView: View {
             VStack(spacing: m.space.md) {
                 Image(systemName: systemImage)
                     .font(.dm(22))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.dmMuted)
                 caption(text)
             }
         case .failed(let title, let message, let retry):
@@ -46,7 +46,7 @@ struct DMStatusView: View {
     private func caption(_ text: String) -> some View {
         Text(text)
             .font(.dm(12))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.dmMuted)
     }
 }
 
@@ -54,7 +54,7 @@ struct DMStatusView: View {
 struct DMBanner<Trailing: View>: View {
     let message: String
     var systemImage = "exclamationmark.triangle"
-    var tint: Color = .orange
+    var tint: Color = Color.dmWarning
     var lineLimit: Int?
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.dmMetrics) private var m

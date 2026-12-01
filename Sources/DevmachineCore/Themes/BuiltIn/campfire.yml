@@ -1,0 +1,82 @@
+# A warm dark look with strong contrast: brown-black surfaces, cream text and
+# an amber accent, with rounder corners.
+format: 1
+name: campfire
+title: Campfire
+summary: Warm brown-black surfaces, cream text and an amber accent
+appearance: dark
+colors:
+  content: "#1A1512"
+  sidebar: "#14100D"
+  surface: "#241D18"
+  inset: "#100C0A"
+  glass: "#1A151280"
+  ink: "#FFF7EC"
+  text: "#EDE0D0"
+  muted: "#B5A594"
+  hover: "#FFE9D00D"
+  selection: "#FFE9D01F"
+  active: "#FFE9D029"
+  stripe: "#FFE9D008"
+  band: "#0000002E"
+  skeleton: "#FFE9D014"
+  divider: "#FFE9D014"
+  stroke: "#FFE9D02E"
+  shade: "#000000"
+  accent: "#FFB454"
+  on_accent: "#1A1512"
+  link: "#FFC777"
+  success: "#9BD67C"
+  warning: "#FFB454"
+  danger: "#FF8A7A"
+  caution: "#F2D45C"
+  info: "#7FC8E8"
+  special: "#D4A6F2"
+  code: "#FFD89A"
+  danger_fill: "#C8402F"
+  on_danger: "#FFFFFF"
+  wallpaper_dim: "#000000"
+  on_wallpaper: "#FFFFFF"
+  wallpaper_top: "#4A2A18"
+  wallpaper_bottom: "#14100D"
+radii:
+  row: 7
+  control: 8
+  tile: 9
+  pill: 11
+  toast: 13
+  panel: 16
+  card: 18
+  bubble: 22
+terminal:
+  foreground: "#EDE0D0"
+  background: "#1A1512"
+  cursor: "#FFB454"
+  selection: "#5A4030"
+  ansi:
+    - "#241D18"
+    - "#FF8A7A"
+    - "#9BD67C"
+    - "#F2D45C"
+    - "#7FC8E8"
+    - "#D4A6F2"
+    - "#8AD6C4"
+    - "#EDE0D0"
+    - "#8C7B6B"
+    - "#FFB0A4"
+    - "#B9E8A0"
+    - "#FFE48A"
+    - "#A6DCF2"
+    - "#E4C4FA"
+    - "#AEE8DA"
+    - "#FFF7EC"
+syntax:
+  text: "#EDE0D0"
+  comment: "#9A8A79"
+  keyword: "#FFB454"
+  string: "#9BD67C"
+  number: "#F2D45C"
+  type: "#FFD89A"
+  function: "#7FC8E8"
+  variable: "#FF8A7A"
+  constant: "#D4A6F2"

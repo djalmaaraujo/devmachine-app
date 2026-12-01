@@ -363,7 +363,7 @@ struct FileTreeRowView: View {
         let drop: (([NSItemProvider]) -> Bool)?
     }
 
-    static let accent = Color(hex: 0x5AA9E6)
+    static var accent: Color { Color.dmLink }
 
     var body: some View {
         HStack(spacing: m.pt(5)) {

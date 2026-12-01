@@ -20,8 +20,8 @@ final class PackagesPageLogicTests: XCTestCase {
         XCTAssertEqual(PackageRow.pillText(PackagePlacement(target: main, status: .pendingRemove)), "main · pending removal")
         XCTAssertEqual(PackageRow.pillText(PackagePlacement(target: main, status: .appliedAsDependency(of: "gh"))),
                        "main · via gh")
-        XCTAssertEqual(PackageRow.color(for: .applied), .green)
-        XCTAssertEqual(PackageRow.color(for: .pendingInstall), .orange)
+        XCTAssertEqual(PackageRow.color(for: .applied), .dmSuccess)
+        XCTAssertEqual(PackageRow.color(for: .pendingInstall), .dmWarning)
         XCTAssertEqual(PackageRow.color(for: .appliedAsDependency(of: "gh")), .dmMuted)
     }
 

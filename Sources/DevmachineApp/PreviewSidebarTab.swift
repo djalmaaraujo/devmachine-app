@@ -100,7 +100,7 @@ struct PreviewSidebarTab: View {
                     HStack(spacing: m.space.md) {
                         Image(systemName: tunnel.state == .open ? "arrow.left.arrow.right" : "hourglass")
                             .font(.dm(10))
-                            .foregroundStyle(tunnel.state == .open ? Color.green : Color.dmMuted)
+                            .foregroundStyle(tunnel.state == .open ? Color.dmSuccess : Color.dmMuted)
                             .frame(width: m.pt(14))
                         Text(verbatim: "localhost:\(tunnel.localPort) → \(tunnel.key.remotePort)")
                             .font(.dm(12, design: .monospaced))
@@ -152,7 +152,7 @@ struct PreviewSidebarTab: View {
         HStack(spacing: m.space.md) {
             Image(systemName: target.siteURL == nil ? "play.display" : "globe")
                 .font(.dm(11))
-                .foregroundStyle(Color(hex: 0x5AA9E6))
+                .foregroundStyle(Color.dmLink)
                 .frame(width: m.pt(14))
             Text(verbatim: target.title)
                 .font(.dm(12, design: target.siteURL == nil ? .monospaced : .default))
@@ -169,7 +169,7 @@ struct PreviewSidebarTab: View {
             if hasTunnel(target) {
                 Image(systemName: "arrow.left.arrow.right")
                     .font(.dm(9))
-                    .foregroundStyle(Color.green)
+                    .foregroundStyle(Color.dmSuccess)
                     .help("A tunnel to this port is open")
             }
         }

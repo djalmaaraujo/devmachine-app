@@ -317,7 +317,7 @@ struct WidgetEditorView: View {
             Text(verbatim: label).font(.dm(11, weight: .semibold))
             content()
             if let message = model.problem(for: key) {
-                Text(verbatim: message).font(.dm(11)).foregroundStyle(Color.red).fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: message).font(.dm(11)).foregroundStyle(Color.dmDanger).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
@@ -358,7 +358,7 @@ struct WidgetEditorView: View {
             if form.everyLocked(), let harness = PromptHarness(rawValue: form.harness) {
                 DMBanner(
                     message: PermissionModes.warning(form.permissionMode, harness: harness),
-                    systemImage: "exclamationmark.octagon.fill", tint: .red, lineLimit: 4
+                    systemImage: "exclamationmark.octagon.fill", tint: Color.dmDanger, lineLimit: 4
                 ) { EmptyView() }
             }
         }

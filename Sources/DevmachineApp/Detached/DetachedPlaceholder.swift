@@ -13,7 +13,7 @@ struct DetachedPlaceholder: View {
                 .foregroundStyle(Color.dmMuted)
             Text(verbatim: place.placeholderText)
                 .font(.dm(17, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.dmInk)
             HStack(spacing: m.space.md) {
                 DMButton("Show Window", variant: .outline) { DetachedWindows.shared.show(place) }
                 DMButton(place.bringBackTitle) { DetachedWindows.shared.bringBack(place) }

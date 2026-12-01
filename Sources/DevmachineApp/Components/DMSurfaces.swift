@@ -20,14 +20,17 @@ extension View {
     }
 
     /// Frosted glass over the wallpaper: palettes, cards, toasts.
+    /// The material takes the theme's `glass` tint over it, so a card reads
+    /// as one of the theme's surfaces on any photo.
     func dmGlass<S: Shape>(in shape: S, stroke: Color = .dmStroke) -> some View {
-        dmSurface(.ultraThinMaterial, in: shape, stroke: stroke)
+        background(Color.dmGlassTint, in: shape)
+            .dmSurface(.ultraThinMaterial, in: shape, stroke: stroke)
     }
 
     func dmGlass(
         radius: CGFloat, style: RoundedCornerStyle = .circular, stroke: Color = .dmStroke
     ) -> some View {
-        dmSurface(.ultraThinMaterial, radius: radius, style: style, stroke: stroke)
+        modifier(DMRoundedGlass(radius: radius, style: style, stroke: stroke))
     }
 }
 
@@ -43,6 +46,17 @@ private struct DMRoundedSurface<Fill: ShapeStyle>: ViewModifier {
         content.dmSurface(
             fill, in: RoundedRectangle(cornerRadius: m.pt(radius), style: style),
             stroke: stroke, lineWidth: lineWidth)
+    }
+}
+
+private struct DMRoundedGlass: ViewModifier {
+    let radius: CGFloat
+    let style: RoundedCornerStyle
+    let stroke: Color
+    @Environment(\.dmMetrics) private var m
+
+    func body(content: Content) -> some View {
+        content.dmGlass(in: RoundedRectangle(cornerRadius: m.pt(radius), style: style), stroke: stroke)
     }
 }
 
@@ -71,13 +85,13 @@ struct DMChip: View {
     var body: some View {
         Text(verbatim: title)
             .font(.dm(11, weight: .medium))
-            .foregroundStyle(selected ? Color.white : Color.white.opacity(0.7))
+            .foregroundStyle(selected ? Color.dmInk : Color.dmInk.opacity(0.7))
             .padding(.horizontal, m.row.horizontal)
             .padding(.vertical, m.pt(5))
             .dmSurface(
-                selected ? Color.white.opacity(0.18) : Color.white.opacity(0.07),
+                selected ? Color.dmInk.opacity(0.18) : Color.dmInk.opacity(0.07),
                 in: Capsule(),
-                stroke: selected ? Color.accentColor : Color.dmStroke,
+                stroke: selected ? Color.dmAccent : Color.dmStroke,
                 lineWidth: selected ? 1 : 0.5)
             .contentShape(Capsule())
             .onTapGesture(perform: action)

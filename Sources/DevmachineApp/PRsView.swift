@@ -32,7 +32,7 @@ struct PRsView: View {
 
             DMIconButton(
                 systemImage: store.isFavorite(store.selectedOwner) ? "star.fill" : "star",
-                tint: store.isFavorite(store.selectedOwner) ? .yellow : .secondary
+                tint: store.isFavorite(store.selectedOwner) ? Color.dmCaution : .secondary
             ) {
                 store.toggleFavorite(store.selectedOwner)
             }

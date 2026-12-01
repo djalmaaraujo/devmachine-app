@@ -15,7 +15,7 @@ struct TerminalFindBar: View {
     var body: some View {
         DMSearchField(
             prompt: "Find", text: $term, focus: $focused, spacing: 6,
-            textColor: missed ? Color.red.opacity(0.9) : Color.dmRowText, fieldWidth: 180
+            textColor: missed ? Color.dmDanger.opacity(0.9) : Color.dmRowText, fieldWidth: 180
         ) {
             stepButton("chevron.up", forward: false)
                 .keyboardShortcut(.return, modifiers: .shift)

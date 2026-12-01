@@ -52,10 +52,28 @@ final class FileViewerStore: ObservableObject {
     private var cached: [Key: Shown] = [:]
     private var shownAt: [Key: Date] = [:]
     private let highlighter: any FileHighlighter
+    private nonisolated(unsafe) var themeObserver: NSObjectProtocol?
 
     init(host: HostRunner = HostRunner(), highlighter: any FileHighlighter = HighlightJSHighlighter()) {
         self.host = host
         self.highlighter = highlighter
+        themeObserver = NotificationCenter.default.addObserver(
+            forName: ThemeRuntime.didChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.recolor() }
+        }
+    }
+
+    deinit {
+        if let themeObserver { NotificationCenter.default.removeObserver(themeObserver) }
+    }
+
+    /// A new theme has new code colours: what was highlighted is dropped
+    /// and the file on screen is highlighted again.
+    private func recolor() {
+        for key in cached.keys { cached[key]?.highlighted = nil }
+        highlighted = nil
+        highlightIfNeeded()
     }
 
     var path: String? { current?.path }

@@ -39,8 +39,8 @@ struct FocusAnswerEditor: NSViewRepresentable {
         textView.allowsUndo = true
         textView.drawsBackground = false
         textView.font = .systemFont(ofSize: fontSize)
-        textView.textColor = .white
-        textView.insertionPointColor = .white
+        textView.textColor = NSColor.dm(.ink)
+        textView.insertionPointColor = NSColor.dm(.ink)
         textView.textContainerInset = .zero
         textView.textContainer?.lineFragmentPadding = 0
         textView.isVerticallyResizable = true

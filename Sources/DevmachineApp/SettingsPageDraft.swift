@@ -28,6 +28,9 @@ final class SettingsPageDraft: ObservableObject {
     @Published var terminalOpacity = Appearance.defaultTerminalOpacity
     @Published var terminalFontSize = Appearance.defaultTerminalFontSize
     @Published var uiFontScale = Appearance.defaultUIFontScale
+    /// The app's theme, `<package>/<name>`. (`themeID` above is a group of
+    /// wallpaper photos.)
+    @Published var appTheme = ThemeFormat.defaultThemeID
     @Published var keptTerminals = Appearance.defaultKeptTerminals
     @Published var debugLogging = false
     @Published var remoteTerminalMode = RemoteTerminalMode.automatic

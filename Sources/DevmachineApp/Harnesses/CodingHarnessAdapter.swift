@@ -8,7 +8,10 @@ struct HarnessDescriptor: Identifiable, Sendable {
     let title: String
     let shortTitle: String
     let systemImage: String
-    let color: Color
+    /// The harness's tint, named as a colour of the theme so it changes
+    /// with it.
+    let colorToken: ThemeColorToken
+    var color: Color { Color.dm(colorToken) }
     let helpText: String
     /// The workspace package that installs it, nil when there is none.
     /// Only a harness with one can be turned on; every harness is still
@@ -126,7 +129,7 @@ struct ClaudeHarnessAdapter: CodingHarnessAdapter {
         title: "Claude Code",
         shortTitle: "Claude",
         systemImage: "circle.fill",
-        color: .orange,
+        colorToken: .warning,
         helpText: "Claude Code is running in this session",
         packageName: "claude-code"
     )
@@ -150,7 +153,7 @@ struct CodexHarnessAdapter: CodingHarnessAdapter {
         title: "OpenAI Codex",
         shortTitle: "Codex",
         systemImage: "circle.fill",
-        color: .green,
+        colorToken: .success,
         helpText: "OpenAI Codex is running in this session",
         packageName: "codex"
     )
@@ -178,40 +181,40 @@ struct BasicHarnessAdapter: CodingHarnessAdapter {
     var startupCommand: String { executableName }
 
     init(
-        id: HarnessID, title: String, shortTitle: String, color: Color, executableName: String,
+        id: HarnessID, title: String, shortTitle: String, colorToken: ThemeColorToken, executableName: String,
         processNames: Set<String>, packageName: String?
     ) {
         descriptor = HarnessDescriptor(
-            id: id, title: title, shortTitle: shortTitle, systemImage: "circle.fill", color: color,
+            id: id, title: title, shortTitle: shortTitle, systemImage: "circle.fill", colorToken: colorToken,
             helpText: "\(title) is running in this session", packageName: packageName)
         self.executableName = executableName
         self.processNames = processNames
     }
 
     static let pi = BasicHarnessAdapter(
-        id: .pi, title: "Pi", shortTitle: "Pi", color: .purple, executableName: "pi", processNames: ["pi"],
+        id: .pi, title: "Pi", shortTitle: "Pi", colorToken: .special, executableName: "pi", processNames: ["pi"],
         packageName: "pi")
     static let antigravity = BasicHarnessAdapter(
-        id: .antigravity, title: "Antigravity CLI", shortTitle: "Antigravity", color: .blue,
+        id: .antigravity, title: "Antigravity CLI", shortTitle: "Antigravity", colorToken: .info,
         executableName: "agy", processNames: ["agy"], packageName: "antigravity")
     /// The npm launcher is `node`; the program it starts is the native
     /// `opencode`, which is what the process list shows.
     static let opencode = BasicHarnessAdapter(
-        id: .opencode, title: "opencode", shortTitle: "opencode", color: .mint,
+        id: .opencode, title: "opencode", shortTitle: "opencode", colorToken: .caution,
         executableName: "opencode", processNames: ["opencode"], packageName: "opencode")
     /// Kimi Code renames its process to `kimi-code`; a native build may
     /// still show the binary's own name.
     static let kimi = BasicHarnessAdapter(
-        id: .kimi, title: "Kimi Code", shortTitle: "Kimi", color: .indigo,
+        id: .kimi, title: "Kimi Code", shortTitle: "Kimi", colorToken: .code,
         executableName: "kimi", processNames: ["kimi", "kimi-code"], packageName: "kimi-code")
     /// The npm `cline` is a `node` script that starts the native binary,
     /// hard-linked as `.cline`; only that child names the harness.
     static let cline = BasicHarnessAdapter(
-        id: .cline, title: "Cline", shortTitle: "Cline", color: .teal,
+        id: .cline, title: "Cline", shortTitle: "Cline", colorToken: .link,
         executableName: "cline", processNames: ["cline", ".cline"], packageName: "cline")
     /// Herdr holds terminals open for the agents it runs, so a session that
     /// started it is known by it; no package installs it.
     static let herdr = BasicHarnessAdapter(
-        id: .herdr, title: "Herdr", shortTitle: "Herdr", color: .gray,
+        id: .herdr, title: "Herdr", shortTitle: "Herdr", colorToken: .muted,
         executableName: "herdr", processNames: ["herdr"], packageName: nil)
 }

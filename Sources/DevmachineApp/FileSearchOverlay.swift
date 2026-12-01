@@ -78,7 +78,7 @@ struct FileSearchOverlay: View {
         return HStack(spacing: m.space.sm) {
             Text(name)
                 .font(.dm(12))
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(Color.dmInk.opacity(0.9))
             Text(folder)
                 .font(.dm(10))
                 .foregroundStyle(Color.dmMuted)

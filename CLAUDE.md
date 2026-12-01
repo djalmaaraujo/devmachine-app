@@ -39,7 +39,8 @@ comments, commit messages, screenshots or assets.
 
 - `docs/claude/ui.md` — "Page" = a central panel, never a window; the command
   palette (⌘K); reusable structure (Core, HarnessUsageKit, Services); the
-  component library (`DM*`, tokens, `DMMetrics`); hard UI rules (few lines,
+  component library (`DM*`, tokens, `DMMetrics`); themes (never a literal
+  colour, adding a token, built-in theme files, package themes); hard UI rules (few lines,
   gestures, hit-testing, `Text(verbatim:)`, BGTask cards); window toolbar;
   scroll bars; the right panel. Read before any view or component change.
 - `docs/claude/terminals.md` — Terminals (SwiftTerm, `TerminalRegistry`,

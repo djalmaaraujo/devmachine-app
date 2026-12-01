@@ -33,7 +33,7 @@ struct PackageRow: View {
                     DMKindLabel(text: entry.scope)
                     if entry.isLocal { DMKindLabel(text: "local") }
                     if let label = systemFit.label {
-                        DMPill(text: label, color: .orange)
+                        DMPill(text: label, color: Color.dmWarning)
                             .help(Text(verbatim: "It does not run on this machine's system, so it is not offered here."))
                     }
                 }
@@ -88,8 +88,8 @@ struct PackageRow: View {
 
     static func color(for status: PackageStatus) -> Color {
         switch status {
-        case .applied: return .green
-        case .pendingInstall, .pendingRemove: return .orange
+        case .applied: return Color.dmSuccess
+        case .pendingInstall, .pendingRemove: return Color.dmWarning
         case .appliedAsDependency, .available: return .dmMuted
         }
     }
@@ -145,9 +145,9 @@ struct PackageDestinationChips: View {
                             HStack(spacing: m.space.xs) {
                                 Image(systemName: chosen.contains(target) ? "checkmark.circle.fill" : "circle")
                                     .font(.dm(10))
-                                    .foregroundStyle(chosen.contains(target) ? Color.accentColor : Color.dmMuted)
+                                    .foregroundStyle(chosen.contains(target) ? Color.dmAccent : Color.dmMuted)
                                 if installed.contains(target) {
-                                    Circle().fill(Color.green).frame(width: m.pt(6), height: m.pt(6))
+                                    Circle().fill(Color.dmSuccess).frame(width: m.pt(6), height: m.pt(6))
                                 }
                                 Text(verbatim: target.name).font(.dm(11.5))
                             }

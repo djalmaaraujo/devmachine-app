@@ -101,8 +101,9 @@ What is there:
 - Tokens (`DMTokens.swift`): `DMRadius.*` for every corner radius, `DMHitSize.*`
   for icon click areas, `DMSpace`, `DMControlHeight`, `DMIconSize`, `DMRowInset`,
   `DMSectionInset`, `DMCardWidth`, `DMPaneWidth`, all in points at 100%;
-  `Color.dm*` (incl. `dmSelection`, `dmStroke`, `dmActive`). No number literals
-  for radii in views.
+  `Color.dm*` (`Theme.swift`) for every colour. Colours and radii come from the
+  theme being drawn: see "Themes" below. No number literals for radii and no
+  literal colours in views.
 - Metrics (`DMMetrics.swift`): the app's `rem`. One rem is the 13-point body
   size times Settings → Appearance → text size (`uiFontScale`), and every token
   comes back scaled from `@Environment(\.dmMetrics) private var m`:
@@ -182,6 +183,107 @@ Rules:
 - No third-party UI kit (e.g. shadcn ports): they bring a web look, blur-heavy
   overlays and their own window/hosting code, which clash with the hard UI rules
   below.
+
+## Themes
+Every colour and corner radius the app draws comes from the active theme.
+Three ship with the app (`app/obsidian`, the default; `app/daylight`, light;
+`app/campfire`, warm dark) and a Devmachine package can carry more. The format
+(`themes/<name>.yml`, `format: 1`) is the CLI's: `docs/reference/theme-format.md`
+there is the reference.
+
+- **Never write a colour in a view.** No `.white`, `.black`, `.orange`,
+  `Color(hex:)`, `Color(red:…)`, `NSColor(srgbRed:…)`, `Color.accentColor`,
+  `.secondary`, and no fixed `\.colorScheme`. Use a token:
+  - surfaces: `dmContentBg`, `dmSidebarBg`, `dmRaised` (an opaque card or
+    composer), `dmInset` (a code block, a log, a well), `dmGlassTint` (only
+    through `.dmGlass`);
+  - text: `dmInk` (strongest), `dmRowText` (body), `dmMuted` (secondary);
+  - tints over a surface: `dmHover`, `dmSelection`, `dmActive`, `dmStripe`,
+    `dmBand`, `dmSkeleton`, `dmDivider`, `dmStroke`;
+  - `Color.dmInk.opacity(x)` where you would have written
+    `Color.white.opacity(x)`, and `Color.dmShade.opacity(x)` for a shadow or
+    a scrim (never as a fill text sits on);
+  - accent: `dmAccent` with `dmOnAccent` on it, `dmLink`;
+  - status: `dmSuccess`, `dmWarning`, `dmDanger`, `dmCaution`, `dmInfo`,
+    `dmSpecial`, `dmCode`; a destructive button is `dmDangerFill` with
+    `dmOnDanger`;
+  - on the wallpaper, with no card under the text: `dmOnWallpaper`;
+  - text on a status fill or on the island: `Color.dmText(on: .warning)`,
+    which picks whichever of ink and content reads best in that theme.
+  `ThemeColorGuardTests` fails on a literal. The files it lets through are
+  listed there with the reason (wallpaper artwork, demo frames, a colour a
+  widget's own data carries); do not add a view to that list.
+- **Never keep a token in a `static let`** (or any value built once): it
+  would hold the colour of the theme drawn when it was first read. Write
+  `static var name: Color { Color.dmLink }`. A registry entry stores the
+  token (`ThemeColorToken`), not the colour, as `HarnessDescriptor.colorToken`
+  does. The same test fails on it.
+- **Adding a token.** Only when no existing one fits, because it changes
+  the file format every theme author writes. Add the case to
+  `ThemeColorToken` (Core, `Themes/ThemeFormat.swift`), the accessor to
+  `Theme.swift`, the colour to the three files in
+  `Sources/DevmachineCore/Themes/BuiltIn/`, and the same name to the CLI
+  (`internal/themes/contract.go`, its three copies of the built-in files and
+  its docs). Then copy the CLI's `internal/themes/testdata/contract.json`
+  and `themes-list.json` over `Tests/DevmachineCoreTests/Fixtures/
+  theme-contract-1.json` and `themes-list-format-1.json`:
+  `ThemeContractTests` and `ThemeCatalogTests` fail until both sides agree.
+  A new required colour is a new `format`, since older theme files lack it.
+- **The built-in themes are theme files**, read through `ThemeReader` like a
+  package's (`BuiltInThemes`, resources of `DevmachineCore`; the packaged app
+  carries `DevmachineApp_DevmachineCore.bundle` in Contents/Resources, found
+  by `BuiltInThemes.candidateDirectories`, never through `Bundle.module`,
+  which crashes a shipped app). There is no second copy of
+  their colours in code. Change a value there, copy the file to the CLI's
+  `internal/themes/testdata/builtin/`, regenerate its golden list
+  (`UPDATE_GOLDEN=1 go test ./internal/themes`) and copy it back.
+- **Contrast.** Every theme keeps text at WCAG AA: `ThemeContrast.rules`
+  (4.5 for text, ink, muted and link on the surfaces, 3 for status colours),
+  enforced by `ThemeReader` and by `devmachine themes validate`.
+  `ThemeContrastTests` holds the built-ins to more: hovered and selected
+  rows, the terminal palette, code.
+- **How a change reaches the screen** (`ThemeRuntime`, `ThemeStore`). A
+  token read goes through an `ObservationRegistrar`, so a SwiftUI body that
+  read one is drawn again. `DMMetrics` also carries the theme's revision, so
+  every view that reads `\.dmMetrics` is redrawn, including a `Canvas`
+  closure Observation cannot see. AppKit code listens to
+  `ThemeRuntime.didChange` (the file viewer highlights again); a terminal
+  pane is rebuilt because `TerminalPaneView` reads the theme's id.
+  `NSApp.appearance` follows the theme's `appearance`, so native controls,
+  materials, menus and alerts are dark or light with it; each window root
+  takes `.dmThemed()` for the tint. A new hand-built window or panel root
+  takes `.dmThemed()` too.
+- **Choosing.** Settings → Appearance → Theme (`ThemeSettingsView`). A pick
+  is drawn at once as a preview and kept by Save, like the text size
+  (`AppSettings.theme`, `<package>/<name>`).
+- **Package themes fail open.** `ThemeStore` reads
+  `devmachine themes list --format json`. No CLI, a CLI with no `themes`
+  command, a failed run or output the app cannot read all mean "only the
+  built-in themes", with a log line and never an error card. A theme the
+  app's own check refuses is left out and listed under the grid. A package
+  cannot be named `app`.
+- **A picked theme that disappears** draws the default and stays saved, so
+  it returns with its package (`ThemeSelection`). The last package theme
+  drawn is remembered (`UserDefaults` key `rememberedTheme`) so the next
+  launch opens in it before the catalog is read; it is forgotten only once
+  the catalog was read without it.
+- **What a theme does not change:** the wallpaper a person picked (a photo,
+  a named gradient, the painted landscape are artwork; the theme gives the
+  dim over it, the text on it and the gradient shown with no photo), the
+  colour a widget's own data carries, and macOS's window buttons in demo
+  frames.
+- **Terminal and code.** A theme's `terminal` block sets the terminal's
+  foreground, background, cursor, selection and the 16 ANSI colours
+  (`TerminalColors`); without one the terminal takes the content and text
+  colours and SwiftTerm's palette. `syntax` colours highlighted code
+  (`SyntaxColors`); without one it is highlight.js's Atom One for the
+  theme's appearance. The default theme keeps the selection colour the zsh
+  package gives tmux's copy mode.
+- `HarnessUsageKit` cannot read the tokens; `ThemeStore` hands it
+  `HarnessUsageColors` on every change.
+- `DEVMACHINE_RENDER=1 swift test --filter DMComponentsRenderTests` also
+  writes `/tmp/devmachine-components-<theme>.png`, the gallery in each
+  built-in theme: look at all three after touching a component's colours.
 
 ## Hard UI rules
 - **Few lines.** The owner reads a screen full of dividers as noise. Areas

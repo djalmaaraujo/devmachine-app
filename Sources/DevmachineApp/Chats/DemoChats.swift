@@ -355,12 +355,12 @@ struct QuickChatBackdrop<Content: View>: View {
     var body: some View {
         ZStack(alignment: .top) {
             LinearGradient(
-                colors: [Color(hex: 0x2A3442), Color(hex: 0x3B2F3F), Color(hex: 0x1B2230)],
+                colors: [Color.dmWallpaperTop, Color.dmRaised, Color.dmWallpaperBottom],
                 startPoint: .topLeading, endPoint: .bottomTrailing)
             content().padding(.top, m.pt(70))
         }
         .frame(width: m.pt(900), height: m.pt(height))
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 }
 

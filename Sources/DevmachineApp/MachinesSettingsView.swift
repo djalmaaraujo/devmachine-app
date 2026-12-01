@@ -20,7 +20,7 @@ struct MachinesSettingsView: View {
             HStack {
                 Text(verbatim: summary)
                     .font(.dm(11))
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.5))
                 Spacer()
                 DMButton("Add a machine", systemImage: "plus", size: .small) { model.showPage(.addMachine) }
             }
@@ -87,7 +87,7 @@ struct MachinesSettingsView: View {
                 Text(verbatim: "Add a server you already have, or a machine on this Mac to try "
                     + "devmachine without one. Local sessions work either way.")
                     .font(.dm(11.5))
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(Color.dmInk.opacity(0.6))
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 ScrollViewReader { proxy in

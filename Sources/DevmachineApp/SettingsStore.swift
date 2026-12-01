@@ -74,6 +74,7 @@ final class SettingsStore: ObservableObject {
             syncLogLevel()
             syncSSHAgentSocketPreference()
             syncTextSize()
+            syncTheme()
         }
     }
 
@@ -107,6 +108,7 @@ final class SettingsStore: ObservableObject {
         settings = try? JSONDecoder().decode(AppSettings.self, from: data)
         syncSSHAgentSocketPreference()
         syncLogLevel()
+        syncTheme()
     }
 
     private func syncLogLevel() {
@@ -130,6 +132,12 @@ final class SettingsStore: ObservableObject {
         DMFont.scale = effectiveUIFontScale
     }
 
+    /// The saved theme reaches `ThemeStore`, which draws it.
+    private func syncTheme() {
+        guard drivesTextSize else { return }
+        ThemeStore.shared.select(settings?.theme ?? ThemeFormat.defaultThemeID)
+    }
+
     /// Each preview rebuilds the window, so it moves only in the slider's steps.
     func preview(uiFontScale: Double) {
         let stepsPerUnit = 20.0
@@ -148,6 +156,7 @@ final class SettingsStore: ObservableObject {
     func leaveSettingsPage() {
         pageDraft = nil
         previewUIFontScale = nil
+        if drivesTextSize { ThemeStore.shared.preview(nil) }
     }
 
     var isConfigured: Bool { settings != nil }
@@ -159,6 +168,7 @@ final class SettingsStore: ObservableObject {
     func commit(_ draft: SettingsDraft) {
         settings = draft.committedValue
         previewUIFontScale = nil
+        if drivesTextSize { ThemeStore.shared.preview(nil) }
     }
 
     private func save() {

@@ -99,7 +99,7 @@ struct AskWidgetView: View {
                         Image(systemName: "exclamationmark.triangle.fill").font(.dm(10))
                         Text(verbatim: "Could not delete this thread: \(failure)").font(.dm(10.5))
                     }
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(Color.dmDanger)
                     .accessibilityElement(children: .combine)
                 }
                 if mode.isSupported {

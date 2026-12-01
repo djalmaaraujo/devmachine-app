@@ -32,7 +32,7 @@ struct NetworkMapWallpaper: View {
 struct NetworkMapGround: View {
     var body: some View {
         RadialGradient(
-            colors: [Color(hex: 0x161B22), Color(hex: 0x07090C)],
+            colors: [Color.dmWallpaperTop, Color.dmWallpaperBottom],
             center: .center, startRadius: 0, endRadius: 900)
             .allowsHitTesting(false)
     }

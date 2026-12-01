@@ -107,7 +107,7 @@ struct SidebarNavView: View {
             selected: selected,
             trailing: waits ? AnyView(
                 Circle()
-                    .fill(Color(hex: 0x3B82F6))
+                    .fill(Color.dmInfo)
                     .frame(width: m.pt(6), height: m.pt(6))
                     .dmHelp("A session in Code is waiting for you")
             ) : nil,

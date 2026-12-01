@@ -21,7 +21,7 @@ enum DemoUpdateToasts {
         .environmentObject(model)
         .padding(18)
         .background(Color.dmContentBg)
-        .environment(\.colorScheme, .dark)
+        .dmThemed()
     }
 
     private static let suite = "app.devmachine.mac.demo.update-toast"
