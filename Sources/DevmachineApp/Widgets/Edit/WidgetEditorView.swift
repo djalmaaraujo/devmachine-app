@@ -127,6 +127,9 @@ struct WidgetEditorView: View {
             everyField(form.every, label: form.everyLabel()) { v in set { $0.every = v } }
             if form.template == .webPage {
                 field("Zoom", "zoom") { TextField("1", text: Binding(get: { form.zoom }, set: { v in set { $0.zoom = v } })).dmField() }
+                field("Border", "border") {
+                    Toggle("Show the card and its title around the page", isOn: Binding(get: { form.border }, set: { v in set { $0.border = v } }))
+                }
             }
         case .prompt:
             field("Coding agent", "harness") {

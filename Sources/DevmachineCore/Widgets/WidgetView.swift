@@ -89,6 +89,8 @@ public struct WidgetView: Hashable, Sendable {
     public var warnRule: StatusRule?
     public var item = ListItemTemplate()
     public var zoom: Double = 1
+    /// A web page with no border fills its frame: no card, no title row.
+    public var border = true
 
     public init(kind: String) {
         self.kind = kind
@@ -161,6 +163,10 @@ public enum WidgetViewReader {
         view.max = try number(fields, "max") ?? view.max
         if kind == "gauge", let max = view.max, view.min >= max {
             throw WidgetSpecProblem(["min"], "view.min must be below view.max")
+        }
+        if let border = fields["border"] {
+            guard let flag = border.bool else { throw WidgetSpecProblem(["border"], "view.border must be true or false") }
+            view.border = flag
         }
         if let zoom = try number(fields, "zoom") {
             guard (0.5...2).contains(zoom) else { throw WidgetSpecProblem(["zoom"], "view.zoom is between 0.5 and 2") }

@@ -127,6 +127,7 @@
       "max": {"type": "number"}}},
     "markdown": {"accepts": ["text"], "grows": true},
     "web": {"accepts": ["kind:url"], "fields": {
+      "border": {"type": "bool", "default": true},
       "zoom": {"type": "number", "default": 1, "min": 0.5, "max": 2}}},
     "terminal": {"accepts": ["ansi", "text", "kind:session"], "fields": {
       "tail": {"type": "int", "min": 1, "max": 2000}}}

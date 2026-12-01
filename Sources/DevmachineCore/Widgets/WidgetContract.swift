@@ -464,6 +464,7 @@ extension WidgetContract {
             ]),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
+                "border": FieldSpec(type: "bool", defaultValue: .bool(true)),
                 "zoom": FieldSpec(type: "number", defaultValue: .int(1), min: .double(0.5), max: .int(2)),
             ]),
             "terminal": ViewSpec(accepts: ["ansi", "text", "kind:session"], fields: [

@@ -255,7 +255,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     func testEachTemplateShowsItsOwnFields() {
         XCTAssertEqual(filled(.urlStatus).fields, ["title", "url", "every"])
-        XCTAssertEqual(filled(.webPage).fields, ["title", "url", "every", "zoom"])
+        XCTAssertEqual(filled(.webPage).fields, ["title", "url", "every", "zoom", "border"])
         XCTAssertEqual(filled(.session).fields, ["title", "target", "session", "every"])
         XCTAssertEqual(filled(.prompt).fields, ["title", "harness", "permissionMode", "prompt", "target", "every"])
         XCTAssertEqual(filled(.command).fields, ["title", "run", "args", "target", "every", "parse", "view"])

@@ -77,7 +77,23 @@ struct SourceWidgetContent: View {
         WidgetDensity.of(width: size.width / m.pt(1), height: hugs ? 0 : size.height / m.pt(1))
     }
 
+    /// A web page with `border: false` is the page alone, to the edges of
+    /// its frame; the hover handle still moves it.
+    private var isBareWebPage: Bool {
+        source.view.kind == "web" && !source.view.border
+    }
+
     var body: some View {
+        if isBareWebPage {
+            bodyView
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
+        } else {
+            card
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: m.space.sm) {
             header
             bodyView

@@ -81,6 +81,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var value = ""
     public var url = ""
     public var zoom = "1"
+    public var border = true
     public var harness = "claude"
     public var permissionMode = ""
     public var prompt = ""
@@ -126,6 +127,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
             form = InlineWidgetForm(template: inline.view.kind == "web" ? .webPage : .urlStatus)
             form.url = url.url
             form.zoom = inline.viewTree.value["zoom"]?.text ?? "1"
+            form.border = inline.viewTree.value["border"]?.bool ?? true
         case let .prompt(prompt):
             form = InlineWidgetForm(template: .prompt)
             form.harness = prompt.harness.rawValue
@@ -159,7 +161,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
             shown.formUnion(["target", "every", "parse", "view"])
             if usesValue(contract: contract) { shown.insert("value") }
         case .urlStatus: shown.formUnion(["url", "every"])
-        case .webPage: shown.formUnion(["url", "every", "zoom"])
+        case .webPage: shown.formUnion(["url", "every", "zoom", "border"])
         case .prompt: shown.formUnion(["harness", "permissionMode", "prompt", "target", "every"])
         case .session: shown.formUnion(["target", "session", "every"])
         }
@@ -316,6 +318,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         add("    view:", "view")
         add("      kind: \(Self.block(view))", "view")
         if template == .webPage { add("      zoom: \(zoomText)", "zoom") }
+        if template == .webPage, !border { add("      border: false", "border") }
         if usesValue(contract: contract), !value.isEmpty { add("      value: \(Self.block(value))", "value") }
         if contract.layout(of: surface) == "canvas" {
             let grows = contract.viewGrows(view)
