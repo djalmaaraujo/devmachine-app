@@ -42,6 +42,7 @@ final class HomeBoardController: ObservableObject {
     private var handedConfigDirectory: String?
     private let configPath: @Sendable () async -> String?
     private var injectedSources: WidgetSourceController?
+    private var mounts = MountCount()
     private static let log = AppLogChannel(category: "widgets")
 
     init(
@@ -165,6 +166,21 @@ final class HomeBoardController: ObservableObject {
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
         }
+    }
+
+    /// Home moves between windows, and the window it leaves may unmount its
+    /// canvas after the other one mounted: the polls follow the count.
+    func canvasAppeared(providers: AppWidgetProviders) {
+        runtime.providers = providers
+        guard mounts.enter() else { return }
+        runtime.start()
+        sources.start()
+    }
+
+    func canvasDisappeared() {
+        guard mounts.leave() else { return }
+        runtime.stop()
+        sources.stop()
     }
 
     func resolution(of widget: BoardWidget) -> WidgetResolution? {
