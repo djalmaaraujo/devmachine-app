@@ -398,6 +398,8 @@ struct AppWidgetView: View {
             AgentApprovalsWidgetView(size: size, hugs: hugs)
         case "app.agent-sessions":
             AgentSessionsWidgetView(size: size, hugs: hugs)
+        case "app.agent-usage-summary":
+            AgentUsageSummaryWidgetView(size: size)
         default:
             WidgetPlaceholderView(
                 icon: "questionmark.square.dashed", title: "Needs a newer app",

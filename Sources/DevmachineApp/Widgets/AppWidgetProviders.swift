@@ -17,6 +17,8 @@ struct AppWidgetProviders {
             if force { prs?.refresh() }
         case "app/harness-usage":
             usage.refresh(harnessID: UsageHarnessChoice.harness(key.args["harness"] ?? "", states: usage.states), force: true)
+        case "app/agent-usage-summary":
+            usage.refresh(force: force)
         case "app/machines":
             if force { stats.refresh() } else { stats.start() }
         default:

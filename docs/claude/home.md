@@ -485,6 +485,20 @@ holds the rules that apply everywhere; this file is binding for its area.
     session; the title opens All in one. It is as tall as its rows; a cap
     draws the rows that fit over "+N more" (`AgentRowFit`), and under the
     row size it says the counts in one line.
+  - **`app.agent-usage-summary`** (`devmachine-app/agent-usage-summary`,
+    does not grow) is the numbers-only companion of `app.harness-usage`,
+    not a second copy of it: the usage card is one coding agent's limit
+    windows with their bars, and needs 240 pt before it shows a token;
+    this one is tokens alone, added across every agent
+    (`AgentUsageSummary`, Core): today, the last seven days, then one row
+    per agent (when there are two) and per model, as many as the frame
+    has room for (`rowLimit`). At 160x80 it is the two totals. **There is
+    no cost**: `HarnessUsageStore` holds tokens and no prices, so the
+    widget shows none rather than inventing one. Seven days are the day
+    keys from `weekStart` on, so an agent that reports a month still
+    counts seven; models come only from the agents that report them
+    (Claude). Its provider only nudges `HarnessUsageStore.refresh`, which
+    keeps its own 60 s rule.
   - **Reading follows `focus.md`**: a widget is one viewer of `FocusStore`
     only while it is drawn on the Home page in front (`.focusViewer`,
     `FocusViewerHold`, `ViewerLease`). The begin and end pair whatever the
