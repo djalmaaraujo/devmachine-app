@@ -1,0 +1,23 @@
+Sources/DevmachineApp/Widgets/HomeBoardController.swift
+  s_18f1c106805a76::t_59c05a5f39f84b 45,171-185
+Sources/DevmachineCore/MountCount.swift
+  s_18f1c106805a76::t_1f36a590b1b126 1-18
+Tests/DevmachineCoreTests/MountCountTests.swift
+  s_18f1c106805a76::t_a20f54ea825e91 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "01ab49fc3359e12089b7dad43fe3205100c729bf",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
