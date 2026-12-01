@@ -1,0 +1,25 @@
+docs/claude/focus.md
+  s_18f1c106805a76::t_c088663a69fd55 48-52
+docs/claude/home.md
+  s_18f1c106805a76::t_bf4b95651f7688 230-236
+docs/claude/ui.md
+  s_18f1c106805a76::t_9447395efda08a 28-54
+docs/superpowers/specs/2026-12-01-home-pages-second-display-design.md
+  s_18f1c106805a76::t_cb84b0d6cecaf5 163-165,167-168,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "05d1ff67f08e35378ffce98b8420dc33c4a1b228",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
