@@ -261,7 +261,7 @@ menu bar; the app has no code for a particular widget's choices.
   Command template's view picker leaves control views out
   (`InlineWidgetForm.views`): a button needs `every: manual`, which that
   form does not set. A control template writes `every: manual` and no
-  `parse`, and offers Icon and Label.
+  `parse`, and offers Icon and Label; Button also offers Hold.
 - **Approval is unchanged.** An edit that changes what runs (command,
   arguments, target, prompt, session) asks again; title and `every` never
   do (`WidgetEditApprovalTests`).

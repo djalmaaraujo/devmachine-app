@@ -42,6 +42,15 @@ final class ControlWidgetViewsTests: XCTestCase {
         }
     }
 
+    func testAButtonToHoldFitsWithItsHint() {
+        var view = WidgetView(kind: "button")
+        view.hold = true
+        view.label = "Empty the trash right now"
+        assertFits("held button") { size in
+            ControlWidgetView(title: "Trash", source: source(view), state: SourceWidgetState(), size: size, onRun: {})
+        }
+    }
+
     func testAFailedButtonStillFits() {
         var state = SourceWidgetState()
         state.error = .exited(status: 1, stderr: "no such voice")
@@ -103,8 +112,13 @@ final class ControlWidgetViewsTests: XCTestCase {
         answered.output = .text("Tue Dec 1 14:43:13 2026")
         var failed = SourceWidgetState()
         failed.error = .exited(status: 1, stderr: "no such voice")
+        var held = WidgetView(kind: "button")
+        held.icon = "trash.fill"
+        held.label = "Empty trash"
+        held.hold = true
         return [
             { size in AnyView(ControlWidgetView(title: "Say", source: self.source(button), state: answered, size: size, onRun: {})) },
+            { size in AnyView(ControlWidgetView(title: "Trash", source: self.source(held), state: SourceWidgetState(), size: size, onRun: {})) },
             { size in AnyView(ControlWidgetView(title: "Say", source: self.source(button), state: failed, size: size, onRun: {})) },
         ]
     }

@@ -89,3 +89,20 @@ public enum TileCaption {
         return line.count > longest ? String(line.prefix(longest - 1)) + "…" : line
     }
 }
+
+/// A press that counts only once it has been held: a slip of a finger on a
+/// touch display must not run a command that ends or removes something.
+public enum HoldToConfirm {
+    public static let duration: TimeInterval = 1
+
+    /// How far the hold has come, 0...1, which the tile draws as it fills.
+    public static func progress(elapsed: TimeInterval) -> Double {
+        Swift.min(1, Swift.max(0, elapsed / duration))
+    }
+
+    public static func fires(elapsed: TimeInterval) -> Bool {
+        elapsed >= duration
+    }
+
+    public static let hint = "Hold to run"
+}

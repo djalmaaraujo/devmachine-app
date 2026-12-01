@@ -184,6 +184,11 @@ struct WidgetEditorView: View {
         field("Label", "label") {
             TextField(form.title.isEmpty ? "The title" : form.title, text: Binding(get: { form.label }, set: { v in set { $0.label = v } })).dmField()
         }
+        if form.fields.contains("hold") {
+            field("Hold", "hold") {
+                Toggle("Run only after the tile is held for a second", isOn: Binding(get: { form.hold }, set: { v in set { $0.hold = v } }))
+            }
+        }
     }
 
     @ViewBuilder

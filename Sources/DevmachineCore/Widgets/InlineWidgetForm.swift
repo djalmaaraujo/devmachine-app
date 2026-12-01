@@ -106,6 +106,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var session = ""
     public var icon = ""
     public var label = ""
+    public var hold = false
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -171,6 +172,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         form.value = inline.view.value ?? ""
         form.icon = inline.view.icon ?? ""
         form.label = inline.view.label ?? ""
+        form.hold = inline.view.hold
         guard let again = try? form.read(surface: surface, id: "check", contract: contract).get(),
               again.source == inline.source, again.view == inline.view
         else { return nil }
@@ -191,7 +193,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .session: shown.formUnion(["target", "session", "every"])
         case .button:
             shown.formUnion(commandStyle == .shell ? ["shellLine"] : ["run", "args"])
-            shown.formUnion(["target", "icon", "label"])
+            shown.formUnion(["target", "icon", "label", "hold"])
         }
         return shown
     }
@@ -352,6 +354,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         if template.isControl {
             if let icon = Self.trimmed(icon) { add("      icon: \(Self.block(icon))", "icon") }
             if let label = Self.trimmed(label) { add("      label: \(Self.block(label))", "label") }
+            if template == .button, hold { add("      hold: true", "hold") }
         }
         if contract.layout(of: surface) == "canvas" {
             let grows = contract.viewGrows(view)

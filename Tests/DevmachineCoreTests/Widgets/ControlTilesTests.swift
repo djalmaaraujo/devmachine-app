@@ -67,6 +67,21 @@ final class ControlTilesTests: XCTestCase {
         XCTAssertEqual(long?.last, "…")
     }
 
+    func testAHoldFiresOnlyOnceItHasLastedASecond() {
+        XCTAssertEqual(HoldToConfirm.duration, 1)
+        XCTAssertFalse(HoldToConfirm.fires(elapsed: 0))
+        XCTAssertFalse(HoldToConfirm.fires(elapsed: 0.99))
+        XCTAssertTrue(HoldToConfirm.fires(elapsed: 1))
+        XCTAssertTrue(HoldToConfirm.fires(elapsed: 5))
+    }
+
+    func testTheHoldFillsAsItGoesAndNeverPastFull() {
+        XCTAssertEqual(HoldToConfirm.progress(elapsed: -1), 0)
+        XCTAssertEqual(HoldToConfirm.progress(elapsed: 0.25), 0.25)
+        XCTAssertEqual(HoldToConfirm.progress(elapsed: 1), 1)
+        XCTAssertEqual(HoldToConfirm.progress(elapsed: 9), 1)
+    }
+
     func testAButtonIsAControlAndTextIsNot() {
         XCTAssertTrue(ControlViews.isControl("button"))
         XCTAssertFalse(ControlViews.isControl("text"))

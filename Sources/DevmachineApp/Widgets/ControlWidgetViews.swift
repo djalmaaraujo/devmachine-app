@@ -25,8 +25,9 @@ struct ControlWidgetView: View {
         ControlTile(
             icon: ControlSymbol.name(source.view.icon, fallback: ControlViews.defaultIcon(source.view.kind)),
             label: source.view.label ?? title, caption: TileCaption.firstLine(of: state.output),
+            hint: source.view.hold ? HoldToConfirm.hint : nil,
             status: TileStatus.of(isRunning: state.isRunning, error: state.error, lastSuccess: state.lastSuccess, now: now),
-            size: size, onRetry: onRun, action: onRun)
+            size: size, hold: source.view.hold, onRetry: onRun, action: onRun)
             .task(id: state.lastSuccess) {
                 now = Date()
                 try? await Task.sleep(for: .seconds(TileStatus.successShownFor))
@@ -36,16 +37,21 @@ struct ControlWidgetView: View {
 }
 
 /// One large control: an icon and its words, pressed anywhere. Its last
-/// run shows in the top corner; a failure there opens the error.
+/// run shows in the top corner; a failure there opens the error. With
+/// `hold` it fires only after being held, and fills as the hold goes on.
 struct ControlTile: View {
     let icon: String
     let label: String
     var caption: String?
+    /// Shown when no caption is, at every size: how to use the tile.
+    var hint: String?
     let status: TileStatus
     let size: CGSize
+    var hold = false
     var onRetry: (() -> Void)?
     let action: () -> Void
     @State private var showsError = false
+    @State private var holdProgress: Double = 0
     @Environment(\.dmMetrics) private var m
 
     private var layout: ControlTileLayout {
@@ -55,14 +61,43 @@ struct ControlTile: View {
     private var touchTarget: CGFloat { m.pt(ControlTileLayout.touchTarget) }
 
     var body: some View {
-        Button(action: action) { face }
-            .buttonStyle(ControlTilePressStyle())
-            .disabled(status == .running)
+        control
             .overlay(alignment: .topTrailing) { badge }
             .frame(width: size.width, height: size.height)
             .dmGlass(radius: DMRadius.card)
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(verbatim: [label, status.accessibilityText].compactMap { $0 }.joined(separator: ", ")))
+    }
+
+    @ViewBuilder
+    private var control: some View {
+        if hold {
+            face
+                .background(alignment: .leading) {
+                    Rectangle()
+                        .fill(Color.dmActive)
+                        .scaleEffect(x: holdProgress, y: 1, anchor: .leading)
+                        .allowsHitTesting(false)
+                }
+                .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
+                .onLongPressGesture(minimumDuration: HoldToConfirm.duration, maximumDistance: touchTarget) {
+                    holdProgress = 0
+                    action()
+                } onPressingChanged: { pressing in
+                    withAnimation(pressing ? .linear(duration: HoldToConfirm.duration) : .easeOut(duration: 0.15)) {
+                        holdProgress = pressing ? 1 : 0
+                    }
+                }
+                .allowsHitTesting(status != .running)
+                .opacity(status == .running ? 0.6 : 1)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint(Text(verbatim: "Hold for a second to run"))
+                .accessibilityAction(.default, action)
+        } else {
+            Button(action: action) { face }
+                .buttonStyle(ControlTilePressStyle())
+                .disabled(status == .running)
+        }
     }
 
     @ViewBuilder
@@ -102,8 +137,8 @@ struct ControlTile: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
                 .multilineTextAlignment(alignment == .center ? .center : .leading)
-            if layout.showsCaption, let caption {
-                Text(verbatim: caption)
+            if let line = layout.showsCaption ? caption ?? hint : hint {
+                Text(verbatim: line)
                     .font(.dm(11))
                     .foregroundStyle(Color.dmMuted)
                     .lineLimit(1)

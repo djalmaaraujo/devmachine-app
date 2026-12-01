@@ -132,6 +132,7 @@
     "terminal": {"accepts": ["ansi", "text", "kind:session"], "fields": {
       "tail": {"type": "int", "min": 1, "max": 2000}}},
     "button": {"accepts": ["kind:command"], "fields": {
+      "hold": {"type": "bool", "default": false},
       "icon": {"type": "string"},
       "label": {"type": "string"}}}
   },

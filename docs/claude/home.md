@@ -314,6 +314,13 @@ holds the rules that apply everywhere; this file is binding for its area.
     on a press, through the same `runNow`, runner and approval as ▶. Any
     other schedule, or a stream, is refused by the reader. The first line of
     the answer shows under the label when the tile is at least 150 pt high.
+  - **`hold: true` makes a button fire only after a 1 s hold**
+    (`HoldToConfirm`, Core), for a command that ends or removes something.
+    The tile fills from the left as the hold goes on and says "Hold to
+    run" at every size; letting go early runs nothing. It is a field, not a
+    second view kind. `hold` is in the approval hash (only when true, so
+    older approvals stay valid): an edit that drops it from an approved
+    button asks again. Icon and label never ask again.
 - **Inline entries are written back as they were read** (`YAMLTree`: flow or
   block, quoting kept), in the order `id, title, source, view, sizes, fits,
   frame, size, minimized, z`, byte-identical to the CLI's writer; a

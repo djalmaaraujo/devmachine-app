@@ -208,8 +208,19 @@ final class WidgetViewReaderTests: XCTestCase {
             "view.kind \"button\" takes kind:command, and this url source gives status")
     }
 
-    func testAButtonsWordsAreText() {
-        XCTAssertEqual(problem(["kind": .string("button"), "icon": .int(3)], manual())?.message, "view.icon must be text")
+    func testAButtonMayAskToBeHeld() throws {
+        XCTAssertFalse(try read(["kind": .string("button")], manual()).hold)
+        XCTAssertTrue(try read(["kind": .string("button"), "hold": .bool(true)], manual()).hold)
+        XCTAssertEqual(
+            problem(["kind": .string("button"), "hold": .string("yes")], manual())?.message, "view.hold must be true or false")
+        XCTAssertEqual(
+            problem(["kind": .string("text"), "hold": .bool(true)], command(.text))?.message,
+            "view.hold is not a field of a text view")
+    }
+
+    func testAButtonsWordsAreText() throws {
+        XCTAssertEqual(problem(["kind": .string("button"), "icon": .object([:])], manual())?.message, "view.icon must be text")
+        XCTAssertEqual(try read(["kind": .string("button"), "label": .int(3)], manual()).label, "3")
         XCTAssertEqual(problem(["kind": .string("button"), "label": .list([])], manual())?.path, ["label"])
         XCTAssertEqual(
             problem(["kind": .string("text"), "icon": .string("bolt")], command(.text))?.message,

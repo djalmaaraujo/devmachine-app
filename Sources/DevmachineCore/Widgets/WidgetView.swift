@@ -95,6 +95,9 @@ public struct WidgetView: Hashable, Sendable {
     /// and the widget's title.
     public var icon: String?
     public var label: String?
+    /// A button that fires only after being held, for a command that ends
+    /// or removes something.
+    public var hold = false
 
     public init(kind: String) {
         self.kind = kind
@@ -178,6 +181,10 @@ public enum WidgetViewReader {
         }
         view.icon = try words(fields, "icon")
         view.label = try words(fields, "label")
+        if let hold = fields["hold"] {
+            guard let flag = hold.bool else { throw WidgetSpecProblem(["hold"], "view.hold must be true or false") }
+            view.hold = flag
+        }
         if kind == "button" { try checkButton(source) }
         if let item = fields["item"] {
             guard let itemFields = item.object else { throw WidgetSpecProblem(["item"], "view.item must be a mapping") }
@@ -211,8 +218,11 @@ public enum WidgetViewReader {
 
     private static func words(_ fields: [String: WidgetValue], _ key: String) throws -> String? {
         guard let value = fields[key], value != .null else { return nil }
-        guard case let .string(text) = value else { throw WidgetSpecProblem([key], "view.\(key) must be text") }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch value {
+        case .list, .object: throw WidgetSpecProblem([key], "view.\(key) must be text")
+        default: break
+        }
+        let trimmed = value.text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
     }
 

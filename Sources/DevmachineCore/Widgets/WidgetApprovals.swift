@@ -24,14 +24,27 @@ public enum ApprovalSubject {
     /// What the runner checks right before a run and what the card records a
     /// decision for: the same inputs and the same real context as the run.
     public static func hash(for resolved: ResolvedSource, context: [String: String]) throws -> String? {
-        let filled = try subject(resolved.source, values: resolved.values(context: context))
-        return hash(filled.source, environment: filled.environment, packageCommit: resolved.packageCommit)
+        let values = resolved.values(context: context)
+        let filled = try subject(resolved.source, values: values)
+        return hash(
+            filled.source, environment: filled.environment, packageCommit: resolved.packageCommit,
+            view: try viewSubject(resolved.view, values: values))
+    }
+
+    /// What a control view adds to what runs. A button that must be held is
+    /// part of it: a board edit that drops the hold from an approved
+    /// button asks again.
+    static func viewSubject(_ view: WidgetView, values: TemplateValues) throws -> [String: WidgetValue] {
+        var fields: [String: WidgetValue] = [:]
+        if view.kind == ControlViews.button, view.hold { fields["hold"] = .bool(true) }
+        return fields
     }
 
     /// A third-party widget's subject carries its package's commit, so code
     /// that changed under an unchanged widget asks again.
     public static func canonicalJSON(
-        _ source: WidgetSource, environment: [String: String] = [:], packageCommit: String? = nil
+        _ source: WidgetSource, environment: [String: String] = [:], packageCommit: String? = nil,
+        view: [String: WidgetValue] = [:]
     ) -> String? {
         func target(_ target: WidgetTarget) -> WidgetValue {
             switch target {
@@ -70,11 +83,15 @@ public enum ApprovalSubject {
             ]
         }
         if let packageCommit { fields["package_commit"] = .string(packageCommit) }
+        fields.merge(view) { _, added in added }
         return WidgetValue.object(fields).canonicalJSON
     }
 
-    public static func hash(_ source: WidgetSource, environment: [String: String] = [:], packageCommit: String? = nil) -> String? {
-        canonicalJSON(source, environment: environment, packageCommit: packageCommit).map { text in
+    public static func hash(
+        _ source: WidgetSource, environment: [String: String] = [:], packageCommit: String? = nil,
+        view: [String: WidgetValue] = [:]
+    ) -> String? {
+        canonicalJSON(source, environment: environment, packageCommit: packageCommit, view: view).map { text in
             SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
         }
     }
@@ -237,6 +254,12 @@ public enum ApprovalCopy {
         }
     }
 
+    /// A button says how it is pressed instead of naming ▶, which it has not.
+    public static func howOften(_ every: WidgetEvery, view: WidgetView) -> String {
+        guard view.kind == ControlViews.button else { return howOften(every) }
+        return view.hold ? "when you hold its tile for a second" : "when you press its tile"
+    }
+
     private static func word(_ text: String) -> String {
         text.isEmpty || text.contains(where: { $0.isWhitespace || "'\"$`\\;|&<>(){}*?!#~".contains($0) })
             ? RemoteCommands.shellSingleQuoted(text) : text
@@ -262,7 +285,7 @@ public struct ApprovalPrompt: Equatable, Sendable {
             ?? (source: resolved.source, environment: [:])
         what = ApprovalCopy.what(shown.source, environment: shown.environment)
         place = ApprovalCopy.place(shown.source.target)
-        howOften = ApprovalCopy.howOften(resolved.every)
+        howOften = ApprovalCopy.howOften(resolved.every, view: resolved.view)
         thirdPartySource = resolved.trust == .thirdParty ? resolved.packageSourceURL ?? "" : nil
         if case let .prompt(prompt) = shown.source, let mode = prompt.permissionMode, PermissionModes.isDangerous(mode) {
             danger = PermissionModes.warning(mode, harness: prompt.harness)

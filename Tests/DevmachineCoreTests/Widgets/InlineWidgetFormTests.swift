@@ -264,7 +264,7 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(filled(.session).fields, ["title", "target", "session", "every"])
         XCTAssertEqual(filled(.prompt).fields, ["title", "harness", "permissionMode", "prompt", "target", "every"])
         XCTAssertEqual(filled(.command).fields, ["title", "run", "args", "target", "every", "parse", "view"])
-        XCTAssertEqual(filled(.button).fields, ["title", "run", "args", "target", "icon", "label"])
+        XCTAssertEqual(filled(.button).fields, ["title", "run", "args", "target", "icon", "label", "hold"])
         var shell = filled(.command)
         shell.commandStyle = .shell
         XCTAssertEqual(shell.fields, ["title", "shellLine", "target", "every", "parse", "view"])
@@ -387,6 +387,15 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(again.icon, "clock")
         XCTAssertEqual(again.label, "")
         XCTAssertEqual(try again.read(surface: "home", id: "check").get().view, inline.view)
+    }
+
+    func testAHeldButtonIsWrittenReadAndFilledBack() throws {
+        var form = filled(.button)
+        XCTAssertFalse(form.yaml(surface: "home", id: "check").text.contains("hold"))
+        form.hold = true
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertTrue(inline.view.hold)
+        XCTAssertEqual(InlineWidgetForm(inline: inline, surface: "home")?.hold, true)
     }
 
     func testAButtonWithoutWordsWritesNoIconOrLabel() {

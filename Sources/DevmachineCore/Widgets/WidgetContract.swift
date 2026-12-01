@@ -471,6 +471,7 @@ extension WidgetContract {
                 "tail": FieldSpec(type: "int", min: .int(1), max: .int(2000)),
             ]),
             "button": ViewSpec(accepts: ["kind:command"], fields: [
+                "hold": FieldSpec(type: "bool", defaultValue: .bool(false)),
                 "icon": FieldSpec(type: "string"),
                 "label": FieldSpec(type: "string"),
             ]),
