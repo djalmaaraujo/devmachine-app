@@ -514,6 +514,22 @@ final class WidgetSourceControllerTests: XCTestCase {
         XCTAssertEqual(reloaded.history("load").map(\.value), [42])
     }
 
+    func testAStatCardKeepsOnePointPerBucketOfItsWindow() async {
+        command = ScriptedSourceRunner([.success(.output(.number(40))), .success(.output(.number(42))), .success(.output(.number(50)))])
+        controller = makeController()
+        controller.start()
+        controller.update([entry("load", every: .manual, inline: false, view: "stat", parse: .number)])
+        controller.runNow("load")
+        await waitUntil { self.controller.history("load").map(\.value) == [40] }
+        clock = clock.addingTimeInterval(1)
+        controller.runNow("load")
+        await waitUntil { self.controller.history("load").map(\.value) == [42] }
+        clock = clock.addingTimeInterval(120)
+        controller.runNow("load")
+        await waitUntil { self.controller.history("load").map(\.value) == [42, 50] }
+        XCTAssertTrue(controller.history("disk").isEmpty)
+    }
+
     private func contextEntry(_ id: String = "here", args: [String] = ["{{context.path}}"], inline: Bool = false, keys: Set<String>? = nil) -> SourceWidgetEntry {
         let source = WidgetSource.command(CommandSource(
             run: "ls", script: nil, args: args, shell: false, target: .local, every: .interval(60), timeout: 30,

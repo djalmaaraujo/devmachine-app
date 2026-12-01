@@ -105,6 +105,23 @@ struct WidgetEditorView: View {
                     TextField("{{json.used}}", text: Binding(get: { form.value }, set: { v in set { $0.value = v } })).dmField()
                 }
             }
+        case .stat:
+            metricSourceFields(form, old: old)
+            numberLookFields(form, old: old)
+            field("Change since, 1m to 24h (empty: 1h)", "window") {
+                TextField("1h", text: Binding(get: { form.window }, set: { v in set { $0.window = v } })).dmField()
+            }
+            field("A rise is", "good") {
+                Picker(selection: Binding(get: { form.good }, set: { v in set { $0.good = v } })) {
+                    Text(verbatim: "Good").tag(GoodDirection.up.rawValue)
+                    Text(verbatim: "Bad").tag(GoodDirection.down.rawValue)
+                    Text(verbatim: "Neither").tag(GoodDirection.none.rawValue)
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.segmented)
+            }
+            thresholdFields(form, old: old)
         case .urlStatus, .webPage:
             field("Address", "url") {
                 TextField("https://example.com", text: Binding(get: { form.url }, set: { v in set { $0.url = v } })).dmField()
@@ -245,6 +262,72 @@ struct WidgetEditorView: View {
                 TextField("-h", text: Binding(get: { form.args }, set: { v in set { $0.args = v } }), axis: .vertical)
                     .lineLimit(2...6).dmField()
             }
+        }
+    }
+
+    /// A dashboard template's command: the Command form's own fields, with
+    /// the outputs its view takes.
+    @ViewBuilder
+    private func metricSourceFields(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+        let set = { (change: (inout InlineWidgetForm) -> Void) in
+            var next = form
+            change(&next)
+            model.form = .inline(next, old: old)
+        }
+        commandFields(form, old: old)
+        targetPicker(form.target) { v in set { $0.target = v } }
+        everyField(form.every, label: form.everyLabel()) { v in set { $0.every = v } }
+        if form.fields.contains("parse") {
+            field("Output", "parse") {
+                Picker(selection: Binding(get: { form.parse }, set: { v in set { $0.parse = v } })) {
+                    ForEach(form.template.metricParses, id: \.self) { Text(verbatim: $0).tag($0) }
+                } label: {
+                    EmptyView()
+                }
+            }
+        }
+        if form.fields.contains("value") {
+            field("Value", "value") {
+                TextField("{{json.used}}", text: Binding(get: { form.value }, set: { v in set { $0.value = v } })).dmField()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func numberLookFields(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+        let set = { (change: (inout InlineWidgetForm) -> Void) in
+            var next = form
+            change(&next)
+            model.form = .inline(next, old: old)
+        }
+        field("Read as", "format") {
+            Picker(selection: Binding(get: { form.format }, set: { v in set { $0.format = v } })) {
+                ForEach(WidgetContract.current.views[form.view]?.fields?["format"]?.values ?? [], id: \.self) {
+                    Text(verbatim: $0).tag($0)
+                }
+            } label: {
+                EmptyView()
+            }
+        }
+        if form.format == NumberFormat.plain.rawValue {
+            field("Unit", "unit") {
+                TextField("req/s", text: Binding(get: { form.unit }, set: { v in set { $0.unit = v } })).dmField()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func thresholdFields(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+        let set = { (change: (inout InlineWidgetForm) -> Void) in
+            var next = form
+            change(&next)
+            model.form = .inline(next, old: old)
+        }
+        field("Amber from", "warn") {
+            TextField("", text: Binding(get: { form.warn }, set: { v in set { $0.warn = v } })).dmField()
+        }
+        field("Red from (below amber: a low value is the bad one)", "crit") {
+            TextField("", text: Binding(get: { form.crit }, set: { v in set { $0.crit = v } })).dmField()
         }
     }
 

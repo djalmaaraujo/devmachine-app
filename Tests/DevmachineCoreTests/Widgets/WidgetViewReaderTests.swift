@@ -399,4 +399,34 @@ final class WidgetViewReaderTests: XCTestCase {
             problem(launcher(["url": .string("https://example.com"), "run": .string("say")]), .none)?.message,
             "view.run is not a field of a launcher view")
     }
+
+    func testAStatCardReadsItsWindowAndWhichWayIsGood() throws {
+        let stat = try read([
+            "kind": .string("stat"), "value": .string("{{json.used}}"), "format": .string("bytes"), "window": .string("6h"),
+            "good": .string("down"), "warn": .int(80), "crit": .int(95),
+        ], command(.json))
+        XCTAssertEqual(stat.window, 6 * 3600)
+        XCTAssertEqual(stat.good, .down)
+        XCTAssertEqual(stat.format, .bytes)
+        XCTAssertEqual(stat.warn, 80)
+        let plain = try read(["kind": .string("stat")], command(.number))
+        XCTAssertNil(plain.window)
+        XCTAssertEqual(plain.windowSeconds, 3600)
+        XCTAssertEqual(plain.good, .up)
+    }
+
+    func testAStatCardRefusesWhatItCannotDraw() {
+        XCTAssertEqual(problem(["kind": .string("stat"), "window": .string("30s")], command(.number))?.message,
+                       "view.window 30s is outside 1m to 24h")
+        XCTAssertEqual(problem(["kind": .string("stat"), "window": .string("2d")], command(.number))?.message,
+                       "view.window 2d is not a duration such as 1h")
+        XCTAssertEqual(problem(["kind": .string("stat"), "window": .int(60)], command(.number))?.message,
+                       "view.window 60 is not a duration such as 1h")
+        XCTAssertEqual(problem(["kind": .string("stat"), "good": .string("sideways")], command(.number))?.message,
+                       "view.good \"sideways\" is one of up, down, none")
+        XCTAssertEqual(problem(["kind": .string("stat")], command(.json))?.path, ["value"])
+        XCTAssertEqual(problem(["kind": .string("stat")], command(.text))?.path, ["kind"])
+        XCTAssertEqual(problem(["kind": .string("stat"), "min": .int(1)], command(.number))?.message,
+                       "view.min is not a field of a stat view")
+    }
 }

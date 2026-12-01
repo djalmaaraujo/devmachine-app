@@ -125,6 +125,14 @@
       "value": {"type": "template"},
       "unit": {"type": "string"},
       "max": {"type": "number"}}},
+    "stat": {"accepts": ["number", "json"], "fields": {
+      "value": {"type": "template"},
+      "unit": {"type": "string"},
+      "format": {"type": "enum", "default": "plain", "values": ["plain", "percent", "bytes", "duration"]},
+      "window": {"type": "duration", "default": "1h", "min": "1m", "max": "24h"},
+      "good": {"type": "enum", "default": "up", "values": ["up", "down", "none"]},
+      "warn": {"type": "number"},
+      "crit": {"type": "number"}}},
     "markdown": {"accepts": ["text"], "grows": true},
     "web": {"accepts": ["kind:url"], "fields": {
       "border": {"type": "bool", "default": true},

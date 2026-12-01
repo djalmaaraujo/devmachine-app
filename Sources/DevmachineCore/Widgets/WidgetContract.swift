@@ -338,6 +338,8 @@ extension WidgetContract {
         "timeout": timeout,
     ]
     private static let action = FieldSpec(type: "object", required: true, fields: actionFields)
+    private static let numberFormat = FieldSpec(
+        type: "enum", defaultValue: .string("plain"), values: ["plain", "percent", "bytes", "duration"])
     /// One button of a grid: what a press runs, and how its tile looks.
     private static let gridButton = actionFields.merging([
         "label": FieldSpec(type: "string", required: true),
@@ -449,8 +451,7 @@ extension WidgetContract {
             "number": ViewSpec(accepts: ["number", "json", "app/open-pull-requests"], fields: [
                 "value": FieldSpec(type: "template"),
                 "unit": FieldSpec(type: "string"),
-                "format": FieldSpec(
-                    type: "enum", defaultValue: .string("plain"), values: ["plain", "percent", "bytes", "duration"]),
+                "format": numberFormat,
                 "hide_zero": FieldSpec(type: "bool", defaultValue: .bool(false)),
             ], grows: true),
             "gauge": ViewSpec(accepts: ["number", "json"], fields: [
@@ -478,6 +479,15 @@ extension WidgetContract {
                 "value": FieldSpec(type: "template"),
                 "unit": FieldSpec(type: "string"),
                 "max": FieldSpec(type: "number"),
+            ]),
+            "stat": ViewSpec(accepts: ["number", "json"], fields: [
+                "value": FieldSpec(type: "template"),
+                "unit": FieldSpec(type: "string"),
+                "format": numberFormat,
+                "window": FieldSpec(type: "duration", defaultValue: .string("1h"), min: .string("1m"), max: .string("24h")),
+                "good": FieldSpec(type: "enum", defaultValue: .string("up"), values: ["up", "down", "none"]),
+                "warn": FieldSpec(type: "number"),
+                "crit": FieldSpec(type: "number"),
             ]),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [

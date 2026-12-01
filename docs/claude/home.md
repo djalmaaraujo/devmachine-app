@@ -144,7 +144,7 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
   number, status, list, markdown) has a natural height; the others (clock,
-  gauge, sparkline, web, terminal, pull-requests panel, usage panel) do not.
+  gauge, sparkline, stat, web, terminal, pull-requests panel, usage panel) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
     `frame.h` is 0 in memory, and the encoder writes nothing). A written `h` next
@@ -347,6 +347,38 @@ holds the rules that apply everywhere; this file is binding for its area.
     It has no actions, so it never asks for approval and draws in demo
     mode. `AppModel.openLauncher` is the one place a press lands; a board
     hands it down as `onLaunch` (Home, the sidebars, the menu bar popover).
+- **Dashboard views read a number at a glance** (`MetricViews`, Core;
+  `MetricWidgetViews.swift`). They are value views: a card with its title
+  row, over any source that gives what the view accepts. The maths is pure
+  and in Core (`StatModel`); the view only draws. Colours are `Color.dm*`
+  through `MetricColor`, and a colour is never the only cue: an arrow says
+  which way a number moved. Engine stays 1.8, as it did for the control
+  views; the release that ships these decides the bump.
+  - **`warn` and `crit` read in the order written** (`ThresholdLevel`):
+    `warn` below `crit` means a high value is the bad one, `crit` below
+    `warn` means a low one is. With neither, nothing is coloured. `gauge`
+    keeps its own older rule (high is bad).
+  - **`stat`** is one big number with its unit drawn smaller
+    (`StatModel.split`), the change against the oldest point its history
+    holds inside `window` (default 1h, 1m to 24h) as an amount and a percent
+    with an arrow, and the history as a sparkline under it. `good: up | down
+    | none` says which way is good news and colours the change; a change
+    from 0 has no percent. With fewer than two points in the window it says
+    "Collecting history…" instead of inventing a change, and the label
+    names the real age of the older point ("in 12m"), never the window it
+    has not filled yet. It does not grow: the chart takes the height the
+    frame has (`StatLayout`: one line under 44 pt of content, value over
+    change under 96, the chart above).
+- **A view with a past keeps one bounded history** (`SparklineHistory`,
+  120 points, one file per widget under `widget-history/`, keyed by Home
+  page; `WidgetHistoryRule` says which views keep one). A sparkline keeps
+  every value. A view with a window keeps one point per hundredth of it
+  (`append(_:at:every:)`: a value landing in the last point's bucket takes
+  its place), so 120 points always reach back the whole window however
+  often the widget polls. **History is written only when a run answers, and
+  a widget runs only while it is on screen**: a page that is not current, a
+  minimized widget or a closed app leaves a gap, and nothing fills it in
+  later.
 - **`every` cannot be overridden on a control that runs only when
   pressed**: a typed entry of a `button` widget, or of one over `kind:
   none`, refuses it (`EntryOverrideRules.everyProblem`), as the CLI does.

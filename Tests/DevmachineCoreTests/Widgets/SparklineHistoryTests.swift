@@ -20,6 +20,27 @@ final class SparklineHistoryTests: XCTestCase {
         XCTAssertEqual(history.points.last?.value, 129)
     }
 
+    func testABucketKeepsOnlyItsLastValue() {
+        var history = SparklineHistory()
+        for second in [0.0, 5, 35, 36, 40, 80] {
+            history.append(second, at: Date(timeIntervalSince1970: 1_700_000_028 + second), every: 36)
+        }
+        XCTAssertEqual(history.points.map(\.value), [35, 40, 80])
+        XCTAssertEqual(history.points.last?.at, Date(timeIntervalSince1970: 1_700_000_108))
+        history.append(.nan, at: Date(timeIntervalSince1970: 1_700_000_109), every: 36)
+        XCTAssertEqual(history.points.map(\.value), [35, 40, 80], "a value that is not a number replaces nothing")
+    }
+
+    func testBucketsStayBoundedHoweverOftenAWidgetPolls() {
+        var history = SparklineHistory()
+        for second in stride(from: 0.0, to: 36 * 500, by: 5) {
+            history.append(second, at: Date(timeIntervalSince1970: 1_700_000_000 + second), every: 36)
+        }
+        XCTAssertEqual(history.points.count, SparklineHistory.capacity)
+        let reach = history.points.last!.at.timeIntervalSince(history.points.first!.at)
+        XCTAssertGreaterThanOrEqual(reach, 3600, "120 buckets of a hundredth reach back the whole window")
+    }
+
     func testIgnoresValuesThatAreNotNumbers() {
         var history = SparklineHistory()
         history.append(.nan, at: Date())

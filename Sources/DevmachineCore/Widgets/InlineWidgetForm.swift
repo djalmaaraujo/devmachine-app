@@ -11,6 +11,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case toggle
     case buttons
     case launcher
+    case stat
 
     public var id: String { rawValue }
 
@@ -25,6 +26,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .toggle: return "Toggle"
         case .buttons: return "Button grid"
         case .launcher: return "Launcher"
+        case .stat: return "Stat card"
         }
     }
 
@@ -39,6 +41,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .toggle: return "Show on or off, and switch it when you press the tile."
         case .buttons: return "Several buttons in one widget, each with its own command."
         case .launcher: return "Open a web page, a session or a workspace with one press."
+        case .stat: return "One big number, how it moved, and its past under it."
         }
     }
 
@@ -54,6 +57,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .toggle: return "toggle"
         case .buttons: return "button grid"
         case .launcher: return "launcher"
+        case .stat: return "stat card"
         }
     }
 
@@ -61,7 +65,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .webPage, .session: return "large"
         case .button, .toggle, .launcher: return "small"
-        case .command, .urlStatus, .prompt, .buttons: return "medium"
+        case .command, .urlStatus, .prompt, .buttons, .stat: return "medium"
         }
     }
 
@@ -69,8 +73,29 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     public var isControl: Bool {
         switch self {
         case .button, .toggle, .buttons, .launcher: return true
-        case .command, .urlStatus, .webPage, .prompt, .session: return false
+        case .command, .urlStatus, .webPage, .prompt, .session, .stat: return false
         }
+    }
+
+    /// A dashboard view over a command: the Command form's source, with the
+    /// view's own fields instead of a "Shown as" choice.
+    public var metricView: String? {
+        switch self {
+        case .stat: return MetricViews.stat
+        default: return nil
+        }
+    }
+
+    /// What the template's command may print, the first being its default.
+    public var metricParses: [String] {
+        switch self {
+        case .stat: return ["number", "json"]
+        default: return []
+        }
+    }
+
+    public static func metric(for view: String) -> InlineWidgetTemplate? {
+        allCases.first { $0.metricView == view }
     }
 
     /// The menu bar draws one line, so only what can end in one is offered.
@@ -153,6 +178,13 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var launchWorkspace = ""
     public var columns = ""
     public static let mostGridButtons = 12
+    /// A dashboard view's own fields, as text; an empty one is not written.
+    public var unit = ""
+    public var format = "plain"
+    public var window = ""
+    public var good = GoodDirection.up.rawValue
+    public var warn = ""
+    public var crit = ""
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -183,6 +215,12 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .launcher:
             every = "manual"
             view = ControlViews.launcher
+        case .stat:
+            every = "30s"
+        }
+        if let metric = template.metricView {
+            view = metric
+            parse = template.metricParses.first ?? parse
         }
     }
 
@@ -204,7 +242,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
                 form.turnOffLine = off.run ?? ""
                 form.isOn = inline.viewTree.value["is_on"]?.text ?? ""
             default:
-                form = InlineWidgetForm(template: .command)
+                form = InlineWidgetForm(template: InlineWidgetTemplate.metric(for: inline.view.kind) ?? .command)
+                form.readMetricFields(inline.viewTree.value)
             }
             if command.shell {
                 form.commandStyle = .shell
@@ -298,8 +337,49 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .buttons:
             shown.formUnion(["buttons", "columns", "target"])
             shown.formUnion(gridButtons.indices.map(Self.buttonField))
+        case .stat:
+            shown.formUnion(metricSourceFields(contract: contract))
+            shown.formUnion(["unit", "format", "window", "good", "warn", "crit"])
         }
         return shown
+    }
+
+    private func metricSourceFields(contract: WidgetContract) -> Set<String> {
+        var shown: Set<String> = commandStyle == .shell ? ["shellLine"] : ["run", "args"]
+        shown.formUnion(["target", "every"])
+        if template.metricParses.count > 1 { shown.insert("parse") }
+        if usesValue(contract: contract) { shown.insert("value") }
+        return shown
+    }
+
+    /// The view fields a dashboard template writes, in the order written,
+    /// with the form field each one's problem lands on.
+    private var metricLines: [(key: String, text: String, field: String)] {
+        var lines: [(String, String, String)] = []
+        func add(_ key: String, _ text: String, _ field: String, unless skipped: String = "") {
+            guard let value = Self.trimmed(text), value != skipped else { return }
+            lines.append((key, value, field))
+        }
+        switch template {
+        case .stat:
+            add("unit", unit, "unit")
+            add("format", format, "format", unless: "plain")
+            add("window", window, "window")
+            add("good", good, "good", unless: GoodDirection.up.rawValue)
+            add("warn", warn, "warn")
+            add("crit", crit, "crit")
+        default: break
+        }
+        return lines
+    }
+
+    private mutating func readMetricFields(_ view: WidgetValue) {
+        unit = view["unit"]?.text ?? ""
+        format = view["format"]?.text ?? "plain"
+        window = view["window"]?.text ?? ""
+        good = view["good"]?.text ?? GoodDirection.up.rawValue
+        warn = view["warn"]?.text ?? ""
+        crit = view["crit"]?.text ?? ""
     }
 
     public var fields: Set<String> { fields() }
@@ -313,7 +393,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button, .toggle, .buttons, .launcher: kind = "command"
+        case .command, .button, .toggle, .buttons, .launcher, .stat: kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
         case .session: kind = "session"
@@ -344,7 +424,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
 
     public static func views(for parse: String, layout: String, contract: WidgetContract = .current) -> [String] {
         contract.views.keys.filter { kind in
-            !kind.hasPrefix("app.") && !ControlViews.isControl(kind)
+            !kind.hasPrefix("app.") && !ControlViews.isControl(kind) && !MetricViews.isMetric(kind)
                 && contract.view(kind, accepts: parse, sourceKind: "command")
                 && (layout != "slot" || contract.slotEntry.views.contains(kind))
                 && (contract.views[kind]?.layouts.map { $0.contains(layout) } ?? true)
@@ -412,7 +492,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         add("    title: \(Self.block(title))", "title")
         let mainField: String
         switch template {
-        case .command, .button: mainField = commandStyle == .shell ? "shellLine" : "run"
+        case .command, .button, .stat: mainField = commandStyle == .shell ? "shellLine" : "run"
         case .toggle: mainField = "shellLine"
         case .buttons: mainField = "buttons"
         case .launcher: mainField = "launchKind"
@@ -422,7 +502,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         }
         add("    source:", mainField)
         switch template {
-        case .command, .button:
+        case .command, .button, .stat:
             add("      kind: command", commandStyle == .shell ? "shellLine" : "run")
             if commandStyle == .shell {
                 add("      run: \(Self.block(shellLine))", "shellLine")
@@ -466,6 +546,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         if template == .webPage { add("      zoom: \(zoomText)", "zoom") }
         if template == .webPage, !border { add("      border: false", "border") }
         if usesValue(contract: contract), !value.isEmpty { add("      value: \(Self.block(value))", "value") }
+        for line in metricLines {
+            add("      \(line.key): \(Self.isNumber(line.text) ? line.text : Self.block(line.text))", line.field)
+        }
         if template == .buttons {
             if let columns = Self.trimmed(columns) { add("      columns: \(Self.block(columns))", "columns") }
             add("      buttons:", "buttons")
@@ -533,6 +616,12 @@ public struct InlineWidgetForm: Equatable, Sendable {
     private static func trimmed(_ text: String) -> String? {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return value.isEmpty ? nil : value
+    }
+
+    /// A number is written bare so the reader takes it as one; anything
+    /// else is quoted, and the reader says what is wrong with it.
+    private static func isNumber(_ text: String) -> Bool {
+        text.wholeMatch(of: /-?[0-9]+(\.[0-9]+)?/) != nil
     }
 
     private static func block(_ value: String) -> String { YAMLScalarStyle.text(value, in: .block, quoteYAML11Words: true) }

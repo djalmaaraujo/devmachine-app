@@ -18,7 +18,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -275,7 +275,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -528,5 +528,56 @@ final class InlineWidgetFormTests: XCTestCase {
         for parse in ["text", "lines", "number", "json", "ansi"] {
             XCTAssertFalse(InlineWidgetForm.views(for: parse, layout: "canvas").contains("button"), parse)
         }
+    }
+
+    func testTheCommandTemplateNeverOffersADashboardView() {
+        for parse in ["number", "json"] {
+            XCTAssertFalse(InlineWidgetForm.views(for: parse, layout: "canvas").contains("stat"), parse)
+        }
+    }
+
+    func testAStatCardWritesOnlyTheFieldsThatWereFilled() throws {
+        var form = filled(.stat)
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "unit", "format", "window", "good", "warn", "crit"])
+        var text = form.yaml(surface: "home", id: "check").text
+        XCTAssertTrue(text.contains("kind: stat"))
+        XCTAssertTrue(text.contains("parse: number"))
+        for key in ["unit:", "  format:", "window:", "good:", "warn:", "crit:"] { XCTAssertFalse(text.contains(key), key) }
+        XCTAssertTrue(text.contains("frame: {x: 0, y: 0, w: 320, h: 160}"), "a stat card fills its frame")
+
+        form.parse = "json"
+        form.value = "{{json.used}}"
+        form.format = "bytes"
+        form.window = "6h"
+        form.good = "down"
+        form.warn = "80"
+        form.crit = "95.5"
+        XCTAssertTrue(form.fields.contains("value"))
+        text = form.yaml(surface: "home", id: "check").text
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.kind, "stat")
+        XCTAssertEqual(inline.view.window, 6 * 3600)
+        XCTAssertEqual(inline.view.good, .down)
+        XCTAssertEqual(inline.view.format, .bytes)
+        XCTAssertEqual(inline.view.crit, 95.5)
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .stat)
+        XCTAssertEqual(again.window, "6h")
+        XCTAssertEqual(again.good, "down")
+        XCTAssertEqual(again.warn, "80")
+        XCTAssertEqual(again.crit, "95.5")
+        XCTAssertEqual(again.value, "{{json.used}}")
+        XCTAssertEqual(again.yaml(surface: "home", id: "check").text, text)
+    }
+
+    func testAStatCardProblemLandsOnItsField() {
+        var form = filled(.stat)
+        form.window = "5s"
+        guard case let .failure(window) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(window.field, "window")
+        form.window = ""
+        form.warn = "high"
+        guard case let .failure(warn) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(warn.field, "warn")
     }
 }

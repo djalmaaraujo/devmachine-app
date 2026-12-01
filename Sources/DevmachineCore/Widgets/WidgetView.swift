@@ -126,6 +126,11 @@ public struct WidgetView: Hashable, Sendable {
     public var columns: Int?
     /// What a launcher opens on a press. It runs nothing.
     public var launch: LauncherTarget?
+    /// How far back a view with a past looks, in seconds; nil is the
+    /// view's own default.
+    public var window: TimeInterval?
+    /// Whether a stat card's rise is good news.
+    public var good = GoodDirection.up
 
     public init(kind: String) {
         self.kind = kind
@@ -145,6 +150,10 @@ public struct WidgetView: Hashable, Sendable {
 
     public func action(_ key: String) -> ViewAction? {
         actions.first { $0.key == key }
+    }
+
+    public var windowSeconds: TimeInterval {
+        window ?? StatModel.defaultWindow
     }
 }
 
@@ -227,6 +236,15 @@ public enum WidgetViewReader {
         if let hold = fields["hold"] {
             guard let flag = hold.bool else { throw WidgetSpecProblem(["hold"], "view.hold must be true or false") }
             view.hold = flag
+        }
+        if let spec = known["window"], let written = fields["window"], written != .null {
+            view.window = try duration(written, "window", spec: spec)
+        }
+        if let spec = known["good"], let written = fields["good"], written != .null {
+            guard let direction = GoodDirection(rawValue: written.text) else {
+                throw WidgetSpecProblem(["good"], "view.good \"\(written.text)\" is one of \((spec.values ?? []).joined(separator: ", "))")
+            }
+            view.good = direction
         }
         if kind == "button" { try checkButton(source) }
         if kind == ControlViews.toggle {
@@ -370,6 +388,19 @@ public enum WidgetViewReader {
             }
         }
         return nil
+    }
+
+    /// A Go duration inside the field's own limits, such as `1h`.
+    private static func duration(_ value: WidgetValue, _ key: String, spec: WidgetContract.FieldSpec) throws -> TimeInterval {
+        let low = spec.min?.string ?? "1m"
+        let high = spec.max?.string ?? "24h"
+        guard case let .string(text) = value, let seconds = GoDuration.seconds(text) else {
+            throw WidgetSpecProblem([key], "view.\(key) \(value.text) is not a duration such as \(spec.defaultValue?.text ?? "1h")")
+        }
+        guard seconds >= GoDuration.seconds(low) ?? 60, seconds <= GoDuration.seconds(high) ?? 86_400 else {
+            throw WidgetSpecProblem([key], "view.\(key) \(text) is outside \(low) to \(high)")
+        }
+        return seconds
     }
 
     private static func number(_ fields: [String: WidgetValue], _ key: String) throws -> Double? {

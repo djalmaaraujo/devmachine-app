@@ -140,7 +140,7 @@ final class WidgetSourceController: ObservableObject {
             stopStream(id)
             heldStreams.remove(id)
         }
-        for entry in next where entry.source.view.kind == "sparkline" && histories[entry.id] == nil {
+        for entry in next where WidgetHistoryRule.keeps(entry.source.view) && histories[entry.id] == nil {
             histories[entry.id] = historyStore.load(surface: historySurface, id: entry.id)
         }
         replaceJobs()
@@ -474,9 +474,13 @@ final class WidgetSourceController: ObservableObject {
     }
 
     private func record(_ output: SourceOutput, id: String, view: WidgetView) {
-        guard view.kind == "sparkline", let value = try? ValueExtraction.number(from: output, view: view) else { return }
+        guard WidgetHistoryRule.keeps(view), let value = try? ValueExtraction.number(from: output, view: view) else { return }
         var history = histories[id] ?? SparklineHistory()
-        history.append(value, at: now())
+        if let bucket = WidgetHistoryRule.bucket(view) {
+            history.append(value, at: now(), every: bucket)
+        } else {
+            history.append(value, at: now())
+        }
         histories[id] = history
         let saved = history
         let store = historyStore

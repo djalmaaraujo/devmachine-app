@@ -1,7 +1,7 @@
 import Foundation
 
-/// One value a sparkline drew, with the time it arrived, so a saved history
-/// keeps its spacing across launches.
+/// One value a widget with a past drew, with the time it arrived, so a saved
+/// history keeps its spacing across launches.
 public struct SparklinePoint: Codable, Equatable, Sendable {
     public let at: Date
     public let value: Double
@@ -12,8 +12,8 @@ public struct SparklinePoint: Codable, Equatable, Sendable {
     }
 }
 
-/// A sparkline's last `capacity` points; a widget keeps a bounded past however
-/// long the app runs.
+/// A widget's last `capacity` points (a sparkline, a stat card); a widget
+/// keeps a bounded past however long the app runs.
 public struct SparklineHistory: Codable, Equatable, Sendable {
     public static let capacity = 120
 
@@ -27,6 +27,20 @@ public struct SparklineHistory: Codable, Equatable, Sendable {
         guard value.isFinite else { return }
         points.append(SparklinePoint(at: date, value: value))
         if points.count > Self.capacity { points.removeFirst(points.count - Self.capacity) }
+    }
+
+    /// Keeps one point per `bucket` seconds: a value landing in the last
+    /// point's bucket takes its place. So `capacity` points reach back
+    /// `capacity` buckets however often the widget polls.
+    public mutating func append(_ value: Double, at date: Date, every bucket: TimeInterval) {
+        guard value.isFinite else { return }
+        if let last = points.last, Self.sameBucket(last.at, date, bucket) { points.removeLast() }
+        append(value, at: date)
+    }
+
+    static func sameBucket(_ a: Date, _ b: Date, _ bucket: TimeInterval) -> Bool {
+        guard bucket > 0 else { return false }
+        return (a.timeIntervalSince1970 / bucket).rounded(.down) == (b.timeIntervalSince1970 / bucket).rounded(.down)
     }
 }
 

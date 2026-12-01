@@ -253,6 +253,8 @@ private struct OutputView: View {
             StatusWidgetView(view: view, output: output, density: density, hugs: hugs)
         case "sparkline":
             SparklineWidgetView(view: view, output: output, history: history, density: density)
+        case MetricViews.stat:
+            StatWidgetView(view: view, output: output, history: history, density: density)
         case "list":
             ListWidgetView(template: view.item, output: output, density: density, hugs: hugs)
         case "markdown":

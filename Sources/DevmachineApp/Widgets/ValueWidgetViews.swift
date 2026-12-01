@@ -12,7 +12,7 @@ enum WidgetLevelColor {
     }
 }
 
-private struct ValueErrorText: View {
+struct ValueErrorText: View {
     let error: any Error
     let density: WidgetDensity
 
@@ -170,19 +170,32 @@ extension SparklineWidgetView {
     }
 }
 
-private struct SparklineShape: Shape {
+/// `fromZero` keeps 0 on the chart, as a sparkline of a load does; without
+/// it the line uses the whole height for the values it has, and a flat one
+/// runs through the middle. `closes` adds the area under the line.
+struct SparklineShape: Shape {
     let values: [Double]
     let top: Double?
+    var fromZero = true
+    var closes = false
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
         guard values.count > 1 else { return path }
-        let low = min(0, values.min() ?? 0)
+        let least = values.min() ?? 0
+        let low = fromZero ? min(0, least) : least
         let high = max(top ?? values.max() ?? 1, low + 1e-9)
+        let flat = !fromZero && high - low <= 1e-9
         for (index, value) in values.enumerated() {
             let x = rect.minX + rect.width * CGFloat(index) / CGFloat(values.count - 1)
-            let y = rect.maxY - rect.height * CGFloat((min(value, high) - low) / (high - low))
+            let share = flat ? 0.5 : CGFloat((min(value, high) - low) / (high - low))
+            let y = rect.maxY - rect.height * share
             if index == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
+        }
+        if closes {
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            path.closeSubpath()
         }
         return path
     }
