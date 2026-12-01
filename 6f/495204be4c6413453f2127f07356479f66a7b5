@@ -1,0 +1,19 @@
+docs/superpowers/specs/2026-12-01-home-pages-second-display-design.md
+  s_18f1c106805a76::t_37278c71355308 10-12,15-25,48-51,57-59,190-211,248-249,253-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6f495204be4c6413453f2127f07356479f66a7b5",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
