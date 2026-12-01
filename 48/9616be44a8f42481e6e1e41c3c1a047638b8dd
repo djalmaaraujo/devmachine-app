@@ -1,0 +1,55 @@
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_ddaa85beda81f3 132-143,353-369
+Sources/DevmachineApp/Widgets/MetricWidgetViews.swift
+  s_18f1c106805a76::t_43c69b17a16b97 20-29,246-352
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_eebba26beed4e5 88-93,124,162-163,268-269
+Sources/DevmachineApp/Widgets/WidgetSourceController.swift
+  s_18f1c106805a76::t_416ceecc42e968 470,477-480,482-485,487-492
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_6502f0e843b821 16,33,50,68,76,84,94,103,200-202,235,363-365,400-404,418-423,437,536,546
+Sources/DevmachineCore/Widgets/MetricViews.swift
+  s_18f1c106805a76::t_10117a34726d19 8,10,55,58-59,61-65,231-376
+Sources/DevmachineCore/Widgets/SparklineHistory.swift
+  s_18f1c106805a76::t_39dc92aae1577d 8-14,16,19-21,25-26,52-78
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_44027a5e21d49b 500-506
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_0f024e74b1f578 138-139,162-166,224,259-266
+Tests/DevmachineAppTests/MetricWidgetViewsTests.swift
+  s_18f1c106805a76::t_84faa6f0c0b523 50-59,61-62,106-145
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_bd3ada595dcf01 8
+Tests/DevmachineAppTests/WidgetSourceControllerTests.swift
+  s_18f1c106805a76::t_c30fa15e5a774c 533-553
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_fe2d6a41c35166 143-148
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_09d430649d9749 21,278,617-649
+Tests/DevmachineCoreTests/Widgets/UptimeModelTests.swift
+  s_18f1c106805a76::t_b0b77b8c203626 1-151
+Tests/DevmachineCoreTests/Widgets/WidgetContractTests.swift
+  s_18f1c106805a76::t_f8805f50c49363 21
+Tests/DevmachineCoreTests/Widgets/WidgetViewReaderTests.swift
+  s_18f1c106805a76::t_31046dc63ab549 459-490
+docs/claude/home.md
+  s_18f1c106805a76::t_1d973cef933832 146,382-399,409-412
+docs/claude/widgets.md
+  s_18f1c106805a76::t_3831c245753aba 255,264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "489616be44a8f42481e6e1e41c3c1a047638b8dd",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
