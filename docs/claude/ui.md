@@ -51,6 +51,12 @@ When the owner asks for a feature or "a page", he wants something that loads
   no sidebar beside it.
 - A session picked in a detached window opens in the main window, which
   comes forward.
+- **A detached window never takes key by a click** (`DetachedPanel`: a
+  non-activating panel, key only when a text field needs it, never main).
+  As a plain window it took key on every touch, and the next click on a
+  session row in the main window was spent giving key back: the row needed
+  two clicks. It also means a touch on the control panel does not take the
+  keyboard away from the terminal.
 
 ## Command palette (⌘K)
 - `CommandRegistry` builds every command from a `PaletteContext` (plain values:
