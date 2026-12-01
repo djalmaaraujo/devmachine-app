@@ -1,0 +1,45 @@
+Sources/DevmachineApp/AppModel.swift
+  s_18f1c106805a76::t_893d4f8c3b53de 1177-1179
+Sources/DevmachineApp/ContentView.swift
+  s_18f1c106805a76::t_228552f8154ba2 376,386-391,405,440-445,448-449,505-515
+Sources/DevmachineApp/Detached/DetachedPlaceholder.swift
+  s_18f1c106805a76::t_402c5291b6f722 1-25
+Sources/DevmachineApp/Detached/DetachedPlaces.swift
+  s_18f1c106805a76::t_301b64f679018d 1-65
+Sources/DevmachineApp/Detached/DetachedRoot.swift
+  s_18f1c106805a76::t_98ffa4e5fffb05 1-55
+Sources/DevmachineApp/Detached/DetachedWindows.swift
+  s_18f1c106805a76::t_007bf89eec43e8 1-116
+Sources/DevmachineApp/DevmachineApp.swift
+  s_18f1c106805a76::t_907b96356b70da 25,85-123,211,304-310
+Sources/DevmachineApp/Focus/FocusIsland.swift
+  s_18f1c106805a76::t_7a2cbbc00db732 221-227
+Sources/DevmachineApp/Focus/FocusPage.swift
+  s_18f1c106805a76::t_31736cfbaea0d8 88
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_c7f37da59f438f 27,78,80,93-99,121
+Sources/DevmachineCore/DetachedWindowPlacement.swift
+  s_18f1c106805a76::t_ae0e24dc30fe8d 1-36
+Tests/DevmachineAppTests/DetachedPlacesTests.swift
+  s_18f1c106805a76::t_bee9f2e25ae9ea 1-43
+Tests/DevmachineAppTests/UsageLayoutTests.swift
+  s_18f1c106805a76::t_12f0925b4a3036 29-37
+Tests/DevmachineCoreTests/DetachedWindowPlacementTests.swift
+  s_18f1c106805a76::t_8faeca8d77851a 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "211eae7e3e1890be925825250e198fed5d6044b8",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
