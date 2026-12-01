@@ -1,0 +1,52 @@
+Sources/DevmachineApp/Widgets/AgentWidgetViews.swift
+  s_18f1c106805a76::t_bcbb2778afd998 1-401
+Sources/DevmachineCore/Focus/AgentWidgets.swift
+  s_18f1c106805a76::t_acf6ab4a46b0a6 1-202
+  s_18f1c106805a76::t_b1a07aabdc93f7 203-238
+Sources/DevmachineCore/Widgets/AppHomeWidgets.swift
+  s_18f1c106805a76::t_41f926cfdc5826 1-71
+Sources/DevmachineApp/Focus/FocusStore.swift
+  s_18f1c106805a76::t_65bf92ea823a7e 188-194,204-208
+Sources/DevmachineApp/Widgets/AppWidgetViews.swift
+  s_18f1c106805a76::t_7423a55b4ddccd 397-398
+Sources/DevmachineApp/Widgets/HomeBoardController.swift
+  s_18f1c106805a76::t_0ea6adb138df14 409
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_fa210957cc2d3d 282
+Sources/DevmachineApp/Widgets/WidgetChromeView.swift
+  s_18f1c106805a76::t_16e6104305bba1 235
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_c26c3206e3a746 423,448
+Tests/DevmachineAppTests/AgentWidgetViewsTests.swift
+  s_18f1c106805a76::t_8b055890370fe4 1-252
+Tests/DevmachineCoreTests/AgentWidgetsTests.swift
+  s_18f1c106805a76::t_dc36aa39b0ee86 1-183
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_fd82467e584e51 67-68,100
+Tests/DevmachineCoreTests/Widgets/AppHomeWidgetsTests.swift
+  s_18f1c106805a76::t_7c9374844488d9 1-97
+Tests/DevmachineCoreTests/Widgets/WidgetSourceReaderTests.swift
+  s_18f1c106805a76::t_6db6d3a94dd9fd 267
+docs/claude/focus.md
+  s_18f1c106805a76::t_3adc2fc83ff6bb 60-67
+docs/claude/home.md
+  s_18f1c106805a76::t_35e2904af4d69f 428-484
+docs/claude/widgets.md
+  s_18f1c106805a76::t_59fc3000003466 52-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "25aa32d14f395f762c626b99d1627e42383bac1a",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
