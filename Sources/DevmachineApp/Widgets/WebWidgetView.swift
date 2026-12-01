@@ -37,17 +37,19 @@ struct WebWidgetView: View {
     let every: TimeInterval?
     @State private var reloads = 0
     @Environment(\.dmMetrics) private var m
+    @Environment(\.homePageIsCurrent) private var isOnCurrentPage
 
     private struct Schedule: Equatable {
         let address: String
         let every: TimeInterval?
+        var paused = false
     }
 
     var body: some View {
         WidgetWebPage(address: address, zoom: zoom, reloads: reloads)
             .clipShape(RoundedRectangle(cornerRadius: max(0, m.radius.card - m.space.lg)))
-            .task(id: Schedule(address: address, every: every)) {
-                guard let every, every > 0 else { return }
+            .task(id: Schedule(address: address, every: every, paused: !isOnCurrentPage)) {
+                guard let every, every > 0, isOnCurrentPage else { return }
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .seconds(every))
                     if !Task.isCancelled { reloads += 1 }

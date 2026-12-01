@@ -49,11 +49,20 @@ holds the rules that apply everywhere; this file is binding for its area.
   only the order and the current page; a page it does not list goes last, a
   listed page with no file is dropped. Nothing is kept in demo mode or under
   XCTest.
-- **One page is alive.** `HomeBoardController` holds one `store`, for
-  `current`; `show(_:)` flushes the page it leaves, then opens the other.
-  One runtime driver and one `WidgetSourceController` serve every page, so a
-  page that is not on screen runs nothing. Sparkline history is kept under
-  the page's id (`keepHistory(under:)`); the first page keeps `home`.
+- **A page seen stays open; only the current one runs.** Every page shown
+  since launch keeps its `BoardStore`, its watcher, its own
+  `WidgetSourceController` and its drawn canvas (`openPages`,
+  `store(for:)`, `sources(for:)`), a canvas width off screen. Turning the
+  page slides to what is already there: nothing is fetched or drawn again,
+  and a web page is not loaded again. A page that is not current reports
+  every widget as off screen (`isCurrent`), so its polls and streams stop and
+  its last values stay; a web widget does not reload there
+  (`\.homePageIsCurrent`). Only the current page sets the runtime driver's
+  jobs. `show(_:)` flushes the page it leaves. Sparkline history is kept
+  under the page's id (`keepHistory(under:)`); the first page keeps `home`.
+- **A web view with `border: false` is the page alone** (contract field of
+  `web`, default true): no card, no title row, the page to the edges of its
+  frame. The hover handle still moves it. The editor has the toggle.
 - **Only the first page gets the default board and `places`.** A new page is
   an empty board. The gallery, the editor and reset act on the current page.
 - **A page whose file is gone is left without a flush**

@@ -13,6 +13,7 @@ struct HomeJobsTrigger: Equatable {
     let board: Board?
     let catalog: WidgetCatalog?
     let visible: CGSize
+    var isCurrent = true
 }
 
 struct HomeCanvasView: View {
@@ -45,16 +46,20 @@ struct HomeCanvasView: View {
         return GeometryReader { proxy in
             let size = CGSize(width: proxy.size.width, height: max(0, proxy.size.height - topInset))
             ZStack(alignment: .topLeading) {
-                if let store = controller.store {
-                    BoardCanvasLayer(
-                        controller: controller, store: store, catalog: catalog, canvasSize: size,
-                        referenceWidth: referenceWidth(size.width), clockRect: $clockRect, editing: $editing,
-                        dragging: $widgetDragging)
-                        .offset(y: topInset)
-                        .id(controller.current.id)
-                        .transition(.asymmetric(
-                            insertion: .move(edge: controller.pageDirection > 0 ? .trailing : .leading),
-                            removal: .move(edge: controller.pageDirection > 0 ? .leading : .trailing)))
+                ForEach(controller.openPages) { page in
+                    if let store = controller.store(for: page) {
+                        let isCurrent = page == controller.current
+                        BoardCanvasLayer(
+                            controller: controller, store: store, sources: controller.sources(for: page),
+                            isCurrent: isCurrent, catalog: catalog, canvasSize: size,
+                            referenceWidth: referenceWidth(size.width), clockRect: $clockRect, editing: $editing,
+                            dragging: $widgetDragging)
+                            .environment(\.homePageIsCurrent, isCurrent)
+                            .offset(x: pageOffset(page, width: proxy.size.width), y: topInset)
+                            .allowsHitTesting(isCurrent)
+                            .accessibilityHidden(!isCurrent)
+                            .transition(.move(edge: controller.pageDirection > 0 ? .trailing : .leading))
+                    }
                 }
                 catalogNotice
             }
@@ -104,6 +109,13 @@ struct HomeCanvasView: View {
                 else { return }
                 turnPage(step)
             }
+    }
+
+    /// Every open page stays drawn, each a canvas width from the next, so
+    /// turning the page slides to one that is already there.
+    private func pageOffset(_ page: HomePage, width: CGFloat) -> CGFloat {
+        let index = { (page: HomePage) in controller.pages.firstIndex(of: page) ?? 0 }
+        return CGFloat(index(page) - index(controller.current)) * width
     }
 
     private func turnPage(_ step: Int) {
@@ -288,6 +300,8 @@ private struct BoardStoreReader<Content: View>: View {
 private struct BoardCanvasLayer: View {
     @ObservedObject var controller: HomeBoardController
     @ObservedObject var store: BoardStore
+    let sources: WidgetSourceController
+    let isCurrent: Bool
     @ObservedObject var catalog: WidgetCatalogStore
     let canvasSize: CGSize
     let referenceWidth: Double
@@ -352,14 +366,20 @@ private struct BoardCanvasLayer: View {
             controller.applyPlaces(canvasWidth: Int(referenceWidth), enabledHarnesses: Set(enabledHarnesses))
         }
         .onChange(
-            of: HomeJobsTrigger(board: store.board, catalog: catalog.catalog, visible: boardVisible),
+            of: HomeJobsTrigger(
+                board: store.board, catalog: catalog.catalog, visible: boardVisible, isCurrent: isCurrent),
             initial: true
         ) { _, _ in
+            if let board = store.board {
+                sources.update(HomeBoardController.sourceEntries(
+                    board: board, resolve: controller.resolution(of:), isOnScreen: isOnScreen))
+            }
+            guard isCurrent else { return }
             controller.runtime.setJobs(controller.runtimeJobs(isOnScreen: isOnScreen))
-            controller.sources.update(controller.sourceEntries(isOnScreen: isOnScreen))
             controller.syncCatalogWaits()
         }
-        .onChange(of: clockDisplayRect, initial: true) { _, rect in clockRect = rect }
+        .onChange(of: clockDisplayRect, initial: true) { _, rect in if isCurrent { clockRect = rect } }
+        .onChange(of: isCurrent) { _, shown in if shown { clockRect = clockDisplayRect } }
         .onChange(of: store.board) { _, _ in drag = nil }
         .onChange(of: drag != nil) { _, held in dragging = held }
         .onDisappear {
@@ -372,7 +392,7 @@ private struct BoardCanvasLayer: View {
     /// canvas has a size every widget is on screen; minimized ones are
     /// paused by their job instead.
     private func isOnScreen(_ widget: BoardWidget) -> Bool {
-        boardVisible.width > 0 && boardVisible.height > 0
+        isCurrent && boardVisible.width > 0 && boardVisible.height > 0
     }
 
     private func widgetView(_ widget: BoardWidget, board: Board, frame: BoardFrame?) -> some View {
@@ -393,7 +413,7 @@ private struct BoardCanvasLayer: View {
             onRefresh: { refresh(widget, resolution) },
             onRemove: { controller.remove(widget.id) },
             onPillSize: { pillSizes[widget.id] = $0 },
-            sources: controller.sources,
+            sources: sources,
             onOpenSession: openSession,
             choices: controller.choices(for: widget.id),
             onChoose: { choice in
@@ -560,7 +580,7 @@ private struct BoardCanvasLayer: View {
 
     private func refresh(_ widget: BoardWidget, _ resolution: WidgetResolution?) {
         guard case let .ready(resolved)? = resolution else { return }
-        if resolved.source != nil { return controller.sources.runNow(widget.id) }
+        if resolved.source != nil { return sources.runNow(widget.id) }
         controller.runtime.refreshNow(WidgetRefreshKey(provider: resolved.provider, args: resolved.arguments))
     }
 

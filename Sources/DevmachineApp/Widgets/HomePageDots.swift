@@ -122,6 +122,19 @@ struct HomePageDots: View {
     }
 }
 
+private struct HomePageIsCurrentKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    /// False for a Home page kept open off screen: it draws what it last
+    /// showed and starts nothing.
+    var homePageIsCurrent: Bool {
+        get { self[HomePageIsCurrentKey.self] }
+        set { self[HomePageIsCurrentKey.self] = newValue }
+    }
+}
+
 /// Reads a two-finger sideways scroll over Home without taking the event
 /// from what is under it.
 struct ScrollSwipeReader: NSViewRepresentable {

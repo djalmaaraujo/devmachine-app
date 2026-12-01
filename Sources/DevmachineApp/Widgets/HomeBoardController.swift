@@ -41,8 +41,6 @@ final class HomeBoardController: ObservableObject {
 
     private let placementsFile: WidgetPlacementsFile
     private var placements: WidgetPlacements
-    private var watcher: BoardFileWatcher?
-    private var watchedFolder: UInt64?
     private var configObserver: NSObjectProtocol?
     private var started = false
     private var openingFromConfiguration = false
@@ -51,6 +49,10 @@ final class HomeBoardController: ObservableObject {
     private var handedConfigDirectory: String?
     private let configPath: @Sendable () async -> String?
     private var injectedSources: WidgetSourceController?
+    /// Every page seen since launch stays open: its board, its watcher and
+    /// what its widgets last showed, so coming back to it redraws nothing.
+    @Published private(set) var openPages: [HomePage] = []
+    private var open: [HomePage: OpenPage] = [:]
     private let pagesFile: HomePagesFile
     private var pagesState: HomePagesState
     private var configDirectory: String?
@@ -76,13 +78,40 @@ final class HomeBoardController: ObservableObject {
         self.injectedSources = sources
     }
 
+    private final class OpenPage {
+        let store: BoardStore
+        var watcher: BoardFileWatcher?
+        var watchedFolder: UInt64?
+        var sources: WidgetSourceController?
+
+        init(store: BoardStore) {
+            self.store = store
+        }
+    }
+
+    /// The current page's sources.
+    var sources: WidgetSourceController { sources(for: current) }
+
+    func store(for page: HomePage) -> BoardStore? { open[page]?.store }
+
     /// Created on first use, so tests that never touch source widgets never
-    /// read the real approvals file.
-    var sources: WidgetSourceController {
+    /// read the real approvals file. Each page has its own, under its own
+    /// history name: two pages may hold a widget with the same id.
+    func sources(for page: HomePage) -> WidgetSourceController {
         if let injectedSources { return injectedSources }
+        if let made = open[page]?.sources { return made }
         let created = WidgetSourceController(runners: WidgetSourceLive.runners())
-        injectedSources = created
+        created.keepHistory(under: page.id)
+        if mounts.isMounted { created.start() }
+        open[page]?.sources = created
+        if open[page] == nil { injectedSources = created }
         return created
+    }
+
+    private func close(_ page: HomePage) {
+        open[page]?.sources?.stop()
+        open[page] = nil
+        openPages.removeAll { $0 == page }
     }
 
     /// Nil in demo mode and under XCTest: the pages are then kept in memory.
@@ -140,6 +169,7 @@ final class HomeBoardController: ObservableObject {
     }
 
     func open(configDirectory: String) {
+        for page in openPages { close(page) }
         self.configDirectory = configDirectory
         configurationUnknown = false
         refreshPages()
@@ -150,6 +180,13 @@ final class HomeBoardController: ObservableObject {
     /// The first page gets the default board; any other starts empty.
     private func openStore(for page: HomePage) {
         guard let configDirectory else { return }
+        if let kept = open[page] {
+            current = page
+            store = kept.store
+            kept.store.load()
+            watchIfNeeded(page)
+            return
+        }
         let first = page.isFirst
         let store = BoardStore(
             fileURL: HomePages.url(configDirectory: configDirectory, page: page),
@@ -158,13 +195,12 @@ final class HomeBoardController: ObservableObject {
                 guard let self else { return DefaultBoard.make(harnesses: []) }
                 return self.defaultBoard(self.canvasWidth)
             })
-        watcher = nil
-        watchedFolder = nil
+        open[page] = OpenPage(store: store)
+        openPages.append(page)
         current = page
-        if injectedSources != nil || !page.isFirst { sources.keepHistory(under: page.id) }
         self.store = store
         store.load()
-        watchIfNeeded(store)
+        watchIfNeeded(page)
     }
 
     /// The disk is the list of pages; the stored order only sorts it.
@@ -189,7 +225,10 @@ final class HomeBoardController: ObservableObject {
     /// write would bring the file back.
     @discardableResult
     private func leaveAMissingPage() -> Bool {
+        for page in openPages where !pages.contains(page) && page != current { close(page) }
         guard !pages.contains(current) else { return false }
+        let gone = current
+        defer { close(gone) }
         pageDirection = -1
         openStore(for: .first)
         pagesState.current = nil
@@ -246,11 +285,12 @@ final class HomeBoardController: ObservableObject {
             let name = try HomePages.name(from: typed, taken: pageNames.filter { $0 != old }).get()
             guard name != old else { return true }
             if page == current { store?.flush() }
+            let wasCurrent = page == current
+            close(page)
             try FileManager.default.moveItem(
                 at: HomePages.url(configDirectory: configDirectory, page: page),
                 to: HomePages.url(configDirectory: configDirectory, page: HomePage(name: name)))
             pagesState.order = pageNames.map { $0 == old ? name : $0 }
-            let wasCurrent = page == current
             refreshPages()
             if wasCurrent {
                 openStore(for: HomePage(name: name))
@@ -270,6 +310,7 @@ final class HomeBoardController: ObservableObject {
         guard let configDirectory, !page.isFirst else { return false }
         do {
             if page == current { show(HomePages.step(-1, from: page, in: pages) ?? .first) }
+            close(page)
             try trash(HomePages.url(configDirectory: configDirectory, page: page))
             pagesState.order = pageNames.filter { $0 != page.name }
             refreshPages()
@@ -314,20 +355,24 @@ final class HomeBoardController: ObservableObject {
     }
 
     private func reloadBoard() {
-        guard let store else { return openFromConfiguration() }
+        guard store != nil else { return openFromConfiguration() }
         refreshPages()
         guard !leaveAMissingPage() else { return }
-        store.load()
-        watchIfNeeded(store)
+        for page in openPages {
+            open[page]?.store.load()
+            watchIfNeeded(page)
+        }
     }
 
-    /// The watcher holds the `boards/` folder it opened, so once that folder
-    /// is deleted it hears nothing more, even after a new one appears.
-    private func watchIfNeeded(_ store: BoardStore) {
-        let folder = Self.fileNumber(store.fileURL.deletingLastPathComponent())
-        guard watcher == nil || folder != watchedFolder else { return }
-        watchedFolder = folder
-        watcher = folder == nil ? nil : BoardFileWatcher(fileURL: store.fileURL) { [weak self] in self?.reloadBoard() }
+    /// The watcher holds the folder it opened, so once that folder is
+    /// deleted it hears nothing more, even after a new one appears.
+    private func watchIfNeeded(_ page: HomePage) {
+        guard let kept = open[page] else { return }
+        let folder = Self.fileNumber(kept.store.fileURL.deletingLastPathComponent())
+        guard kept.watcher == nil || folder != kept.watchedFolder else { return }
+        kept.watchedFolder = folder
+        kept.watcher = folder == nil
+            ? nil : BoardFileWatcher(fileURL: kept.store.fileURL) { [weak self] in self?.reloadBoard() }
     }
 
     private static func fileNumber(_ url: URL) -> UInt64? {
@@ -349,13 +394,15 @@ final class HomeBoardController: ObservableObject {
         runtime.providers = providers
         guard mounts.enter() else { return }
         runtime.start()
-        sources.start()
+        if let injectedSources { injectedSources.start() }
+        for kept in open.values { kept.sources?.start() }
     }
 
     func canvasDisappeared() {
         guard mounts.leave() else { return }
         runtime.stop()
-        sources.stop()
+        injectedSources?.stop()
+        for kept in open.values { kept.sources?.stop() }
     }
 
     func resolution(of widget: BoardWidget) -> WidgetResolution? {

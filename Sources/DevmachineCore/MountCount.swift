@@ -5,6 +5,8 @@ public struct MountCount: Sendable {
 
     public init() {}
 
+    public var isMounted: Bool { count > 0 }
+
     public mutating func enter() -> Bool {
         count += 1
         return count == 1
