@@ -1,0 +1,313 @@
+CLAUDE.md
+  s_18f1c106805a76::t_6c01c6c9d74771 42-43
+Package.swift
+  s_18f1c106805a76::t_a7e359ad8b996d 24-25
+Sources/DevmachineApp/AddMachinePage.swift
+  s_18f1c106805a76::t_8c374b56c87666 481,528,722,781,841-842
+Sources/DevmachineApp/AddMachineTrustViews.swift
+  s_18f1c106805a76::t_186e70bd9c28f7 96,154
+Sources/DevmachineApp/AddSubdomainSheet.swift
+  s_18f1c106805a76::t_8e190953a3fb7e 178,288
+Sources/DevmachineApp/CenterTabStrip.swift
+  s_18f1c106805a76::t_5ee2568fb3db49 70
+Sources/DevmachineApp/Chats/AskWidgetView.swift
+  s_18f1c106805a76::t_113f2ba77e117f 102
+Sources/DevmachineApp/Chats/ChatComposer.swift
+  s_18f1c106805a76::t_fd0680af20e8d8 34,74-75,145
+Sources/DevmachineApp/Chats/ChatErrorCard.swift
+  s_18f1c106805a76::t_14b47044e01043 21,31,36,43,48
+Sources/DevmachineApp/Chats/ChatMessageViews.swift
+  s_18f1c106805a76::t_ca4d2a9671c277 18,22,51,71,74,179-180,185,198,252,256,265
+Sources/DevmachineApp/Chats/ChatPane.swift
+  s_18f1c106805a76::t_a3792c3d103ae3 67,120,123,154,202
+Sources/DevmachineApp/Chats/ChatParts.swift
+  s_18f1c106805a76::t_243c2024737d7a 51-52,68,101,103,119,127,129,190,192,205,211,218,221
+Sources/DevmachineApp/Chats/ChatsSettingsView.swift
+  s_18f1c106805a76::t_c79f723e297822 82,84,89,96,103,105,113-114,134-135,178
+Sources/DevmachineApp/Chats/ChatsView.swift
+  s_18f1c106805a76::t_922a5bceaf187c 84
+Sources/DevmachineApp/Chats/DemoChats.swift
+  s_18f1c106805a76::t_9e231f4a9406a9 358,363
+Sources/DevmachineApp/Chats/MenubarChatsSection.swift
+  s_18f1c106805a76::t_6a3b50cfb2af06 20-21
+Sources/DevmachineApp/Chats/QuickChatPanel.swift
+  s_18f1c106805a76::t_71ab8f031bcee6 284,357,379-381,416,418,422,440,472,531
+Sources/DevmachineApp/CommandPaletteView.swift
+  s_18f1c106805a76::t_b93e88b5ae2efd 131,135,139
+Sources/DevmachineApp/Components/DMButton.swift
+  s_18f1c106805a76::t_6c68ad1f305e9f 52-56,81-83,86-87,91,102,188
+Sources/DevmachineApp/Components/DMChoiceCard.swift
+  s_18f1c106805a76::t_1608919b906745 30,54,62
+Sources/DevmachineApp/Components/DMComponents.swift
+  s_18f1c106805a76::t_7e7dccbfab52ab 255,295,300,306,321,327,332,337,343
+Sources/DevmachineApp/Components/DMDropdown.swift
+  s_18f1c106805a76::t_646a28db36179d 56
+Sources/DevmachineApp/Components/DMFields.swift
+  s_18f1c106805a76::t_da388afbca50e1 73
+Sources/DevmachineApp/Components/DMJobCard.swift
+  s_18f1c106805a76::t_927e313d5542a2 58,84,86,88,119,121,123
+Sources/DevmachineApp/Components/DMKindLabel.swift
+  s_18f1c106805a76::t_343d4ee0301371 2,8-10,18,22
+Sources/DevmachineApp/Components/DMLogView.swift
+  s_18f1c106805a76::t_bc100f0406da05 47
+Sources/DevmachineApp/Components/DMMetrics.swift
+  s_18f1c106805a76::t_7628f5165d08fa 14-16,20
+Sources/DevmachineApp/Components/DMPRState.swift
+  s_18f1c106805a76::t_8a3c7b2271cd75 4-5,15,17-20,24
+Sources/DevmachineApp/Components/DMPictureChoice.swift
+  s_18f1c106805a76::t_98f91d5cba7fea 36,42
+Sources/DevmachineApp/Components/DMSkeleton.swift
+  s_18f1c106805a76::t_6eafef21b680c0 69,133
+Sources/DevmachineApp/Components/DMStatus.swift
+  s_18f1c106805a76::t_8bb60aa14d6d7f 36,49,57
+Sources/DevmachineApp/Components/DMSurfaces.swift
+  s_18f1c106805a76::t_bdcc02bcffb0c1 23-24,26-27,33,52-62,88,92,94
+Sources/DevmachineApp/Components/DMTabStrip.swift
+  s_18f1c106805a76::t_405182764da437 97
+Sources/DevmachineApp/Components/DMTokens.swift
+  s_18f1c106805a76::t_91257b9af9c4e2 2,5-6,8-17
+Sources/DevmachineApp/Components/MachineJobToast.swift
+  s_18f1c106805a76::t_6e5aeb006bbab2 60,74,78,80
+Sources/DevmachineApp/ContentView.swift
+  s_18f1c106805a76::t_ee7feaedf68154 83,94
+Sources/DevmachineApp/DNSProvidersSettingsView.swift
+  s_18f1c106805a76::t_1c9b61008b7eb5 27,29-30
+Sources/DevmachineApp/DemoMachineReady.swift
+  s_18f1c106805a76::t_41737b58e64cc9 48,52
+Sources/DevmachineApp/DemoMachinesMap.swift
+  s_18f1c106805a76::t_5b9e94f715b367 74
+Sources/DevmachineApp/DemoSiteWalkChats.swift
+  s_18f1c106805a76::t_ca6dbba68a4876 287,294
+Sources/DevmachineApp/DemoSnapshots.swift
+  s_18f1c106805a76::t_c72bb34a34cc15 1305,1309,1318,1335
+Sources/DevmachineApp/Detached/DetachedPlaceholder.swift
+  s_18f1c106805a76::t_879fbb881c38ba 16
+Sources/DevmachineApp/Detached/DetachedRoot.swift
+  s_18f1c106805a76::t_8a7a50a3cdcfb1 31
+Sources/DevmachineApp/Detached/DetachedWindows.swift
+  s_18f1c106805a76::t_a53fe54335e3f2 75
+Sources/DevmachineApp/DevmachineApp.swift
+  s_18f1c106805a76::t_91ccd28e24090b 20-21,214-215,333,347
+Sources/DevmachineApp/DevmachineCLI.swift
+  s_18f1c106805a76::t_6d12685b0e871b 799-809
+Sources/DevmachineApp/DocumentPane.swift
+  s_18f1c106805a76::t_d793d6bbd5a7fd 23,73,88,99
+Sources/DevmachineApp/FileHighlighter.swift
+  s_18f1c106805a76::t_a2f7b9ef726244 12,18
+Sources/DevmachineApp/FileSearchOverlay.swift
+  s_18f1c106805a76::t_a97a6669d254ca 81
+Sources/DevmachineApp/FileSearchPaletteView.swift
+  s_18f1c106805a76::t_d94aecb7e0b1f9 92,96,136,146
+Sources/DevmachineApp/FileViewerStore.swift
+  s_18f1c106805a76::t_65623b96988762 55,60-76
+Sources/DevmachineApp/FileViewerView.swift
+  s_18f1c106805a76::t_880b950d7f8366 22,34,38,42,57,67,72,76,157,162
+Sources/DevmachineApp/FilesTab.swift
+  s_18f1c106805a76::t_e8465e68bec59d 366
+Sources/DevmachineApp/FilesView.swift
+  s_18f1c106805a76::t_c02943b298216d 98
+Sources/DevmachineApp/Focus/FocusAnswerEditor.swift
+  s_18f1c106805a76::t_9f39885565915f 42-43
+Sources/DevmachineApp/Focus/FocusHooksInstaller.swift
+  s_18f1c106805a76::t_94b7d980bd9313 144
+Sources/DevmachineApp/Focus/FocusIsland.swift
+  s_18f1c106805a76::t_3ec5ad80e9137c 118-119,168-169,254,296,299,306,308,312,340
+Sources/DevmachineApp/Focus/FocusPage.swift
+  s_18f1c106805a76::t_732c1f52534ae3 25,82,188,213,249,257,269,296,361,381,398,434,463,533,536,538
+Sources/DevmachineApp/GitTab.swift
+  s_18f1c106805a76::t_a2de656f27ace7 15,112,250,275-276,370,445,447
+Sources/DevmachineApp/Harnesses/CodingHarnessAdapter.swift
+  s_18f1c106805a76::t_684b440ab2cf60 11-14,132,156,184,188,195,198,203,208,213,218
+Sources/DevmachineApp/HealthCheckView.swift
+  s_18f1c106805a76::t_acb8681a8a85b3 44,177-180
+Sources/DevmachineApp/HostKeyViews.swift
+  s_18f1c106805a76::t_7a667e09a398c1 78,149,152,197,247
+Sources/DevmachineApp/MachineReadinessViews.swift
+  s_18f1c106805a76::t_5098c3728db4b5 124,126,194,228
+Sources/DevmachineApp/MachineStatsCard.swift
+  s_18f1c106805a76::t_902be864d7b686 41,53,66,83,114,123,127
+Sources/DevmachineApp/Machines/MachineSettingsRow.swift
+  s_18f1c106805a76::t_1aada09fc82983 37,55,59,71,138,177,189,223,385,441,447
+Sources/DevmachineApp/Machines/NetworkMapView.swift
+  s_18f1c106805a76::t_089d47bf7c4784 156-158,160-170,253,274
+Sources/DevmachineApp/Machines/NetworkMapWallpaper.swift
+  s_18f1c106805a76::t_eedf80ee167c33 35
+Sources/DevmachineApp/MachinesSettingsView.swift
+  s_18f1c106805a76::t_e209754d38c2d0 23,90
+Sources/DevmachineApp/OnboardingPage.swift
+  s_18f1c106805a76::t_ac76ffca954907 40,73,77,79,98,106,115,122,125,137,155,165,168,172,182
+Sources/DevmachineApp/PRRowView.swift
+  s_18f1c106805a76::t_114e880ad2b239 20-22,64,81
+Sources/DevmachineApp/PRsView.swift
+  s_18f1c106805a76::t_3178e63fcf9419 35
+Sources/DevmachineApp/Packages/PackageRow.swift
+  s_18f1c106805a76::t_9bc280cf8643f4 36,91-92,148,150
+Sources/DevmachineApp/Packages/PackagesSettingsView.swift
+  s_18f1c106805a76::t_71d12f64cb8c62 327
+Sources/DevmachineApp/PreviewPaneView.swift
+  s_18f1c106805a76::t_299619c3daa97d 199
+Sources/DevmachineApp/PreviewSidebarTab.swift
+  s_18f1c106805a76::t_d6a7e96c4755ea 103,155,172
+Sources/DevmachineApp/Scheduled/ScheduledTaskSheet.swift
+  s_18f1c106805a76::t_541f9b320e06d5 210,351
+Sources/DevmachineApp/Scheduled/ScheduledView.swift
+  s_18f1c106805a76::t_91e1ee97df1511 253,309,335-338
+Sources/DevmachineApp/SelectingTerminalView.swift
+  s_18f1c106805a76::t_36abc7ddfffa4c 14-16
+Sources/DevmachineApp/SessionGridView.swift
+  s_18f1c106805a76::t_d86470fd455c8d 56,104
+Sources/DevmachineApp/SessionShareViews.swift
+  s_18f1c106805a76::t_e0bfc66a90b475 53,57,110,278,280,335
+Sources/DevmachineApp/SettingsPageDraft.swift
+  s_18f1c106805a76::t_5c2a3585c23c74 31-33
+Sources/DevmachineApp/SettingsStore.swift
+  s_18f1c106805a76::t_2d60fbc47d745c 77,111,135-140,159,171
+Sources/DevmachineApp/SetupPage.swift
+  s_18f1c106805a76::t_2fefd449faf648 36,124,239,249,252,274,277,282,290,348,351,365,368,378,381,420,506,534,550,600,605,617,628,633,639,661,664,668,699,769,787,790,964,980,989,1004,1011,1018,1025,1044,1057,1072,1097,1123,1138,1150,1154,1176,1194,1212,1293,1385,1540-1541,1546
+Sources/DevmachineApp/SidebarNav.swift
+  s_18f1c106805a76::t_1c6b2d5ccaf183 110
+Sources/DevmachineApp/StatsView.swift
+  s_18f1c106805a76::t_a676de138650b9 213
+Sources/DevmachineApp/SubdomainsView.swift
+  s_18f1c106805a76::t_0fd7244e5cb6f3 440-443,460
+Sources/DevmachineApp/SyntaxColors.swift
+  s_18f1c106805a76::t_072da20ee36f69 1-48
+Sources/DevmachineApp/TerminalColors.swift
+  s_18f1c106805a76::t_ee58e48421290a 1-50
+Sources/DevmachineApp/TerminalFindBar.swift
+  s_18f1c106805a76::t_a71c48cef58955 18
+Sources/DevmachineApp/TerminalPaneView.swift
+  s_18f1c106805a76::t_f7faa7fc0a2a46 20-22,114-115,122-131
+Sources/DevmachineApp/TerminalTransportOverlay.swift
+  s_18f1c106805a76::t_39e7d0765d436a 77
+Sources/DevmachineApp/TerminalUploadOverlay.swift
+  s_18f1c106805a76::t_a01af99186b38a 59,98
+Sources/DevmachineApp/Theme.swift
+  s_18f1c106805a76::t_16ff475db8192b 2-88,91-94,102-202
+Sources/DevmachineApp/ThemeSettingsView.swift
+  s_18f1c106805a76::t_ea44c0b092dffd 1-154
+Sources/DevmachineApp/ThemeStore.swift
+  s_18f1c106805a76::t_cb58a603ccbceb 1-170
+Sources/DevmachineApp/TransferNoticeCard.swift
+  s_18f1c106805a76::t_19e4450ee86650 32,35,46
+Sources/DevmachineApp/Updates/DemoCLIUpdate.swift
+  s_18f1c106805a76::t_ca503e1af2f2a2 54,67,77
+Sources/DevmachineApp/Updates/DemoUpdateToasts.swift
+  s_18f1c106805a76::t_1b417085c8acc7 24
+Sources/DevmachineApp/Updates/UpdateViews.swift
+  s_18f1c106805a76::t_b00e95fd18a0b5 174,231,316,324,413,422,679,681,710,713,722,726,748,751,758,785,794,797,801,810,813,833,841,877
+Sources/DevmachineApp/WallpaperBackground.swift
+  s_18f1c106805a76::t_221c6f9f20b06c 42,53-61,88,121,190
+Sources/DevmachineApp/Widgets/AppWidgetViews.swift
+  s_18f1c106805a76::t_e350a0c4f59a63 29,32,35,38,72,128,262,300,324,333,396
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_0293006bf42794 209,250
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_964f70c81380bb 713
+Sources/DevmachineApp/Widgets/HomePageDots.swift
+  s_18f1c106805a76::t_b6aebb796a493e 102
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_61506d583e3494 111,117
+Sources/DevmachineApp/Widgets/Stack/ContextSectionWidgets.swift
+  s_18f1c106805a76::t_6c21752ac42f8b 148,153,192-193,237,285,314
+Sources/DevmachineApp/Widgets/Stack/StackBoardView.swift
+  s_18f1c106805a76::t_ad3b6565c3cfc4 276
+Sources/DevmachineApp/Widgets/Stack/WorkspacesWidgetView.swift
+  s_18f1c106805a76::t_78ffe028263e97 234,244,463
+Sources/DevmachineApp/Widgets/TextWidgetViews.swift
+  s_18f1c106805a76::t_bc41a72ad90fe9 116,153,200,206
+Sources/DevmachineApp/Widgets/ValueWidgetViews.swift
+  s_18f1c106805a76::t_79efb679028539 7-9,38,67,100,130,155,160
+Sources/DevmachineApp/Widgets/WidgetApprovalCard.swift
+  s_18f1c106805a76::t_b8985569a9d2cf 106,109,125,142
+Sources/DevmachineApp/Widgets/WidgetChromeView.swift
+  s_18f1c106805a76::t_3cdea05fbfca66 149,194,260,271,329
+Sources/DevmachineApp/Widgets/WidgetCompatBanner.swift
+  s_18f1c106805a76::t_85317055964935 14
+Sources/DevmachineApp/WorkspacesSettingsView.swift
+  s_18f1c106805a76::t_6b5b3cf2e695e4 61,85,89,165,169,174,179,184,255,258,262,729,853,864,906,963
+Sources/DevmachineApp/WorktreeRemovalSheet.swift
+  s_18f1c106805a76::t_8127fe51bbf31f 222,260,464
+Sources/DevmachineCore/AppSettings.swift
+  s_18f1c106805a76::t_77ca5b54d1e684 90-92,184,218,253,281,350
+Sources/DevmachineCore/Themes/BuiltIn/campfire.yml
+  s_18f1c106805a76::t_7dcedd2a8927c6 1-82
+Sources/DevmachineCore/Themes/BuiltIn/daylight.yml
+  s_18f1c106805a76::t_c24a99e610f86a 1-72
+Sources/DevmachineCore/Themes/BuiltIn/obsidian.yml
+  s_18f1c106805a76::t_9eda163ca71db5 1-90
+Sources/DevmachineCore/Themes/BuiltInThemes.swift
+  s_18f1c106805a76::t_25b9e797feea25 1-59
+Sources/DevmachineCore/Themes/Theme.swift
+  s_18f1c106805a76::t_1d67214e5ae4b5 1-93
+Sources/DevmachineCore/Themes/ThemeCatalog.swift
+  s_18f1c106805a76::t_747326a77a256e 1-90
+Sources/DevmachineCore/Themes/ThemeColor.swift
+  s_18f1c106805a76::t_903e7bb9ff9449 1-75
+Sources/DevmachineCore/Themes/ThemeContrast.swift
+  s_18f1c106805a76::t_fea94f0b4c4f81 1-79
+Sources/DevmachineCore/Themes/ThemeFormat.swift
+  s_18f1c106805a76::t_de05567d4b814c 1-78
+Sources/DevmachineCore/Themes/ThemeReader.swift
+  s_18f1c106805a76::t_9a7b9aa0f2fcaa 1-238
+Sources/DevmachineCore/Themes/ThemeSelection.swift
+  s_18f1c106805a76::t_810f54854c17fc 1-67
+Sources/HarnessUsageKit/Views/UsageCardSkeleton.swift
+  s_18f1c106805a76::t_3cd71b6d827d38 132,145
+Sources/HarnessUsageKit/Views/UsagePalette.swift
+  s_18f1c106805a76::t_db44392d763eef 2-75,78-86
+Tests/DevmachineAppTests/DMButtonTests.swift
+  s_18f1c106805a76::t_56e8cc4ff931f8 13-14,21,45,47
+Tests/DevmachineAppTests/DMComponentsRenderTests.swift
+  s_18f1c106805a76::t_3bfeacb16e61f1 11-35,47
+Tests/DevmachineAppTests/HarnessRegistryTests.swift
+  s_18f1c106805a76::t_63a0ee43dce287 64-68
+Tests/DevmachineAppTests/PRStateStyleTests.swift
+  s_18f1c106805a76::t_7145d9d52030c5 21,23-26,29-33,39-45
+Tests/DevmachineAppTests/PackagesPageLogicTests.swift
+  s_18f1c106805a76::t_d8935dc781e523 23-24
+Tests/DevmachineAppTests/ThemeColorGuardTests.swift
+  s_18f1c106805a76::t_ccc7d5f96f7c1a 1-107
+Tests/DevmachineAppTests/ThemeStoreTests.swift
+  s_18f1c106805a76::t_0316fe122a7416 1-301
+Tests/DevmachineCoreTests/AppSettingsTests.swift
+  s_18f1c106805a76::t_932f660cd1265f 209-227
+Tests/DevmachineCoreTests/Fixtures/theme-contract-1.json
+  s_18f1c106805a76::t_f3c9f389852a52 1-349
+Tests/DevmachineCoreTests/Fixtures/themes-list-format-1.json
+  s_18f1c106805a76::t_e72384839fa871 1-373
+Tests/DevmachineCoreTests/Themes/ThemeCatalogTests.swift
+  s_18f1c106805a76::t_2c3f7391198585 1-86
+Tests/DevmachineCoreTests/Themes/ThemeColorTests.swift
+  s_18f1c106805a76::t_6ab6655cd9621a 1-42
+Tests/DevmachineCoreTests/Themes/ThemeContractTests.swift
+  s_18f1c106805a76::t_5c6bf3606cade2 1-53
+Tests/DevmachineCoreTests/Themes/ThemeContrastTests.swift
+  s_18f1c106805a76::t_a1a02d722378d5 1-72
+Tests/DevmachineCoreTests/Themes/ThemeFixtures.swift
+  s_18f1c106805a76::t_8489995f50c0d2 1-28
+Tests/DevmachineCoreTests/Themes/ThemeReaderTests.swift
+  s_18f1c106805a76::t_72f54f267e2086 1-155
+Tests/DevmachineCoreTests/Themes/ThemeSelectionTests.swift
+  s_18f1c106805a76::t_81feb3508966bc 1-49
+docs/claude/ui.md
+  s_18f1c106805a76::t_d67185249d7cc2 104-106,187-287
+scripts/package_app.sh
+  s_18f1c106805a76::t_e48ed17ab12fbf 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9414746f882dbafe1e30beff97d19a029efe08a9",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
