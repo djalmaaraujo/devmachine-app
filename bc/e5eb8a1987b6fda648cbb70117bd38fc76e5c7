@@ -1,0 +1,59 @@
+Sources/DevmachineApp/Widgets/ControlWidgetViews.swift
+  s_18f1c106805a76::t_40fde3ab059e05 28-29,80-142,181-182,190,199,214,230,247,254,324-325,327-339,345,352-353
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_7621702932816f 146-172
+Sources/DevmachineApp/Widgets/WidgetSourceController.swift
+  s_18f1c106805a76::t_f7ae16b551fe2e 21
+Sources/DevmachineCore/Widgets/ControlTiles.swift
+  s_18f1c106805a76::t_13a65fcb1d8022 7,9,39-48,74-76,78-80,177-221
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_86a8550d403d7e 12,25,38,52,60,67,78-94,140-142,167-169,202-209,259-261,277,378,398-399,429-441,478-480
+Sources/DevmachineCore/Widgets/WidgetApprovals.swift
+  s_18f1c106805a76::t_b891f504649b5f 47-52,68,101,277-278,305-306,323
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_c9801159e030d8 333,339-346,503-506,508,558
+Sources/DevmachineCore/Widgets/WidgetSource.swift
+  s_18f1c106805a76::t_c62bf1cb5d391d 130-131,135,152,165,171,184
+Sources/DevmachineCore/Widgets/WidgetSourceReader.swift
+  s_18f1c106805a76::t_fa1b2f4391c6e9 41
+Sources/DevmachineCore/Widgets/WidgetTemplates.swift
+  s_18f1c106805a76::t_77e9401a6f3f8f 107-108
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_aff90ca682bdd2 81,85,88,124-126,136,235-243,285-330
+Tests/DevmachineAppTests/ControlPressTests.swift
+  s_18f1c106805a76::t_0e18f7fbe537cf 164-197
+Tests/DevmachineAppTests/ControlWidgetViewsTests.swift
+  s_18f1c106805a76::t_2c5f48ece29943 75-102,173-177
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_bf591023f71b8f 8
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_170d1405d39e5d 154-165,167,204-205
+Tests/DevmachineCoreTests/Widgets/ControlApprovalTests.swift
+  s_18f1c106805a76::t_30b3ce9f0f56c2 190-267
+Tests/DevmachineCoreTests/Widgets/ControlTilesTests.swift
+  s_18f1c106805a76::t_62443fde8185ca 135-185,187
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_6c9d739e5340ad 15,21,278,455-486
+Tests/DevmachineCoreTests/Widgets/WidgetViewReaderTests.swift
+  s_18f1c106805a76::t_1f4b894a814609 305-362
+docs/claude/home.md
+  s_18f1c106805a76::t_ed24e96dee828a 331-340
+docs/claude/widgets.md
+  s_18f1c106805a76::t_cefcde3eafc961 255,258-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bce5eb8a1987b6fda648cbb70117bd38fc76e5c7",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
