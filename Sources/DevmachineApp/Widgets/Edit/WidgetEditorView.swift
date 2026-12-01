@@ -141,6 +141,16 @@ struct WidgetEditorView: View {
             Text(verbatim: "The history fills only while the widget is on screen.")
                 .font(.dm(11))
                 .foregroundStyle(Color.dmMuted)
+        case .grid:
+            metricSourceFields(form, old: old)
+            itemsField(form, old: old)
+            field("Name of each item (empty: {{item.name}})", "itemName") {
+                TextField("{{item.name}}", text: Binding(get: { form.itemName }, set: { v in set { $0.itemName = v } })).dmField()
+            }
+            field("State of each item (empty: {{item.state}})", "itemState") {
+                TextField("{{item.state}}", text: Binding(get: { form.itemState }, set: { v in set { $0.itemState = v } })).dmField()
+            }
+            ruleFields(form, old: old)
         case .urlStatus, .webPage:
             field("Address", "url") {
                 TextField("https://example.com", text: Binding(get: { form.url }, set: { v in set { $0.url = v } })).dmField()
@@ -347,6 +357,18 @@ struct WidgetEditorView: View {
         }
         field("Red from this \(what) (below amber: a low one is the bad one)", "crit") {
             TextField("", text: Binding(get: { form.crit }, set: { v in set { $0.crit = v } })).dmField()
+        }
+    }
+
+    /// Where the JSON array is, for a view that draws one item at a time.
+    @ViewBuilder
+    private func itemsField(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+        field("The list in the JSON (empty: the answer is the list)", "items") {
+            TextField("{{json.services}}", text: Binding(get: { form.items }, set: { v in
+                var next = form
+                next.items = v
+                model.form = .inline(next, old: old)
+            })).dmField()
         }
     }
 

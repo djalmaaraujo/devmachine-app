@@ -6,8 +6,9 @@ public enum MetricViews {
     public static let stat = "stat"
     public static let progress = "progress"
     public static let uptime = "uptime"
+    public static let grid = "grid"
 
-    public static let kinds: Set<String> = [stat, progress, uptime]
+    public static let kinds: Set<String> = [stat, progress, uptime, grid]
 
     public static func isMetric(_ kind: String) -> Bool { kinds.contains(kind) }
 }
@@ -372,5 +373,169 @@ public enum UptimeStrip {
     public static func index(at x: Double, width: Double, count: Int) -> Int? {
         guard count > 0, width > 0, x >= 0, x <= width else { return nil }
         return Swift.min(count - 1, Int(x / width * Double(count)))
+    }
+}
+
+/// The items a view draws one by one: a JSON array, at the root of the
+/// answer or where `view.items` points.
+public enum ItemList {
+    public static func elements(of output: SourceOutput, at template: String?) throws -> [WidgetValue] {
+        guard case let .json(root) = output else { throw ValueError(message: "this view needs a JSON array") }
+        guard let template else {
+            guard case let .list(items) = root else {
+                throw ValueError(message: "the answer is not a JSON array: name the list with items, such as \"{{json.services}}\"")
+            }
+            return items
+        }
+        guard let found = JSONPath.resolve(template, in: root) else {
+            throw ValueError(message: "\(template) found nothing in the answer")
+        }
+        guard case let .list(items) = found else { throw ValueError(message: "\(template) is not a JSON array") }
+        return items
+    }
+
+    /// One `{{item.path}}` alone keeps the JSON value's type, so a number
+    /// stays a number; text around templates makes it text. A path the
+    /// item does not have is empty text.
+    public static func value(_ template: String, of element: WidgetValue) -> WidgetValue {
+        if let match = template.trimmingCharacters(in: .whitespaces).wholeMatch(of: ListModel.itemTemplate) {
+            guard let path = match.1 else { return element }
+            return JSONPath.value(String(path), in: element) ?? .string("")
+        }
+        return .string(template.replacing(ListModel.itemTemplate) { match in
+            guard let path = match.1 else { return element.text }
+            return JSONPath.value(String(path), in: element)?.text ?? ""
+        })
+    }
+}
+
+/// A status grid: one cell per item, coloured by its state, and how many
+/// are up, a warning or down.
+public struct StatusGridModel: Equatable, Sendable {
+    public struct Cell: Equatable, Identifiable, Sendable {
+        public let id: Int
+        public let name: String
+        public let state: String
+        public let level: WidgetLevel
+
+        /// "api: degraded", what a press or a screen reader says.
+        public var spoken: String { state.isEmpty || state == name ? name : "\(name): \(state)" }
+    }
+
+    public let cells: [Cell]
+    public let ok: Int
+    public let warn: Int
+    public let down: Int
+
+    public static let defaultName = "{{item.name}}"
+    public static let defaultState = "{{item.state}}"
+
+    /// The view's `ok` and `warn` rules judge each state; with neither, the
+    /// usual words do (`StateWords`). An item no rule passes is down.
+    public static func make(output: SourceOutput, view: WidgetView) throws -> StatusGridModel {
+        let elements = try ItemList.elements(of: output, at: view.items)
+        let ruled = view.okRule != nil || view.warnRule != nil
+        let cells = elements.enumerated().map { index, element -> Cell in
+            let state = ItemList.value(view.stateTemplate ?? defaultState, of: element)
+            let level: WidgetLevel
+            if !ruled {
+                level = StateWords.level(of: state)
+            } else if view.okRule?.matches(number: state.number, text: state.text) == true {
+                level = .ok
+            } else if view.warnRule?.matches(number: state.number, text: state.text) == true {
+                level = .warn
+            } else {
+                level = .bad
+            }
+            let name = ItemList.value(view.nameTemplate ?? defaultName, of: element).text
+            return Cell(id: index, name: name.isEmpty ? "Item \(index + 1)" : name, state: state.text, level: level)
+        }
+        return StatusGridModel(
+            cells: cells, ok: cells.filter { $0.level == .ok }.count, warn: cells.filter { $0.level == .warn }.count,
+            down: cells.filter { $0.level == .bad }.count)
+    }
+
+    /// "12 up, 2 warnings, 1 down".
+    public var spoken: String {
+        "\(ok) up, \(warn) \(warn == 1 ? "warning" : "warnings"), \(down) down"
+    }
+
+    /// The points the three counts need side by side, from their digits.
+    public var countsWidth: Double {
+        62 + 7 * Double(String(ok).count + String(warn).count + String(down).count)
+    }
+}
+
+/// How a grid's cells fill a box. Cells wide enough carry their name;
+/// otherwise they are squares as large as the box allows, and a box too
+/// small for every item at the smallest square ends in a "+N" count.
+public struct StatusGridLayout: Equatable, Sendable {
+    public let named: Bool
+    public let columns: Int
+    public let cellWidth: Double
+    public let cellHeight: Double
+    public let gap: Double
+    /// Items drawn, and how many the "+N" cell stands for.
+    public let shown: Int
+    public let more: Int
+
+    public static let namedWidth: Double = 88
+    public static let namedHeight: Double = 28
+    public static let namedTallest: Double = 44
+    public static let largest: Double = 64
+    public static let smallest: Double = 10
+    /// The cells the "+N" count takes the place of, so its digits fit.
+    public static let moreCells = 3
+
+    public static func of(count: Int, width: Double, height: Double) -> StatusGridLayout {
+        guard count > 0, width > 0, height > 0 else {
+            return StatusGridLayout(named: false, columns: 1, cellWidth: 0, cellHeight: 0, gap: 0, shown: 0, more: Swift.max(0, count))
+        }
+        let gap = 4.0
+        let namedColumns = Swift.min(count, Int((width + gap) / (namedWidth + gap)))
+        if namedColumns >= 1 {
+            let rows = Int((Double(count) / Double(namedColumns)).rounded(.up))
+            let each = (height - gap * Double(rows - 1)) / Double(rows)
+            if each >= namedHeight {
+                return StatusGridLayout(
+                    named: true, columns: namedColumns, cellWidth: (width - gap * Double(namedColumns - 1)) / Double(namedColumns),
+                    cellHeight: Swift.min(namedTallest, each), gap: gap, shown: count, more: 0)
+            }
+        }
+        var best: (columns: Int, cell: Double)?
+        for columns in 1...count {
+            let rows = Int((Double(count) / Double(columns)).rounded(.up))
+            let cell = Swift.min((width - gap * Double(columns - 1)) / Double(columns), (height - gap * Double(rows - 1)) / Double(rows))
+            if cell > (best?.cell ?? 0) { best = (columns, cell) }
+        }
+        if let best, best.cell >= smallest {
+            let cell = Swift.min(largest, best.cell)
+            return StatusGridLayout(named: false, columns: best.columns, cellWidth: cell, cellHeight: cell, gap: gap, shown: count, more: 0)
+        }
+        let tight = 2.0
+        let cell = Swift.min(smallest, height)
+        let columns = Swift.max(1, Int((width + tight) / (cell + tight)))
+        let rows = Swift.max(1, Int((height + tight) / (cell + tight)))
+        let room = columns * rows
+        guard room < count else {
+            return StatusGridLayout(named: false, columns: columns, cellWidth: cell, cellHeight: cell, gap: tight, shown: count, more: 0)
+        }
+        guard width >= Double(moreCells) * cell + Double(moreCells - 1) * tight else {
+            return StatusGridLayout(named: false, columns: 1, cellWidth: 0, cellHeight: 0, gap: 0, shown: 0, more: count)
+        }
+        let shown = Swift.max(0, room - moreCells)
+        return StatusGridLayout(
+            named: false, columns: columns, cellWidth: cell, cellHeight: cell, gap: tight, shown: shown, more: count - shown)
+    }
+
+    /// The width of the "+N" count: the cells it replaced, and their gaps.
+    public var moreWidth: Double {
+        Double(Self.moreCells) * cellWidth + Double(Self.moreCells - 1) * gap
+    }
+
+    public var rows: Int {
+        guard cellWidth > 0 else { return 0 }
+        let drawn = shown + (more > 0 ? Self.moreCells : 0)
+        return Int((Double(drawn) / Double(Swift.max(1, columns))).rounded(.up))
     }
 }

@@ -57,7 +57,18 @@ final class MetricWidgetViewsTests: XCTestCase {
                               at: Date().addingTimeInterval(-bucket * Double(39 - slice) - Double(check)), every: bucket)
             }
         }
+        let grid = WidgetView(kind: MetricViews.grid)
+        func services(_ count: Int) -> SourceOutput {
+            .json(.list((0..<count).map { index in
+                let state = index % 11 == 3 ? "exited" : index % 7 == 2 ? "degraded" : "running"
+                return .object(["name": .string("service-\(index + 1)"), "state": .string(state)])
+            }))
+        }
         return [
+            Sample(name: "grid", view: grid, output: services(6), history: []),
+            Sample(name: "grid of many", view: grid, output: services(60), history: []),
+            Sample(name: "grid of too many", view: grid, output: services(900), history: []),
+            Sample(name: "grid of none", view: grid, output: .json(.list([])), history: []),
             Sample(name: "uptime", view: bar, output: .text("up"), history: checks.points),
             Sample(name: "uptime with no past", view: bar, output: .text("up"), history: []),
             Sample(name: "progress", view: ring, output: .number(3), history: []),

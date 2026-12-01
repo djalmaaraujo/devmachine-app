@@ -488,4 +488,30 @@ final class WidgetViewReaderTests: XCTestCase {
                        "view.ok \"< 300\" compares by size, and this command source gives text: use == or !=")
         XCTAssertEqual(problem(["kind": .string("uptime")], command(.lines))?.path, ["kind"])
     }
+
+    func testAGridReadsWhereItsItemsAreAndHowToReadOne() throws {
+        let grid = try read([
+            "kind": .string("grid"), "items": .string("{{json.services}}"), "name": .string("{{item.host}}"),
+            "state": .string("{{item.ms}}"), "ok": .string("< 100"), "warn": .string("< 1000"),
+        ], command(.json))
+        XCTAssertEqual(grid.items, "{{json.services}}")
+        XCTAssertEqual(grid.nameTemplate, "{{item.host}}")
+        XCTAssertEqual(grid.stateTemplate, "{{item.ms}}")
+        XCTAssertEqual(grid.okRule, StatusRule(op: .lt, operand: .number(100)))
+        let plain = try read(["kind": .string("grid")], command(.json))
+        XCTAssertNil(plain.items)
+        XCTAssertNil(plain.nameTemplate)
+        XCTAssertFalse(WidgetContract.current.viewGrows("grid"))
+    }
+
+    func testAGridRefusesTemplatesThatReadNoItem() {
+        XCTAssertEqual(problem(["kind": .string("grid")], command(.lines))?.path, ["kind"])
+        XCTAssertEqual(problem(["kind": .string("grid"), "items": .string("services")], command(.json))?.message,
+                       "view.items \"services\" names the list as one template, like \"{{json.services}}\"")
+        XCTAssertEqual(problem(["kind": .string("grid"), "name": .string("api")], command(.json))?.message,
+                       "view.name \"api\" reads each item: write it like \"{{item.name}}\"")
+        XCTAssertEqual(problem(["kind": .string("grid"), "state": .string("{{json.state}}")], command(.json))?.path, ["state"])
+        XCTAssertEqual(problem(["kind": .string("grid"), "value": .string("{{json.a}}")], command(.json))?.message,
+                       "view.value is not a field of a grid view")
+    }
 }

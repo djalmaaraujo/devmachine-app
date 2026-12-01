@@ -350,3 +350,151 @@ struct UptimeWidgetView: View {
         }
     }
 }
+
+/// One coloured cell per item, with how many are up, a warning or down. A
+/// press on a cell names it in the line above; wide cells carry the name.
+struct StatusGridWidgetView: View {
+    let view: WidgetView
+    let output: SourceOutput
+    let density: WidgetDensity
+    @State private var selected: Int?
+    @Environment(\.dmMetrics) private var m
+
+    static let countsHeight: Double = 16
+    static let rowMaximum: Double = 44
+
+    var body: some View {
+        switch Result(catching: { try StatusGridModel.make(output: output, view: view) }) {
+        case let .success(model):
+            GeometryReader { proxy in
+                content(model, width: proxy.size.width / m.pt(1), height: proxy.size.height / m.pt(1))
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(verbatim: model.spoken))
+        case let .failure(error):
+            ValueErrorText(error: error, density: density)
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ model: StatusGridModel, width: Double, height: Double) -> some View {
+        if model.cells.isEmpty {
+            Text(verbatim: "No items").font(.dm(11)).foregroundStyle(Color.dmMuted)
+        } else if height < Self.rowMaximum {
+            HStack(spacing: m.space.sm) {
+                let counts = min(model.countsWidth, width)
+                summary(model).frame(width: m.pt(counts), alignment: .leading)
+                cells(model, StatusGridLayout.of(
+                    count: model.cells.count, width: width - counts - Double(DMSpace.sm), height: height))
+            }
+        } else {
+            VStack(alignment: .leading, spacing: m.space.xs) {
+                summary(model).frame(height: m.pt(Self.countsHeight))
+                cells(model, StatusGridLayout.of(
+                    count: model.cells.count, width: width, height: height - Self.countsHeight - Double(DMSpace.xs)))
+            }
+        }
+    }
+
+    /// The counts, or the pressed cell's name and state in their place.
+    @ViewBuilder
+    private func summary(_ model: StatusGridModel) -> some View {
+        if let cell = model.cells.first(where: { $0.id == selected }) {
+            HStack(spacing: m.space.xxs) {
+                Image(systemName: Self.symbol(cell.level)).foregroundStyle(WidgetLevelColor.color(cell.level))
+                Text(verbatim: cell.spoken).foregroundStyle(Color.dmRowText)
+            }
+            .font(.dm(11, weight: .medium))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        } else {
+            HStack(spacing: m.space.sm) {
+                count(model.ok, .ok)
+                count(model.warn, .warn)
+                count(model.down, .bad)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+        }
+    }
+
+    private func count(_ number: Int, _ level: WidgetLevel) -> some View {
+        HStack(spacing: m.pt(2)) {
+            Image(systemName: Self.symbol(level))
+                .foregroundStyle(number > 0 ? WidgetLevelColor.color(level) : Color.dmMuted)
+            Text(verbatim: String(number))
+                .monospacedDigit()
+                .foregroundStyle(number > 0 ? Color.dmInk : Color.dmMuted)
+        }
+        .font(.dm(11, weight: .semibold))
+    }
+
+    /// A shape per level, so the counts read without their colours.
+    static func symbol(_ level: WidgetLevel) -> String {
+        switch level {
+        case .ok: return "checkmark.circle.fill"
+        case .warn: return "exclamationmark.triangle.fill"
+        case .bad, .neutral: return "xmark.octagon.fill"
+        }
+    }
+
+    private func cells(_ model: StatusGridModel, _ layout: StatusGridLayout) -> some View {
+        let drawn = Array(model.cells.prefix(layout.shown))
+        let columns = max(1, layout.columns)
+        return VStack(alignment: .leading, spacing: m.pt(layout.gap)) {
+            ForEach(0..<max(0, layout.rows), id: \.self) { row in
+                HStack(spacing: m.pt(layout.gap)) {
+                    ForEach(0..<columns, id: \.self) { column in
+                        let index = row * columns + column
+                        if index < drawn.count {
+                            cell(drawn[index], layout)
+                        } else if index == drawn.count, layout.more > 0 {
+                            more(layout)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func cell(_ cell: StatusGridModel.Cell, _ layout: StatusGridLayout) -> some View {
+        let color = WidgetLevelColor.color(cell.level)
+        let radius = min(m.pt(6), m.pt(layout.cellHeight) / 3)
+        let isSelected = selected == cell.id
+        return ZStack(alignment: .leading) {
+            RoundedRectangle(cornerRadius: radius)
+                .fill(color.opacity(layout.named ? 0.18 : selected == nil || isSelected ? 1 : 0.45))
+            if layout.named {
+                HStack(spacing: m.space.xs) {
+                    Image(systemName: Self.symbol(cell.level)).font(.dm(10)).foregroundStyle(color)
+                    Text(verbatim: cell.name)
+                        .font(.dm(11, weight: .medium))
+                        .foregroundStyle(Color.dmRowText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .padding(.horizontal, m.space.sm)
+            }
+            if isSelected {
+                RoundedRectangle(cornerRadius: radius).strokeBorder(Color.dmInk, lineWidth: m.pt(1.5))
+            }
+        }
+        .frame(width: m.pt(layout.cellWidth), height: m.pt(layout.cellHeight))
+        .contentShape(Rectangle())
+        .onTapGesture { selected = isSelected ? nil : cell.id }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: cell.spoken))
+    }
+
+    private func more(_ layout: StatusGridLayout) -> some View {
+        Text(verbatim: "+\(layout.more)")
+            .font(.dm(8, weight: .semibold))
+            .monospacedDigit()
+            .foregroundStyle(Color.dmMuted)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(width: m.pt(layout.moreWidth), height: m.pt(layout.cellHeight), alignment: .leading)
+            .accessibilityLabel(Text(verbatim: "\(layout.more) more"))
+    }
+}

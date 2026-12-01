@@ -146,6 +146,12 @@
       "warn": {"type": "rule"},
       "window": {"type": "duration", "default": "24h", "min": "10m", "max": "168h"},
       "slices": {"type": "int", "default": 48, "min": 4, "max": 120}}, "grows": true},
+    "grid": {"accepts": ["json"], "fields": {
+      "items": {"type": "template"},
+      "name": {"type": "template", "default": "{{item.name}}"},
+      "state": {"type": "template", "default": "{{item.state}}"},
+      "ok": {"type": "rule"},
+      "warn": {"type": "rule"}}},
     "markdown": {"accepts": ["text"], "grows": true},
     "web": {"accepts": ["kind:url"], "fields": {
       "border": {"type": "bool", "default": true},

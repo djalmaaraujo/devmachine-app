@@ -267,6 +267,8 @@ private struct OutputView: View {
             ProgressWidgetView(view: view, output: output, density: density)
         case MetricViews.uptime:
             UptimeWidgetView(view: view, history: history, hugs: hugs)
+        case MetricViews.grid:
+            StatusGridWidgetView(view: view, output: output, density: density)
         case "list":
             ListWidgetView(template: view.item, output: output, density: density, hugs: hugs)
         case "markdown":

@@ -21,7 +21,7 @@ final class WidgetContractTests: XCTestCase {
         for kind in ["app.summary", "app.machines", "app.harness-usage", "text", "number", "status", "list", "markdown", "uptime"] {
             XCTAssertTrue(contract.viewGrows(kind), kind)
         }
-        for kind in ["app.clock", "app.pull-requests-panel", "app.usage-panel", "gauge", "sparkline", "web", "terminal", "stat", "progress"] {
+        for kind in ["app.clock", "app.pull-requests-panel", "app.usage-panel", "gauge", "sparkline", "web", "terminal", "stat", "progress", "grid"] {
             XCTAssertFalse(contract.viewGrows(kind), kind)
         }
         XCTAssertEqual(contract.canvasEntry.size, "preset | custom | auto")

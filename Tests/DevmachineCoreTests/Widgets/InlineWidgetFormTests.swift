@@ -18,7 +18,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command", .uptime: "command",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command", .uptime: "command", .grid: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -275,7 +275,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring", "uptime bar"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring", "uptime bar", "status grid"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -646,5 +646,31 @@ final class InlineWidgetFormTests: XCTestCase {
         form.okRule = "up"
         guard case let .failure(rule) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
         XCTAssertEqual(rule.field, "okRule")
+    }
+
+    func testAGridReadsJSONAndWritesOnlyItsOwnFields() throws {
+        var form = filled(.grid)
+        XCTAssertEqual(form.parse, "json")
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "items", "itemName", "itemState", "okRule", "warnRule"])
+        let bare = form.yaml(surface: "home", id: "check").text
+        for key in ["items:", "name:", "state:", "ok:", "warn:", "value:"] { XCTAssertFalse(bare.contains(key), key) }
+        XCTAssertNoThrow(try form.read(surface: "home", id: "check").get())
+
+        form.items = "{{json.services}}"
+        form.itemName = "{{item.host}}"
+        form.itemState = "{{item.ms}}"
+        form.okRule = "< 100"
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.items, "{{json.services}}")
+        XCTAssertEqual(inline.view.stateTemplate, "{{item.ms}}")
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .grid)
+        XCTAssertEqual(again.items, "{{json.services}}")
+        XCTAssertEqual(again.itemName, "{{item.host}}")
+        XCTAssertEqual(again.okRule, "< 100")
+
+        form.itemName = "api"
+        guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(problem.field, "itemName")
     }
 }

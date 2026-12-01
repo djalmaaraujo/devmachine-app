@@ -144,7 +144,7 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
   number, status, list, markdown, uptime) has a natural height; the others (clock,
-  gauge, sparkline, stat, progress, web, terminal, pull-requests panel, usage panel) do not.
+  gauge, sparkline, stat, progress, grid, web, terminal, pull-requests panel, usage panel) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
     `frame.h` is 0 in memory, and the encoder writes nothing). A written `h` next
@@ -397,6 +397,21 @@ holds the rules that apply everywhere; this file is binding for its area.
     with no history does the error show in its place. It grows: the strip
     is 24 pt under the percent, and a cap under 44 pt of content puts the
     percent beside the strip.
+  - **`grid`** is one coloured cell per item of a JSON array
+    (`StatusGridModel`), with how many are up, a warning or down. `items`
+    names the array (`{{json.services}}`; without it the answer is the
+    array, `ItemList`), `name` and `state` read one item (defaults
+    `{{item.name}}`, `{{item.state}}`), and `ok` / `warn` are status rules
+    on the state; with neither, `StateWords` reads it, and an item no rule
+    passes is down. The frame decides the cells (`StatusGridLayout`):
+    cells at least 88 pt wide carry their name on a tint with a symbol;
+    otherwise they are the largest squares that fit (64 pt at most, 10 at
+    least), and a frame too small for every item at 10 pt ends in a "+N"
+    count that takes three cells. A press on a cell puts its name and
+    state where the counts are, and a second press brings the counts back;
+    nothing depends on hover. The counts carry a shape per level, so they
+    read without colour. It does not grow: the cells fill the frame, and
+    under 44 pt of content the counts sit beside one block of cells.
 - **A view with a past keeps one bounded history** (`SparklineHistory`,
   120 points, one file per widget under `widget-history/`, keyed by Home
   page; `WidgetHistoryRule` says which views keep one). A sparkline keeps

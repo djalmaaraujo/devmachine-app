@@ -504,6 +504,13 @@ extension WidgetContract {
                 "window": FieldSpec(type: "duration", defaultValue: .string("24h"), min: .string("10m"), max: .string("168h")),
                 "slices": FieldSpec(type: "int", defaultValue: .int(48), min: .int(4), max: .int(120)),
             ], grows: true),
+            "grid": ViewSpec(accepts: ["json"], fields: [
+                "items": FieldSpec(type: "template"),
+                "name": FieldSpec(type: "template", defaultValue: .string("{{item.name}}")),
+                "state": FieldSpec(type: "template", defaultValue: .string("{{item.state}}")),
+                "ok": FieldSpec(type: "rule"),
+                "warn": FieldSpec(type: "rule"),
+            ]),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
                 "border": FieldSpec(type: "bool", defaultValue: .bool(true)),

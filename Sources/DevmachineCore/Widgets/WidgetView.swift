@@ -137,6 +137,11 @@ public struct WidgetView: Hashable, Sendable {
     public var goalTemplate: String?
     /// How many slices an uptime bar cuts its window into; nil is 48.
     public var slices: Int?
+    /// Where a grid or a top list finds its array in the JSON; nil is the
+    /// root. `nameTemplate` and `stateTemplate` read one item each.
+    public var items: String?
+    public var nameTemplate: String?
+    public var stateTemplate: String?
 
     public init(kind: String) {
         self.kind = kind
@@ -256,6 +261,15 @@ public enum WidgetViewReader {
             }
             view.good = direction
         }
+        if known["items"] != nil, let written = try words(fields, "items") {
+            guard parsesJSON else { throw WidgetSpecProblem(["items"], "view.items only applies when source.parse is json") }
+            guard JSONPath.path(of: written) != nil else {
+                throw WidgetSpecProblem(["items"], "view.items \"\(written)\" names the list as one template, like \"{{json.services}}\"")
+            }
+            view.items = written
+        }
+        view.nameTemplate = try itemTemplate(fields, "name", known: known, parsesJSON: parsesJSON, scope: scope)
+        view.stateTemplate = try itemTemplate(fields, "state", known: known, parsesJSON: parsesJSON, scope: scope)
         if let spec = known["slices"], let written = fields["slices"], written != .null {
             let low = spec.min?.number.map(Int.init) ?? 4
             let high = spec.max?.number.map(Int.init) ?? SparklineHistory.capacity
@@ -385,6 +399,21 @@ public enum WidgetViewReader {
                 contract: contract, allowed: allowed)
             return ViewAction(key: String(index), label: name, icon: icon, hold: hold, command: command)
         }
+    }
+
+    /// A template filled once per item: `{{item}}`, `{{item.name}}`.
+    private static func itemTemplate(
+        _ fields: [String: WidgetValue], _ key: String, known: [String: WidgetContract.FieldSpec], parsesJSON: Bool,
+        scope: WidgetScope
+    ) throws -> String? {
+        guard known[key]?.type == "template", let written = try words(fields, key) else { return nil }
+        if let problem = itemProblem(in: written, label: "view.\(key)", parsesJSON: parsesJSON, scope: scope) {
+            throw WidgetSpecProblem([key], problem)
+        }
+        guard written.firstMatch(of: ListModel.itemTemplate) != nil else {
+            throw WidgetSpecProblem([key], "view.\(key) \"\(written)\" reads each item: write it like \"{{item.\(key)}}\"")
+        }
+        return written
     }
 
     private static func words(_ fields: [String: WidgetValue], _ key: String) throws -> String? {
