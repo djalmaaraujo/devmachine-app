@@ -1,0 +1,69 @@
+Sources/DevmachineApp/Widgets/ControlWidgetViews.swift
+  s_18f1c106805a76::t_7108353c81383f 22,26-63,78-101,114-115,176-177,183,195,207
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_5cd99d081fd707 146-161
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_bcc69e5fb8db14 71,93
+Sources/DevmachineApp/Widgets/WidgetApprovalCard.swift
+  s_18f1c106805a76::t_99fa06587de0b2 69-73,115,188,197-198
+Sources/DevmachineApp/Widgets/WidgetSourceController.swift
+  s_18f1c106805a76::t_4de3467d08da3b 52-55,231-305,442-445,455
+Sources/DevmachineCore/Widgets/ControlTiles.swift
+  s_18f1c106805a76::t_6924710d1996b1 6,8,14-17,113-160
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_cbca6e9dbb25a5 11,23,35,48,55,63,114-118,139-142,153-165,222-223,239,339,359-364,393-401
+Sources/DevmachineCore/Widgets/Runners/CommandSourceRunner.swift
+  s_18f1c106805a76::t_2b77ee7080d8eb 29-36
+Sources/DevmachineCore/Widgets/Runners/SourceRunner.swift
+  s_18f1c106805a76::t_53c153aca10b99 10-13,15-18,23
+Sources/DevmachineCore/Widgets/SessionContext.swift
+  s_18f1c106805a76::t_e8ea0fd25d7b0e 105-107,116
+Sources/DevmachineCore/Widgets/SourceSchedule.swift
+  s_18f1c106805a76::t_e885d198c8523f 124-125
+Sources/DevmachineCore/Widgets/WidgetApprovals.swift
+  s_18f1c106805a76::t_7f73ee1afce5a2 37-40,44-84,97-98,100-101,291,293-334,358-359,361-370
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_658cfd99f53439 331-340,488-495
+Sources/DevmachineCore/Widgets/WidgetResolution.swift
+  s_18f1c106805a76::t_b55126033cf7f0 113,129-138,276-277,283,328-329
+Sources/DevmachineCore/Widgets/WidgetSourceReader.swift
+  s_18f1c106805a76::t_7859313f9d4c5c 45-76
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_3e4ac3d24e486b 76-91,117-121,127-140,224-228,259-269
+Tests/DevmachineAppTests/ControlPressTests.swift
+  s_18f1c106805a76::t_389af3cc92b5c0 1-164
+Tests/DevmachineAppTests/ControlWidgetViewsTests.swift
+  s_18f1c106805a76::t_54847dd5e50dce 54-74,140-143,145-146
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_a56ba1dc5bec34 8
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_f7b0e9b4267413 137-154
+Tests/DevmachineCoreTests/Widgets/ControlApprovalTests.swift
+  s_18f1c106805a76::t_7e146df533f01c 74-189
+Tests/DevmachineCoreTests/Widgets/ControlTilesTests.swift
+  s_18f1c106805a76::t_6f1b80f865ec9d 85-134,136
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_ddc192218e90f4 12-14,20,277,404-453
+Tests/DevmachineCoreTests/Widgets/WidgetViewReaderTests.swift
+  s_18f1c106805a76::t_178b3ac2b1c598 229-304
+docs/claude/home.md
+  s_18f1c106805a76::t_d28f8cdf820457 324-356
+docs/claude/widgets.md
+  s_18f1c106805a76::t_afcea03bc88308 255,264-267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2e6afdef3909021f05198faf4f64d306151f2b9a",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
