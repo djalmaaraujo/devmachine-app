@@ -1,0 +1,47 @@
+Sources/DevmachineApp/CommandPaletteView.swift
+  s_18f1c106805a76::t_5f35371811f028 40-41
+Sources/DevmachineApp/DevmachineApp.swift
+  s_18f1c106805a76::t_0007085d58af5f 26,306-312
+Sources/DevmachineApp/Palette/CommandRegistry.swift
+  s_18f1c106805a76::t_1d479f481ab629 23,28-41
+Sources/DevmachineApp/Palette/PaletteCommand.swift
+  s_18f1c106805a76::t_bc0b9196031850 49-50,112-113
+Sources/DevmachineApp/Palette/PaletteDispatcher.swift
+  s_18f1c106805a76::t_b668917627ecbe 1,91-99,134-139
+Sources/DevmachineApp/Widgets/HomeBoardController.swift
+  s_18f1c106805a76::t_f0fd02c03def4e 22,25-33,54-57,67-68,70-71,88-93,143-153,155,157,163-164,170-307,318-319,368,458-462,473,534
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_15d349acb2edaa 35-36,51-52,54-57,71,74,76-79,96-113,296,364-368
+Sources/DevmachineApp/Widgets/HomePageDots.swift
+  s_18f1c106805a76::t_9409423560c46f 1-195
+Sources/DevmachineApp/Widgets/WidgetSourceController.swift
+  s_18f1c106805a76::t_44bff96b828746 102-111,140,399
+Sources/DevmachineCore/Widgets/HomePages.swift
+  s_18f1c106805a76::t_f83542e5738dfc 1-140
+Sources/DevmachineCore/Widgets/HomeSwipe.swift
+  s_18f1c106805a76::t_1b739d46a68d0c 1-14
+Tests/DevmachineAppTests/CommandRegistryTests.swift
+  s_18f1c106805a76::t_e1d97243997783 57-69
+Tests/DevmachineAppTests/HomePagesControllerTests.swift
+  s_18f1c106805a76::t_0e9f0e1e60bb7f 1-153
+Tests/DevmachineCoreTests/HomePagesTests.swift
+  s_18f1c106805a76::t_176f4111f613df 1-67
+Tests/DevmachineCoreTests/HomeSwipeTests.swift
+  s_18f1c106805a76::t_a7fd6e68bdb97c 1-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1f7a4675896104099e79975d3b1176e518901ae3",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
