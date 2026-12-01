@@ -138,6 +138,21 @@ final class HomePagesControllerTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: file("a").path))
     }
 
+    func testADraggedDotMovesItsPageSeveralPlacesAndStopsAtTheEnds() {
+        let controller = makeController()
+        for name in ["a", "b", "c"] { controller.addPage(named: name) }
+        controller.movePage(HomePage(name: "a"), places: 2)
+        XCTAssertEqual(controller.pages.map(\.title), ["Home", "b", "c", "a"])
+        controller.movePage(HomePage(name: "a"), places: -9)
+        XCTAssertEqual(controller.pages.map(\.title), ["Home", "a", "b", "c"])
+        controller.movePage(.first, places: 2)
+        XCTAssertEqual(controller.pages.map(\.title), ["Home", "a", "b", "c"])
+        XCTAssertEqual(makeController().pages.map(\.title), ["Home", "a", "b", "c"])
+        XCTAssertEqual(HomePageDots.places(dragged: 95, slot: 44), 2)
+        XCTAssertEqual(HomePageDots.places(dragged: -20, slot: 44), 0)
+        XCTAssertEqual(HomePageDots.places(dragged: -30, slot: 44), -1)
+    }
+
     func testAStepStopsAtTheEnds() {
         let controller = makeController()
         controller.addPage(named: "a")

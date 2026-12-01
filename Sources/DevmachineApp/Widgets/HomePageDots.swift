@@ -9,6 +9,8 @@ struct HomePageDots: View {
     @State private var naming: Naming?
     @State private var typed = ""
     @State private var deleting: HomePage?
+    @State private var dragged: HomePage?
+    @State private var dragOffset: CGFloat = 0
 
     static let target: CGFloat = 44
     static let animation = Animation.easeInOut(duration: 0.25)
@@ -110,6 +112,32 @@ struct HomePageDots: View {
         }
     }
 
+    /// Dragging a dot sideways moves its page that many places. The first
+    /// page stays first, so its dot does not drag.
+    private func reorder(_ page: HomePage) -> some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { value in
+                guard !page.isFirst else { return }
+                dragged = page
+                dragOffset = value.translation.width
+            }
+            .onEnded { value in
+                defer {
+                    dragged = nil
+                    dragOffset = 0
+                }
+                guard !page.isFirst else { return }
+                let places = HomePageDots.places(dragged: value.translation.width, slot: Self.target)
+                withAnimation(Self.animation) { controller.movePage(page, places: places) }
+            }
+    }
+
+    /// How many places a drag of `dragged` points is, each dot `slot` wide.
+    static func places(dragged: CGFloat, slot: CGFloat) -> Int {
+        guard slot > 0 else { return 0 }
+        return Int((dragged / slot).rounded())
+    }
+
     private var isNaming: Binding<Bool> {
         Binding(get: { naming != nil }, set: { if !$0 { naming = nil } })
     }
@@ -140,6 +168,9 @@ struct HomePageDots: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .offset(x: dragged == page ? dragOffset : 0)
+        .zIndex(dragged == page ? 1 : 0)
+        .simultaneousGesture(reorder(page))
         .dmHelp(page.title)
         .accessibilityLabel(page.title)
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)

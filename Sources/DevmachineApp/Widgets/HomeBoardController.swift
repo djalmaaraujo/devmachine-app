@@ -333,6 +333,20 @@ final class HomeBoardController: ObservableObject {
         savePagesState()
     }
 
+    /// Moves a page several places at once, stopping at either end; the
+    /// first page stays first.
+    func movePage(_ page: HomePage, places: Int) {
+        guard let name = page.name, places != 0 else { return }
+        var names = pageNames
+        guard let index = names.firstIndex(of: name) else { return }
+        let target = min(max(index + places, 0), names.count - 1)
+        guard target != index else { return }
+        names.insert(names.remove(at: index), at: target)
+        pagesState.order = names
+        refreshPages()
+        savePagesState()
+    }
+
     func canMovePage(_ page: HomePage, by offset: Int) -> Bool {
         guard let name = page.name, let index = pageNames.firstIndex(of: name) else { return false }
         return pageNames.indices.contains(index + offset)
