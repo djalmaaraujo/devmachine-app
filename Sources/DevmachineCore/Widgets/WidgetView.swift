@@ -131,6 +131,10 @@ public struct WidgetView: Hashable, Sendable {
     public var window: TimeInterval?
     /// Whether a stat card's rise is good news.
     public var good = GoodDirection.up
+    /// What a progress ring measures against: a number, or a template that
+    /// reads one out of the same JSON answer. Neither means 100.
+    public var goal: Double?
+    public var goalTemplate: String?
 
     public init(kind: String) {
         self.kind = kind
@@ -245,6 +249,23 @@ public enum WidgetViewReader {
                 throw WidgetSpecProblem(["good"], "view.good \"\(written.text)\" is one of \((spec.values ?? []).joined(separator: ", "))")
             }
             view.good = direction
+        }
+        if known["goal"] != nil, let written = fields["goal"], written != .null {
+            switch written {
+            case .int, .double:
+                guard let goal = written.number, goal > 0 else { throw WidgetSpecProblem(["goal"], "view.goal \(written.text) must be above 0") }
+                view.goal = goal
+            case let .string(template) where template.contains("{{"):
+                guard parsesJSON else {
+                    throw WidgetSpecProblem(["goal"], "view.goal reads a field only when source.parse is json: write a number")
+                }
+                if let problem = JSONPath.problem(in: template) {
+                    throw WidgetSpecProblem(["goal"], problem.replacingOccurrences(of: "view.value", with: "view.goal"))
+                }
+                view.goalTemplate = template
+            default:
+                throw WidgetSpecProblem(["goal"], "view.goal \(written.text) is a number, or a template such as \"{{json.total}}\"")
+            }
         }
         if kind == "button" { try checkButton(source) }
         if kind == ControlViews.toggle {

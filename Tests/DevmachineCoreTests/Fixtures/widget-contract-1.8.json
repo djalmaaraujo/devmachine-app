@@ -133,6 +133,13 @@
       "good": {"type": "enum", "default": "up", "values": ["up", "down", "none"]},
       "warn": {"type": "number"},
       "crit": {"type": "number"}}},
+    "progress": {"accepts": ["number", "json"], "fields": {
+      "value": {"type": "template"},
+      "goal": {"type": "amount", "default": 100},
+      "unit": {"type": "string"},
+      "format": {"type": "enum", "default": "plain", "values": ["plain", "percent", "bytes", "duration"]},
+      "warn": {"type": "number"},
+      "crit": {"type": "number"}}},
     "markdown": {"accepts": ["text"], "grows": true},
     "web": {"accepts": ["kind:url"], "fields": {
       "border": {"type": "bool", "default": true},

@@ -429,4 +429,31 @@ final class WidgetViewReaderTests: XCTestCase {
         XCTAssertEqual(problem(["kind": .string("stat"), "min": .int(1)], command(.number))?.message,
                        "view.min is not a field of a stat view")
     }
+
+    func testAProgressRingReadsItsGoalAsANumberOrATemplate() throws {
+        XCTAssertNil(try read(["kind": .string("progress")], command(.number)).goal)
+        XCTAssertEqual(try read(["kind": .string("progress"), "goal": .int(8)], command(.number)).goal, 8)
+        XCTAssertEqual(try read(["kind": .string("progress"), "goal": .double(2.5)], command(.number)).goal, 2.5)
+        let fromJSON = try read(
+            ["kind": .string("progress"), "value": .string("{{json.used}}"), "goal": .string("{{json.total}}")], command(.json))
+        XCTAssertEqual(fromJSON.goalTemplate, "{{json.total}}")
+        XCTAssertNil(fromJSON.goal)
+    }
+
+    func testAProgressRingRefusesAGoalItCannotMeasureAgainst() {
+        XCTAssertEqual(problem(["kind": .string("progress"), "goal": .int(0)], command(.number))?.message,
+                       "view.goal 0 must be above 0")
+        XCTAssertEqual(problem(["kind": .string("progress"), "goal": .int(-4)], command(.number))?.message,
+                       "view.goal -4 must be above 0")
+        XCTAssertEqual(problem(["kind": .string("progress"), "goal": .string("{{json.total}}")], command(.number))?.message,
+                       "view.goal reads a field only when source.parse is json: write a number")
+        XCTAssertEqual(problem(["kind": .string("progress"), "goal": .string("plenty")], command(.number))?.message,
+                       "view.goal plenty is a number, or a template such as \"{{json.total}}\"")
+        XCTAssertEqual(
+            problem(["kind": .string("progress"), "value": .string("{{json.used}}"), "goal": .string("{{inputs.total}}")],
+                    command(.json))?.message,
+            "template {{inputs.total}} in view.goal names json.<path>, like {{json.disk.used}}")
+        XCTAssertEqual(problem(["kind": .string("progress"), "window": .string("1h")], command(.number))?.message,
+                       "view.window is not a field of a progress view")
+    }
 }

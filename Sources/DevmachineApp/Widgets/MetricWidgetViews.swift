@@ -12,6 +12,11 @@ enum MetricColor {
         }
     }
 
+    /// What fills a ring or a bar: the accent while nothing judges it.
+    static func fill(_ level: WidgetLevel) -> Color {
+        level == .neutral ? Color.dmAccent : WidgetLevelColor.color(level)
+    }
+
     static func tone(_ tone: StatModel.Tone) -> Color {
         switch tone {
         case .good: return Color.dmSuccess
@@ -138,5 +143,93 @@ struct StatWidgetView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityHidden(true)
+    }
+}
+
+/// A value against a goal: a ring with the percent in the middle.
+struct ProgressWidgetView: View {
+    let view: WidgetView
+    let output: SourceOutput
+    let density: WidgetDensity
+    @Environment(\.dmMetrics) private var m
+
+    var body: some View {
+        switch Result(catching: { try Self.model(output: output, view: view) }) {
+        case let .success(model):
+            GeometryReader { proxy in
+                content(model, ProgressLayout.of(width: proxy.size.width / m.pt(1), height: proxy.size.height / m.pt(1)))
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "\(model.percentText), \(model.caption)"))
+        case let .failure(error):
+            ValueErrorText(error: error, density: density)
+        }
+    }
+
+    static func model(output: SourceOutput, view: WidgetView) throws -> ProgressModel {
+        ProgressModel.make(
+            value: try ValueExtraction.number(from: output, view: view),
+            goal: try ProgressModel.goal(from: output, view: view), view: view)
+    }
+
+    @ViewBuilder
+    private func content(_ model: ProgressModel, _ layout: ProgressLayout) -> some View {
+        switch layout {
+        case .bar:
+            HStack(spacing: m.space.sm) {
+                Text(verbatim: model.percentText)
+                    .font(.dm(15, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.dmInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                DMProgressBar(
+                    done: Int((model.fraction * 100).rounded()), total: 100, fillColor: MetricColor.fill(model.level),
+                    barHeight: 6, cornerRadius: 3)
+            }
+        case let .ring(side, captionBeside, captionInside):
+            HStack(spacing: m.space.md) {
+                ring(model, side: m.pt(side), caption: captionInside)
+                if captionBeside {
+                    Text(verbatim: model.caption)
+                        .font(.dm(12, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.dmMuted)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }
+    }
+
+    private func ring(_ model: ProgressModel, side: CGFloat, caption: Bool) -> some View {
+        let line = max(m.pt(5), side * 0.09)
+        return ZStack {
+            Circle()
+                .stroke(Color.dmDivider, lineWidth: line)
+            Circle()
+                .trim(from: 0, to: model.fraction)
+                .stroke(MetricColor.fill(model.level), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 0) {
+                Text(verbatim: model.percentText)
+                    .font(.dm(Double(side / m.pt(1)) * 0.24, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.dmInk)
+                if caption {
+                    Text(verbatim: model.caption)
+                        .font(.dm(11))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.dmMuted)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.4)
+            .padding(.horizontal, line * 1.6)
+        }
+        .padding(line / 2)
+        .frame(width: side, height: side)
     }
 }

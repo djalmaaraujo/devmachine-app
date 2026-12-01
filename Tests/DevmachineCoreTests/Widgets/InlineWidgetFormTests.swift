@@ -18,7 +18,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -275,7 +275,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -533,6 +533,7 @@ final class InlineWidgetFormTests: XCTestCase {
     func testTheCommandTemplateNeverOffersADashboardView() {
         for parse in ["number", "json"] {
             XCTAssertFalse(InlineWidgetForm.views(for: parse, layout: "canvas").contains("stat"), parse)
+            XCTAssertFalse(InlineWidgetForm.views(for: parse, layout: "canvas").contains("progress"), parse)
         }
     }
 
@@ -579,5 +580,38 @@ final class InlineWidgetFormTests: XCTestCase {
         form.warn = "high"
         guard case let .failure(warn) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
         XCTAssertEqual(warn.field, "warn")
+    }
+
+    func testAProgressRingWritesItsGoalAsANumberOrATemplate() throws {
+        var form = filled(.progress)
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "goal", "unit", "format", "warn", "crit"])
+        XCTAssertFalse(form.yaml(surface: "home", id: "check").text.contains("goal:"))
+        XCTAssertNil(try form.read(surface: "home", id: "check").get().view.goal)
+
+        form.goal = "8"
+        XCTAssertTrue(form.yaml(surface: "home", id: "check").text.contains("      goal: 8\n"))
+        XCTAssertEqual(try form.read(surface: "home", id: "check").get().view.goal, 8)
+
+        form.parse = "json"
+        form.value = "{{json.used}}"
+        form.goal = "{{json.total}}"
+        form.every = "1m"
+        form.format = "bytes"
+        form.warn = "80"
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.goalTemplate, "{{json.total}}")
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .progress)
+        XCTAssertEqual(again.goal, "{{json.total}}")
+        XCTAssertEqual(again.format, "bytes")
+        XCTAssertEqual(again.yaml(surface: "home", id: "check").text, form.yaml(surface: "home", id: "check").text)
+    }
+
+    func testAProgressGoalProblemLandsOnItsField() {
+        var form = filled(.progress)
+        form.goal = "0"
+        guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(problem.field, "goal")
+        XCTAssertEqual(problem.message, "view.goal 0 must be above 0")
     }
 }

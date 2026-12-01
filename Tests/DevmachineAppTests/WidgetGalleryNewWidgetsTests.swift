@@ -5,7 +5,7 @@ import DevmachineCore
 final class WidgetGalleryNewWidgetsTests: XCTestCase {
     func testHomeOffersEveryTemplateAsItsOwnRow() {
         let offer = WidgetGalleryNewWidgets.home(canEdit: true, sharedReason: nil)
-        XCTAssertEqual(offer?.templates, [.command, .urlStatus, .webPage, .prompt, .session, .button, .toggle, .buttons, .launcher, .stat])
+        XCTAssertEqual(offer?.templates, [.command, .urlStatus, .webPage, .prompt, .session, .button, .toggle, .buttons, .launcher, .stat, .progress])
         XCTAssertEqual(offer?.enabled, true)
     }
 

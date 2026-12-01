@@ -489,6 +489,14 @@ extension WidgetContract {
                 "warn": FieldSpec(type: "number"),
                 "crit": FieldSpec(type: "number"),
             ]),
+            "progress": ViewSpec(accepts: ["number", "json"], fields: [
+                "value": FieldSpec(type: "template"),
+                "goal": FieldSpec(type: "amount", defaultValue: .int(100)),
+                "unit": FieldSpec(type: "string"),
+                "format": numberFormat,
+                "warn": FieldSpec(type: "number"),
+                "crit": FieldSpec(type: "number"),
+            ]),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
                 "border": FieldSpec(type: "bool", defaultValue: .bool(true)),

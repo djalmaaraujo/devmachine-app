@@ -37,7 +37,20 @@ final class MetricWidgetViewsTests: XCTestCase {
             let step = Double(index)
             return 4800.0 + 400.0 * sin(step / 4.0) + step * 9.0
         }
+        var ring = WidgetView(kind: MetricViews.progress)
+        ring.goal = 8
+        ring.unit = "km"
+        var disk = WidgetView(kind: MetricViews.progress)
+        disk.value = "{{json.used}}"
+        disk.goalTemplate = "{{json.total}}"
+        disk.format = .bytes
+        disk.warn = 80
+        disk.crit = 95
+        let full = SourceOutput.json(.object(["used": .double(480_000_000_000), "total": .double(500_000_000_000)]))
         return [
+            Sample(name: "progress", view: ring, output: .number(3), history: []),
+            Sample(name: "progress critical", view: disk, output: full, history: []),
+            Sample(name: "progress with no goal", view: disk, output: .json(.object(["used": .int(3), "total": .int(0)])), history: []),
             Sample(name: "stat", view: stat, output: .number(5182.25), history: history(wave + [5182.25])),
             Sample(name: "stat falling", view: falling, output: .number(1_610_612_736),
                    history: history([2_147_483_648, 1_900_000_000, 1_610_612_736])),
@@ -135,5 +148,16 @@ final class MetricWidgetViewsTests: XCTestCase {
                 try png.write(to: URL(fileURLWithPath: "/tmp/devmachine-metric-widgets-\(theme.name).png"))
             }
         }
+    }
+
+    func testAProgressRingWithAGoalItCannotReadShowsTheErrorInPlace() {
+        var view = WidgetView(kind: MetricViews.progress)
+        view.value = "{{json.used}}"
+        view.goalTemplate = "{{json.total}}"
+        let answer = SourceOutput.json(.object(["used": .int(3), "total": .string("plenty")]))
+        XCTAssertThrowsError(try ProgressWidgetView.model(output: answer, view: view)) { error in
+            XCTAssertEqual(SourceErrorPresentation.message(error), "{{json.total}} is \"plenty\", not a number")
+        }
+        XCTAssertEqual(try ProgressWidgetView.model(output: .json(.object(["used": .int(3), "total": .int(4)])), view: view).percentText, "75%")
     }
 }

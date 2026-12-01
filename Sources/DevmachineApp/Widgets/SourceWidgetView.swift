@@ -255,6 +255,8 @@ private struct OutputView: View {
             SparklineWidgetView(view: view, output: output, history: history, density: density)
         case MetricViews.stat:
             StatWidgetView(view: view, output: output, history: history, density: density)
+        case MetricViews.progress:
+            ProgressWidgetView(view: view, output: output, density: density)
         case "list":
             ListWidgetView(template: view.item, output: output, density: density, hugs: hugs)
         case "markdown":

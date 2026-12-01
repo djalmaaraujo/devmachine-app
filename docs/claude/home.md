@@ -144,7 +144,7 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
   number, status, list, markdown) has a natural height; the others (clock,
-  gauge, sparkline, stat, web, terminal, pull-requests panel, usage panel) do not.
+  gauge, sparkline, stat, progress, web, terminal, pull-requests panel, usage panel) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
     `frame.h` is 0 in memory, and the encoder writes nothing). A written `h` next
@@ -369,6 +369,16 @@ holds the rules that apply everywhere; this file is binding for its area.
     has not filled yet. It does not grow: the chart takes the height the
     frame has (`StatLayout`: one line under 44 pt of content, value over
     change under 96, the chart above).
+  - **`progress`** is a value against a goal: a ring with the percent in
+    the middle (`ProgressModel`). `goal` is a number above 0, or one
+    `{{json.path}}` template read out of the same answer (contract type
+    `amount`); neither means 100. The ring stops at full while the percent
+    stays real (150%); a goal that is 0 or less at run time draws an empty
+    ring and "–", never a division by zero. `warn` and `crit` judge the
+    percent, not the value, so they hold whatever the goal is. The ring is
+    the accent colour while nothing judges it. It does not grow
+    (`ProgressLayout`: a bar under 44 pt, the caption "3 of 8" beside the
+    ring in a wide frame, inside it from 150 pt).
 - **A view with a past keeps one bounded history** (`SparklineHistory`,
   120 points, one file per widget under `widget-history/`, keyed by Home
   page; `WidgetHistoryRule` says which views keep one). A sparkline keeps

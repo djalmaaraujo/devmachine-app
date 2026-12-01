@@ -4,8 +4,9 @@ import Foundation
 /// parts, instead of a line of text.
 public enum MetricViews {
     public static let stat = "stat"
+    public static let progress = "progress"
 
-    public static let kinds: Set<String> = [stat]
+    public static let kinds: Set<String> = [stat, progress]
 
     public static func isMetric(_ kind: String) -> Bool { kinds.contains(kind) }
 }
@@ -157,5 +158,68 @@ public struct StatLayout: Equatable, Sendable {
         }
         let size = Swift.min(64, Swift.max(22, Swift.min(height * 0.3, width * 0.16)))
         return StatLayout(shape: height < chartMinimum ? .stacked : .chart, numberSize: size)
+    }
+}
+
+/// A progress ring: a value against a goal, as a share of it.
+public struct ProgressModel: Equatable, Sendable {
+    /// The filled part of the ring, 0...1 however far past the goal.
+    public let fraction: Double
+    /// The real share, which may pass 100; nil when the goal is not above
+    /// 0, because a share of nothing means nothing.
+    public let percent: Double?
+    public let percentText: String
+    public let level: WidgetLevel
+    /// "3.2 GB of 8 GB".
+    public let caption: String
+
+    public static let defaultGoal: Double = 100
+    public static let noShare = "–"
+
+    public static func make(value: Double, goal: Double, view: WidgetView) -> ProgressModel {
+        let caption = NumberText.format(value, format: view.format, unit: view.unit) + " of "
+            + NumberText.format(goal, format: view.format, unit: view.unit)
+        guard goal > 0, goal.isFinite, value.isFinite else {
+            return ProgressModel(fraction: 0, percent: nil, percentText: noShare, level: .neutral, caption: caption)
+        }
+        let percent = value / goal * 100
+        return ProgressModel(
+            fraction: Swift.min(1, Swift.max(0, value / goal)), percent: percent,
+            percentText: NumberText.plain(percent.rounded()) + "%",
+            level: ThresholdLevel.of(percent, warn: view.warn, crit: view.crit), caption: caption)
+    }
+
+    /// The goal a view names: a number, or a field of the same JSON answer.
+    public static func goal(from output: SourceOutput, view: WidgetView) throws -> Double {
+        guard let template = view.goalTemplate else { return view.goal ?? defaultGoal }
+        guard case let .json(root) = output, let found = JSONPath.resolve(template, in: root) else {
+            throw ValueError(message: "\(template) found nothing in the answer")
+        }
+        if case .bool = found { throw ValueError(message: "\(template) is \(found.text), not a number") }
+        guard let number = found.number, number.isFinite else {
+            throw ValueError(message: "\(template) is \"\(String(found.text.prefix(40)))\", not a number")
+        }
+        return number
+    }
+}
+
+/// What a progress view has room for, from its content box in points.
+public enum ProgressLayout: Equatable, Sendable {
+    /// Too short for a ring: the percent beside a bar.
+    case bar
+    /// A ring of `side` points; `captionBeside` when the box is wide enough
+    /// to say "3.2 GB of 8 GB" next to it, `captionInside` when the ring is
+    /// large enough to hold it under the percent.
+    case ring(side: Double, captionBeside: Bool, captionInside: Bool)
+
+    public static let ringMinimum: Double = 44
+    public static let besideMinimum: Double = 96
+    public static let insideMinimum: Double = 150
+
+    public static func of(width: Double, height: Double) -> ProgressLayout {
+        guard height >= ringMinimum, width >= ringMinimum else { return .bar }
+        let side = Swift.min(width, height)
+        let beside = width - side >= besideMinimum
+        return .ring(side: side, captionBeside: beside, captionInside: !beside && side >= insideMinimum)
     }
 }

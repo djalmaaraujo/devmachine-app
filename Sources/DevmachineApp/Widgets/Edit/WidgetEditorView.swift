@@ -122,6 +122,13 @@ struct WidgetEditorView: View {
                 .pickerStyle(.segmented)
             }
             thresholdFields(form, old: old)
+        case .progress:
+            metricSourceFields(form, old: old)
+            field("Goal: a number, or a field such as {{json.total}} (empty: 100)", "goal") {
+                TextField("100", text: Binding(get: { form.goal }, set: { v in set { $0.goal = v } })).dmField()
+            }
+            numberLookFields(form, old: old)
+            thresholdFields(form, old: old, of: "percent of the goal")
         case .urlStatus, .webPage:
             field("Address", "url") {
                 TextField("https://example.com", text: Binding(get: { form.url }, set: { v in set { $0.url = v } })).dmField()
@@ -317,16 +324,16 @@ struct WidgetEditorView: View {
     }
 
     @ViewBuilder
-    private func thresholdFields(_ form: InlineWidgetForm, old: InlineWidget?) -> some View {
+    private func thresholdFields(_ form: InlineWidgetForm, old: InlineWidget?, of what: String = "value") -> some View {
         let set = { (change: (inout InlineWidgetForm) -> Void) in
             var next = form
             change(&next)
             model.form = .inline(next, old: old)
         }
-        field("Amber from", "warn") {
+        field("Amber from this \(what)", "warn") {
             TextField("", text: Binding(get: { form.warn }, set: { v in set { $0.warn = v } })).dmField()
         }
-        field("Red from (below amber: a low value is the bad one)", "crit") {
+        field("Red from this \(what) (below amber: a low one is the bad one)", "crit") {
             TextField("", text: Binding(get: { form.crit }, set: { v in set { $0.crit = v } })).dmField()
         }
     }
