@@ -69,6 +69,7 @@ struct DevmachineApp: App {
         MenubarController.shared.start(prs: prs, providers: AppWidgetProviders(usage: usage, stats: stats, prs: prs))
         if !DemoMode.isActive, NSClassFromString("XCTestCase") == nil {
             QuickChatPanelController.shared.start()
+            FocusIslandController.shared.start()
         }
     }
 

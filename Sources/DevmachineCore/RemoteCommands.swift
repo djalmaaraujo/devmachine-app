@@ -233,6 +233,16 @@ public enum RemoteCommands {
         return "tmux send-keys -t \(target) -l -- \(shellSingleQuoted(text)) \\; send-keys -t \(target) Enter"
     }
 
+    /// A coding agent reads text and Return that land together as a paste and
+    /// keeps the Return as a new line, so Return waits for the text to settle.
+    public static func submitKeys(session: String, text: String) -> String {
+        let target = shellSingleQuoted(session)
+        return "tmux send-keys -t \(target) -l -- \(shellSingleQuoted(text)); sleep \(submitSettle); "
+            + "tmux send-keys -t \(target) Enter"
+    }
+
+    public static let submitSettle = "0.4"
+
     public static func shellSingleQuoted(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }

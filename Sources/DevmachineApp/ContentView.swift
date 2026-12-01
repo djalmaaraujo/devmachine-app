@@ -382,6 +382,7 @@ private struct PageHost: View {
         case .setup:
             SetupPage(form: settingsStore.settingsPageDraft(initialSection: DemoSnapshots.setupInitialSection))
         case .stats: StatsView()
+        case .focus: FocusPage()
         // `DemoSnapshots.subdomainsInitialTab` only ever differs from `.sites`
         // while the website's screenshot walk owns the window.
         case .subdomains: SubdomainsView(initialTab: DemoSnapshots.subdomainsInitialTab)

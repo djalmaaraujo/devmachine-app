@@ -104,6 +104,11 @@ enum CommandRegistry {
                 id: "go.stats", title: "Stats", subtitle: "", category: .goTo,
                 systemImage: "chart.bar", keywords: statsKeywords, action: .showPage(.stats))),
             Entry(command: PaletteCommand(
+                id: "go.focus", title: SidebarNav.allInOneTitle, subtitle: "what your coding agents ask", category: .goTo,
+                systemImage: SidebarNav.allInOneImage,
+                keywords: ["focus", "agents", "questions", "waiting", "attention", "inbox", "answer", "claude"],
+                action: .showPage(.focus))),
+            Entry(command: PaletteCommand(
                 id: "go.scheduled", title: "Schedule", subtitle: "switch to Schedule", category: .goTo,
                 systemImage: "clock", shortcut: "⌘3",
                 keywords: ["scheduled", "cron", "timer", "routine", "tasks", "recurring", "switch", "mode"],

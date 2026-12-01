@@ -61,6 +61,8 @@ comments, commit messages, screenshots or assets.
   activation, launch places, icons, Context readers, process matching);
   Chats (`devmachine chat`, warm sessions, MCP, quick panel, Ask); the
   Operator session.
+- `docs/claude/focus.md` — the All in one page (`FocusPage`, `FocusStore`, `ClaudeScreenReader`):
+  reading agent screens, the card stack, answering, quick replies.
 - `docs/claude/polling.md` — performance rules (polling, the sequential ssh
   sweep, `PollPause`, `LoginHolds`, wake and the SSH agent, first sync,
   `StatsStore`); local-first machine data (`DataCache`); host keys

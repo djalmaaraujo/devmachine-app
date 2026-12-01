@@ -92,6 +92,27 @@ struct HostRunner: Sendable {
         try sendInput(text, into: target, then: Zmx.enterText)
     }
 
+    /// An answer for a coding agent: the text, a pause, then Return.
+    func submit(_ text: String, into target: CommandTarget) throws {
+        switch target {
+        case let .remote(alias, session):
+            _ = try remote.run(alias: alias, args: [RemoteCommands.submitKeys(session: session, text: text)])
+        case .local:
+            try sendInput(text, into: target, then: nil)
+            Thread.sleep(forTimeInterval: Double(RemoteCommands.submitSettle) ?? 0)
+            try sendInput(Zmx.enterText, into: target, then: nil)
+        }
+    }
+
+    func pressEscape(in target: CommandTarget) throws {
+        switch target {
+        case let .remote(alias, session):
+            _ = try remote.run(alias: alias, args: [RemoteCommands.pressEscape(session: session)])
+        case .local:
+            try sendInput("\u{1b}", into: target, then: nil)
+        }
+    }
+
     private func sendInput(_ text: String, into target: CommandTarget, then enter: String?) throws {
         switch target {
         case let .remote(alias, session):

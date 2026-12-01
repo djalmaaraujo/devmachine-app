@@ -21,6 +21,9 @@ enum SidebarNav {
         SidebarNavItem(mode: .schedule, title: "Schedule", systemImage: "clock", shortcut: "⌘3"),
     ]
 
+    static let allInOneTitle = "All in one"
+    static let allInOneImage = "rectangle.stack"
+
     @MainActor
     static func select(_ mode: AppMode, model: AppModel) {
         switch mode {
@@ -67,14 +70,34 @@ struct SidebarNavView: View {
             ForEach(SidebarNav.items) { item in
                 row(item)
             }
+            allInOneRow
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Places")
         .accessibilityValue(SidebarNav.accessibilityValue(model.appMode, codeWaits: model.codeNeedsAttention))
     }
 
+    private var showsAllInOne: Bool { model.activePage == .focus }
+
+    private var allInOneRow: some View {
+        DMRow(
+            systemImage: SidebarNav.allInOneImage,
+            iconColor: showsAllInOne ? Color.dmRowText : Color.dmMuted,
+            iconSize: DMIconSize.navGlyph,
+            title: SidebarNav.allInOneTitle,
+            selected: showsAllInOne,
+            trailing: nil,
+            tap: { model.showPage(.focus) }
+        )
+        .dmHelp(SidebarNav.allInOneTitle)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(SidebarNav.allInOneTitle)
+        .accessibilityAddTraits(showsAllInOne ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.showPage(.focus) }
+    }
+
     private func row(_ item: SidebarNavItem) -> some View {
-        let selected = model.appMode == item.mode
+        let selected = model.appMode == item.mode && !showsAllInOne
         let waits = SidebarNav.showsCodeWaits(item: item, mode: model.appMode, codeWaits: model.codeNeedsAttention)
         return DMRow(
             systemImage: item.systemImage,

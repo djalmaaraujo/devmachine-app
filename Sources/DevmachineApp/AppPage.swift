@@ -3,6 +3,7 @@ import DevmachineCore
 enum AppPage: Hashable {
     case setup
     case stats
+    case focus
     case subdomains
     case scheduled
     case sessionGrid([SessionRef])
