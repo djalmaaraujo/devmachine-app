@@ -16,7 +16,7 @@ struct AppWidgetProviders {
 
     func refresh(_ key: WidgetRefreshKey, force: Bool) {
         switch key.provider {
-        case "app/open-pull-requests", "app/pull-requests-panel":
+        case "app/open-pull-requests", "app/pull-requests-panel", "app/pull-request-checks":
             if force { prs?.refresh() }
         case "app/harness-usage":
             usage.refresh(harnessID: UsageHarnessChoice.harness(key.args["harness"] ?? "", states: usage.states), force: true)

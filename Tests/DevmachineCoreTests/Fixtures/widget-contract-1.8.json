@@ -69,7 +69,8 @@
     "app/agent-sessions": {"args": {}, "min_every": "5s", "returns": {"sessions": "list"}},
     "app/agent-usage-summary": {"args": {}, "min_every": "5s", "returns": {"today": "number", "week": "number", "harnesses": "list", "models": "list"}},
     "app/scheduled-tasks": {"args": {}, "min_every": "5s", "returns": {"tasks": "list", "error": "string?"}},
-    "app/quick-prompt": {"args": {}, "min_every": "5s", "returns": {"chat": "object?"}}
+    "app/quick-prompt": {"args": {}, "min_every": "5s", "returns": {"chat": "object?"}},
+    "app/pull-request-checks": {"args": {}, "min_every": "5s", "returns": {"pull_requests": "list", "error": "string?"}}
   },
   "package_provider": {
     "name": "<package>/<command>",
@@ -106,6 +107,7 @@
     "app.agent-usage-summary": {"accepts": ["app/agent-usage-summary"], "layouts": ["canvas"]},
     "app.scheduled-tasks": {"accepts": ["app/scheduled-tasks"], "layouts": ["canvas"], "grows": true},
     "app.quick-prompt": {"accepts": ["app/quick-prompt"], "layouts": ["canvas"]},
+    "app.pull-request-checks": {"accepts": ["app/pull-request-checks"], "layouts": ["canvas"], "grows": true},
     "text": {"accepts": ["text", "lines", "ansi"], "fields": {
       "wrap": {"type": "bool", "default": true},
       "tail": {"type": "int", "min": 1, "max": 2000}}, "grows": true},

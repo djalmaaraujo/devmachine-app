@@ -30,6 +30,10 @@ public enum AppHomeWidgets {
         "scheduled-tasks": Spec(
             provider: "app/scheduled-tasks", every: "5m", sizes: ["medium", "large", "wide"], defaultSize: "large",
             summary: "Each scheduled task: when it runs next and how its last run ended."),
+        "pull-request-checks": Spec(
+            provider: "app/pull-request-checks", every: "60s", sizes: ["small", "medium", "large", "tall"],
+            defaultSize: "medium",
+            summary: "Each open pull request with the state of its checks, the failing ones first."),
         "quick-prompt": Spec(
             provider: "app/quick-prompt", every: "60s", sizes: ["medium", "large", "wide"], defaultSize: "wide",
             summary: "Send one prompt to a coding agent in a new chat and see where the answer went."),

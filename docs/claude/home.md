@@ -143,7 +143,7 @@ holds the rules that apply everywhere; this file is binding for its area.
   The file format did not change: the CLI rejects unknown keys in a board.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
-  number, status, list, markdown, uptime, top, agent approvals, agent sessions, scheduled tasks) has a natural height; the others (clock,
+  number, status, list, markdown, uptime, top, agent approvals, agent sessions, scheduled tasks, pull request checks) has a natural height; the others (clock,
   gauge, sparkline, stat, progress, grid, timeseries, heatmap, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
@@ -613,6 +613,22 @@ holds the rules that apply everywhere; this file is binding for its area.
     opens a new chat. Its provider refreshes nothing. `ImageRenderer`
     draws an AppKit text field as a yellow bar: that is the test image,
     not the widget.
+  - **`app.pull-request-checks`** (`devmachine-app/pull-request-checks`,
+    grows) is `PRStore.forest` sorted by the state of the checks
+    (`PullRequestChecks`, Core): failing, running, no checks, passing, the
+    store's order inside a state, with the count of each state on top and
+    one 44 pt row per pull request (a symbol and a colour per state, the
+    title, `repo #n`, the state in words). A press on a row opens the pull
+    request in the default browser, and only a web address. **It is not a
+    twin of `app.pull-requests-panel`**: the panel is `PRsView` as the
+    menu bar draws it (stacks, an owner picker, large or tall only), and
+    this one is the checks-first glance that still says "2 of 6 failing"
+    at 160x80, where a press opens the pull request that most needs a
+    look. "No checks" is its own state, sorted before passing and never
+    drawn green. `PRStore` keeps one rolled-up `CIState` per pull request,
+    so the widget shows that and not one row per check. It opens no
+    connection: `PRStore` keeps its own 60 s schedule, and the provider
+    only asks for a refresh when the menu's Refresh is pressed.
   - **Reading follows `focus.md`**: a widget is one viewer of `FocusStore`
     only while it is drawn on the Home page in front (`.focusViewer`,
     `FocusViewerHold`, `ViewerLease`). The begin and end pair whatever the

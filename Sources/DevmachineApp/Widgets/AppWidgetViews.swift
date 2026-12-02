@@ -402,6 +402,8 @@ struct AppWidgetView: View {
             AgentUsageSummaryWidgetView(size: size)
         case "app.scheduled-tasks":
             ScheduledTasksWidgetView(size: size, hugs: hugs)
+        case "app.pull-request-checks":
+            PullRequestChecksWidgetView(size: size, hugs: hugs)
         case "app.quick-prompt":
             QuickPromptWidgetView(size: size)
         default:
