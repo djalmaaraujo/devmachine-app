@@ -27,7 +27,7 @@ public struct CommandSourceRunner: SourceRunner {
         _ request: SourceRunRequest, environment: SourceRunEnvironment
     ) throws -> (command: CommandSource, invocation: ProcessInvocation, remote: Bool) {
         if let key = request.action {
-            guard let action = try SourceFailure.refusing({ try request.source.action(key, context: request.context) }) else {
+            guard let action = try SourceFailure.refusing({ try request.source.action(key, context: request.context, value: request.value) }) else {
                 throw SourceError.cannotStart("this widget has no \(key) command")
             }
             let (invocation, remote) = try TargetInvoker.invocation(

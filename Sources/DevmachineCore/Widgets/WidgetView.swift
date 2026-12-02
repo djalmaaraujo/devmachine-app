@@ -121,6 +121,10 @@ public struct WidgetView: Hashable, Sendable {
     public var isOnRule: StatusRule?
     public var turnOn: CommandSource?
     public var turnOff: CommandSource?
+    /// How far one move of a slider goes; nil is 1. `setValue` is the
+    /// command that runs with the chosen value when the handle is let go.
+    public var step: Double?
+    public var setValue: CommandSource?
     /// A grid's buttons in the order written; each key is its place.
     public var buttons: [ViewAction] = []
     public var columns: Int?
@@ -148,13 +152,16 @@ public struct WidgetView: Hashable, Sendable {
 
     public init(kind: String) {
         self.kind = kind
-        if kind == "gauge" { max = 100 }
+        if kind == "gauge" || kind == ControlViews.slider { max = 100 }
     }
 
     /// Every command a press on this view can run, beside its source. The
     /// approval covers all of them.
     public var actions: [ViewAction] {
         if kind == ControlViews.buttons { return buttons }
+        if kind == ControlViews.slider {
+            return setValue.map { [ViewAction(key: SliderModel.set, command: $0)] } ?? []
+        }
         guard kind == ControlViews.toggle else { return [] }
         return [
             turnOn.map { ViewAction(key: ToggleModel.turnOn, command: $0) },
@@ -322,6 +329,22 @@ public enum WidgetViewReader {
             view.isOnRule = try rule(fields, "is_on", source: source)
             view.turnOn = try action(fields, ToggleModel.turnOn, spec: known, kind: kind, scope: scope, contract: contract)
             view.turnOff = try action(fields, ToggleModel.turnOff, spec: known, kind: kind, scope: scope, contract: contract)
+        }
+        if kind == ControlViews.slider {
+            view.step = try number(fields, "step")
+            let range = SliderModel.Range(view)
+            guard range.min < range.max else {
+                throw WidgetSpecProblem(["max"], "view.max \(NumberText.plain(range.max)) must be above view.min \(NumberText.plain(range.min))")
+            }
+            guard range.step > 0 else {
+                throw WidgetSpecProblem(["step"], "view.step \(NumberText.plain(range.step)) must be above 0")
+            }
+            guard range.step <= range.max - range.min else {
+                throw WidgetSpecProblem(
+                    ["step"],
+                    "view.step \(NumberText.plain(range.step)) is wider than the range \(NumberText.plain(range.min)) to \(NumberText.plain(range.max))")
+            }
+            view.setValue = try action(fields, SliderModel.set, spec: known, kind: kind, scope: scope, contract: contract)
         }
         if kind == ControlViews.buttons {
             view.buttons = try gridButtons(fields["buttons"], spec: known["buttons"], scope: scope, contract: contract)

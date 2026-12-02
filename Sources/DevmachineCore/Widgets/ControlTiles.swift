@@ -6,8 +6,9 @@ public enum ControlViews {
     public static let toggle = "toggle"
     public static let buttons = "buttons"
     public static let launcher = "launcher"
+    public static let slider = "slider"
 
-    public static let kinds: Set<String> = [button, toggle, buttons, launcher]
+    public static let kinds: Set<String> = [button, toggle, buttons, launcher, slider]
 
     public static func isControl(_ kind: String) -> Bool { kinds.contains(kind) }
 
@@ -16,6 +17,7 @@ public enum ControlViews {
         switch kind {
         case toggle: return "power"
         case launcher: return "arrow.up.forward.app"
+        case slider: return "slider.horizontal.3"
         default: return "play.fill"
         }
     }
@@ -163,7 +165,15 @@ public enum ToggleModel {
     /// The tile spins only for a press, or for the first read: a state read
     /// again on a timer would flash it every few seconds.
     public static func status(_ state: SourceWidgetState, now: Date) -> TileStatus {
-        let presses = [turnOn, turnOff].compactMap { state.actions[$0] }
+        ControlPressStatus.of(state, keys: [turnOn, turnOff], now: now)
+    }
+}
+
+/// What a control that reads a state and runs commands shows in its
+/// corner: the last press of any of `keys`, else the state read.
+public enum ControlPressStatus {
+    public static func of(_ state: SourceWidgetState, keys: [String], now: Date) -> TileStatus {
+        let presses = keys.compactMap { state.actions[$0] }
         if presses.contains(.running) || (state.isRunning && state.output == nil) { return .running }
         for press in presses {
             if case let .failed(error) = press { return .failed(error) }
@@ -174,6 +184,92 @@ public enum ToggleModel {
             return nil
         }.max()
         return TileStatus.of(isRunning: false, error: nil, lastSuccess: last, now: now)
+    }
+}
+
+/// A slider sets a number through a command. The range is the view's own,
+/// and no value outside it, or off a step, ever reaches the command.
+public enum SliderModel {
+    public static let set = "set"
+    /// How a shell line reads the chosen value. A command that is not a
+    /// shell line gets it as its last argument instead.
+    public static let valueVariable = "DM_INPUT_VALUE"
+
+    public struct Range: Equatable, Sendable {
+        public let min: Double
+        public let max: Double
+        public let step: Double
+
+        public init(min: Double, max: Double, step: Double) {
+            self.min = min
+            self.max = max
+            self.step = step
+        }
+
+        public init(_ view: WidgetView) {
+            self.init(min: view.min, max: view.max ?? 100, step: view.step ?? 1)
+        }
+
+        public var isValid: Bool { min < max && step > 0 && step <= max - min }
+
+        /// The nearest value on a step, counted from `min`, inside the range.
+        /// A range whose last step falls short of `max` still reaches `max`.
+        public func snapped(_ value: Double) -> Double {
+            guard isValid, value.isFinite else { return min }
+            let clamped = Swift.min(max, Swift.max(min, value))
+            if clamped >= max { return max }
+            let steps = ((clamped - min) / step).rounded()
+            return Swift.min(max, Self.tidy(min + steps * step))
+        }
+
+        /// Where a value sits on the track, 0...1; a value outside the
+        /// range stops at its end.
+        public func fraction(of value: Double) -> Double {
+            guard isValid, value.isFinite else { return 0 }
+            return Swift.min(1, Swift.max(0, (value - min) / (max - min)))
+        }
+
+        public func value(atFraction fraction: Double) -> Double {
+            snapped(min + Swift.min(1, Swift.max(0, fraction)) * (max - min))
+        }
+
+        public func stepped(_ value: Double, by count: Int) -> Double {
+            snapped(snapped(value) + Double(count) * step)
+        }
+
+        /// Binary fractions leave dust (0.1 + 0.2): nine decimals is finer
+        /// than any step a person writes.
+        static func tidy(_ value: Double) -> Double {
+            (value * 1e9).rounded() / 1e9
+        }
+    }
+
+    /// The value the state command last gave, as a number. Text that is
+    /// not a number is an error the tile shows, never a guess.
+    public static func current(output: SourceOutput, view: WidgetView) throws -> Double {
+        let found = try ValueExtraction.value(from: output, view: view)
+        if case let .string(text) = found {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let number = Double(trimmed), number.isFinite else {
+                throw ValueError(message: "\(view.value ?? "the output") is \"\(String(trimmed.prefix(40)))\", not a number")
+            }
+            return number
+        }
+        return try ValueExtraction.number(from: output, view: view)
+    }
+
+    /// The word a command is handed: the value on its step, written the
+    /// shortest way (`40`, `0.5`), so it is only digits, a point and a sign.
+    public static func argument(_ value: Double, view: WidgetView) -> String {
+        GoFloat.json(Range(view).snapped(value))
+    }
+
+    public static func label(_ value: Double, view: WidgetView) -> String {
+        NumberText.format(Range.tidy(value), format: .plain, unit: view.unit)
+    }
+
+    public static func status(_ state: SourceWidgetState, now: Date) -> TileStatus {
+        ControlPressStatus.of(state, keys: [set], now: now)
     }
 }
 
@@ -268,5 +364,28 @@ public enum LauncherTarget: Hashable, Sendable {
         case let .session(nil, name): return "\(name) on this Mac"
         case let .workspace(name): return "Workspace \(name)"
         }
+    }
+}
+
+/// How a slider's card shares its frame, in points at 100%. The track is
+/// always a full touch target; the frame decides the padding around it and
+/// whether the ends of the range are written under it.
+public struct SliderLayout: Equatable, Sendable {
+    public let padding: Double
+    public let labelSize: Double
+    public let valueSize: Double
+    public let showsEnds: Bool
+
+    public static let knob: Double = 24
+    public static let rail: Double = 8
+
+    public static func of(width: Double, height: Double) -> SliderLayout {
+        if height < 120 {
+            return SliderLayout(padding: 8, labelSize: 12, valueSize: 13, showsEnds: false)
+        }
+        let roomy = height >= 150 && width >= 200
+        return SliderLayout(
+            padding: 12, labelSize: 13, valueSize: roomy ? Swift.min(34, (height * 0.16).rounded()) : 15,
+            showsEnds: height >= 132)
     }
 }

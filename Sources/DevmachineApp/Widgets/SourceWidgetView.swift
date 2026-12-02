@@ -69,6 +69,8 @@ struct SourceWidgetContent: View {
     let size: CGSize
     let onRun: () -> Void
     var onAction: (String) -> Void = { _ in }
+    /// A slider let go: the key of its command and the value chosen.
+    var onSetValue: (String, Double) -> Void = { _, _ in }
     var onLaunch: (LauncherTarget) -> Void = { _ in }
     var onOpenSession: (() -> Void)?
     var webAddress: Result<URL, SourceError>?
@@ -97,7 +99,7 @@ struct SourceWidgetContent: View {
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
                 .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
         } else if ControlViews.isControl(source.view.kind) {
-            ControlWidgetView(title: title, source: source, state: state, size: size, onRun: onRun, onAction: onAction, onLaunch: onLaunch)
+            ControlWidgetView(title: title, source: source, state: state, size: size, onRun: onRun, onAction: onAction, onSetValue: onSetValue, onLaunch: onLaunch)
         } else {
             card
         }

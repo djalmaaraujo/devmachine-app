@@ -77,11 +77,17 @@ public enum ArgvBuilder {
 
     /// Takes the source as written and the values, so a value never becomes
     /// part of a shell line.
+    ///
+    /// `value` is what a slider hands its `set` command: one more argv
+    /// word after the args, or `$DM_INPUT_VALUE` for a shell line. It is
+    /// never written into the line.
     public static func command(
-        _ source: CommandSource, values: TemplateValues = .none, package: String?, packagePath: String?
+        _ source: CommandSource, values: TemplateValues = .none, package: String?, packagePath: String?,
+        value: String? = nil
     ) throws -> TargetCommand {
         if let refused = refusal(source) { throw WidgetCommandError.refused(refused.message) }
-        let args = source.args.map { values.resolve($0) }
+        if let value, value.contains("\u{0}") { throw WidgetCommandError.refused("the value holds a NUL byte") }
+        let args = source.args.map { values.resolve($0) } + (source.shell ? [] : [value].compactMap { $0 })
         if let script = source.script {
             guard let package else { return .argv([script] + args) }
             if source.target == .local {
@@ -94,7 +100,11 @@ public enum ArgvBuilder {
         guard let run = source.run, !run.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw WidgetCommandError.nothingToRun
         }
-        if source.shell { return .shell(line: run, environment: values.environment) }
+        if source.shell {
+            var environment = values.environment
+            if let value { environment[SliderModel.valueVariable] = value }
+            return .shell(line: run, environment: environment)
+        }
         return .argv([run] + args)
     }
 

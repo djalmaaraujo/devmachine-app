@@ -565,6 +565,16 @@ extension WidgetContract {
                 "workspace": FieldSpec(type: "string"),
                 "session": FieldSpec(type: "string"),
             ]),
+            "slider": ViewSpec(accepts: ["text", "number", "json"], fields: [
+                "value": FieldSpec(type: "template"),
+                "min": FieldSpec(type: "number", defaultValue: .int(0)),
+                "max": FieldSpec(type: "number", defaultValue: .int(100)),
+                "step": FieldSpec(type: "number", defaultValue: .int(1)),
+                "unit": FieldSpec(type: "string"),
+                "icon": FieldSpec(type: "string"),
+                "label": FieldSpec(type: "string"),
+                "set": action,
+            ]),
         ],
         sourceKinds: ["provider", "command", "url", "prompt", "session", "none"],
         sources: [

@@ -11,11 +11,15 @@ public struct SourceRunRequest: Equatable, Sendable {
     /// run instead of the source. The approval checked is the widget's own,
     /// which covers every command it can run.
     public let action: String?
+    /// The number a slider's press carries. It is not part of the approval:
+    /// the range it is clamped to is.
+    public let value: Double?
 
     public init(
         instanceID: String, source: ResolvedSource, context: [String: String] = [:],
-        approvals: WidgetApprovals = WidgetApprovals(), action: String? = nil
+        approvals: WidgetApprovals = WidgetApprovals(), action: String? = nil, value: Double? = nil
     ) {
+        self.value = value
         self.instanceID = instanceID
         self.source = source
         self.context = context

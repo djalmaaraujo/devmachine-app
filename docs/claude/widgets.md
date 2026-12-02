@@ -255,7 +255,7 @@ menu bar; the app has no code for a particular widget's choices.
   change its title; the edit is blocked only when it makes the entry worse
   or names an input the widget does not declare.
 - **The editor writes YAML and reads it back.** `InlineWidgetForm` (Command,
-  URL status, Web page, Prompt, Session, the control templates: Button, Toggle, Button grid, Launcher, and the dashboard templates: Stat card, Progress ring, Uptime bar, Status grid, Top list;
+  URL status, Web page, Prompt, Session, the control templates: Button, Toggle, Button grid, Launcher, Slider, and the dashboard templates: Stat card, Progress ring, Uptime bar, Status grid, Top list;
   only Command and URL status in the menu bar) writes a one-entry board with one field per line, reads it with
   `BoardCodec` and the area's resolver, and puts each problem under its
   field. An inline widget the templates cannot show edits its title only. Button grid is one shell line per button
@@ -279,7 +279,10 @@ menu bar; the app has no code for a particular widget's choices.
   `parse`, and offers Icon and Label; Button also offers Hold. Toggle is
   three shell lines (state, on, off) on one target; a toggle written by
   hand with programs and `args`, or with different targets, has no form and
-  edits its title only.
+  edits its title only. Slider is two shell lines (the value now, and
+  the set line that reads `$DM_INPUT_VALUE`) on one target, with From, To,
+  Step and Unit; an empty one keeps the contract's default and is not
+  written.
 - **Approval is unchanged.** An edit that changes what runs (command,
   arguments, target, prompt, session) asks again; title and `every` never
   do (`WidgetEditApprovalTests`).

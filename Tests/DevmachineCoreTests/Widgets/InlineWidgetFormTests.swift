@@ -12,6 +12,7 @@ final class InlineWidgetFormTests: XCTestCase {
         form.shellLine = "cat /tmp/lamp"
         form.turnOnLine = "echo on > /tmp/lamp"
         form.turnOffLine = "echo off > /tmp/lamp"
+        form.setLine = "echo \"$DM_INPUT_VALUE\" > /tmp/lamp"
         form.gridButtons = [GridButtonForm(label: "Hello", icon: "hand.wave", line: "say hello")]
         if template == .top { form.value = "{{item.cpu}}" }
         return form
@@ -19,7 +20,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .stat: "command", .progress: "command", .uptime: "command", .grid: "command", .top: "command",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .slider: "command", .stat: "command", .progress: "command", .uptime: "command", .grid: "command", .top: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -276,7 +277,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "stat card", "progress ring", "uptime bar", "status grid", "top list"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "slider", "stat card", "progress ring", "uptime bar", "status grid", "top list"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -422,6 +423,37 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(again.turnOffLine, "echo off > /tmp/lamp")
         XCTAssertEqual(again.isOn, "== \"on\"")
         XCTAssertEqual(again.target, .workspace("acme"))
+    }
+
+    func testASliderIsTwoShellLinesAndARange() throws {
+        var form = filled(.slider)
+        form.sliderMax = "11"
+        form.sliderStep = "0.5"
+        form.unit = "dB"
+        XCTAssertEqual(
+            form.fields,
+            ["title", "shellLine", "setLine", "sliderMin", "sliderMax", "sliderStep", "unit", "target", "every", "icon", "label"])
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.setValue?.run, "echo \"$DM_INPUT_VALUE\" > /tmp/lamp")
+        XCTAssertEqual(inline.view.setValue?.shell, true)
+        XCTAssertEqual(SliderModel.Range(inline.view), SliderModel.Range(min: 0, max: 11, step: 0.5))
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .slider)
+        XCTAssertEqual(again.setLine, form.setLine)
+        XCTAssertEqual([again.sliderMin, again.sliderMax, again.sliderStep, again.unit], ["", "11", "0.5", "dB"])
+    }
+
+    func testASliderProblemLandsOnTheFieldItIsAbout() {
+        var form = filled(.slider)
+        form.sliderStep = "40"
+        form.sliderMax = "10"
+        guard case let .failure(step) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(step.field, "sliderStep")
+        XCTAssertEqual(step.message, "view.step 40 is wider than the range 0 to 10")
+        form = filled(.slider)
+        form.setLine = ""
+        guard case let .failure(line) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(line.field, "setLine")
     }
 
     func testAToggleProblemLandsOnTheLineItIsAbout() {

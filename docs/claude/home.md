@@ -347,6 +347,26 @@ holds the rules that apply everywhere; this file is binding for its area.
     It has no actions, so it never asks for approval and draws in demo
     mode. `AppModel.openLauncher` is the one place a press lands; a board
     hands it down as `onLaunch` (Home, the sidebars, the menu bar popover).
+  - **`slider`** sets a number through a command (`SliderModel`, Core;
+    `SliderWidgetView`). Its source reads the value now, like a toggle's
+    state (text that is a number, a number, or JSON with `value`), and
+    `set` runs once, when the handle is let go, never while it moves.
+    `min` (0), `max` (100) and `step` (1) are the view's range; the reader
+    refuses `max` not above `min`, a `step` of 0 or less and a `step`
+    wider than the range. **The value never enters a shell line**:
+    `ArgvBuilder.command(…value:)` is the one place it is added, as
+    `$DM_INPUT_VALUE` in the environment of a `shell: true` line, or as
+    one more argv word after `args`. `ResolvedSource.action(_:context:
+    value:)` puts it on the range and the step first
+    (`SliderModel.Range.snapped`, written by `GoFloat.json`: digits, a
+    point and a sign), so a value outside what was approved cannot run,
+    and `set` without a value is refused. The track is a 44 pt strip at
+    every size and takes a press anywhere on it; its drag is a child
+    gesture, so it wins over the card's move strip, and the words above it
+    still drag the card. The handle shows the chosen value until the state
+    read after the press answers; a press the board did not take (no
+    approval yet) puts it back after 0.6 s. VoiceOver adjusts by one
+    step.
 - **Dashboard views read a number at a glance** (`MetricViews`, Core;
   `MetricWidgetViews.swift`). They are value views: a card with its title
   row, over any source that gives what the view accepts. The maths is pure
@@ -578,7 +598,12 @@ holds the rules that apply everywhere; this file is binding for its area.
   `{"kind": "url", "actions": …}`. A widget with no actions hashes as
   before, so no stored approval was lost. The card lists every command on
   its own line ("State:", "On:", "Off:"), with the place on each line when
-  they differ (`ApprovalCopy.listed`). `ControlApprovalTests` and
+  they differ (`ApprovalCopy.listed`). **A slider's approval covers its range and
+  never its value**: the subject adds `"range": {min, max, step}` beside
+  `"actions": {"set": …}`, the default range hashes like the same range
+  written, and the card says how the value arrives ("with DM_INPUT_VALUE
+  set to a number from 0 to 100 in steps of 5"). Moving the handle never
+  asks; widening the range does (`SliderTests`). `ControlApprovalTests` and
   `ControlPressTests` guard all of this.
 - **A press** (`WidgetSourceController.runAction`) keeps one run in flight
   per widget: it takes the place of a state read, and a second press waits

@@ -37,12 +37,17 @@ struct ControlWidgetView: View {
     let size: CGSize
     let onRun: () -> Void
     var onAction: (String) -> Void = { _ in }
+    var onSetValue: (String, Double) -> Void = { _, _ in }
     var onLaunch: (LauncherTarget) -> Void = { _ in }
     @State private var now = Date()
 
     var body: some View {
         switch source.view.kind {
         case ControlViews.launcher: launcher
+        case ControlViews.slider:
+            SliderWidgetView(
+                title: title, view: source.view, state: state, size: size, onRun: onRun,
+                onSet: { onSetValue(SliderModel.set, $0) })
         case ControlViews.toggle: toggle
         case ControlViews.buttons:
             ButtonGridView(buttons: source.view.buttons, columns: source.view.columns, state: state, size: size, onAction: onAction)
@@ -212,7 +217,6 @@ struct ControlTile: View {
     var isCell = false
     var onRetry: (() -> Void)?
     let action: () -> Void
-    @State private var showsError = false
     @State private var holdProgress: Double = 0
     @Environment(\.dmMetrics) private var m
 
@@ -310,8 +314,24 @@ struct ControlTile: View {
         }
     }
 
-    @ViewBuilder
     private var badge: some View {
+        ControlStatusBadge(status: status, label: label, onRetry: onRetry)
+    }
+}
+
+/// A control's last run, drawn in its top corner: a spinner, a check for a
+/// moment, or a warning that stays. A press on the warning opens the error,
+/// because a touch display has no pointer to hover with.
+struct ControlStatusBadge: View {
+    let status: TileStatus
+    let label: String
+    var onRetry: (() -> Void)?
+    @State private var showsError = false
+    @Environment(\.dmMetrics) private var m
+
+    private var touchTarget: CGFloat { m.pt(ControlTileLayout.touchTarget) }
+
+    var body: some View {
         switch status {
         case .idle:
             EmptyView()

@@ -41,6 +41,12 @@ public enum ApprovalSubject {
     static func viewSubject(_ view: WidgetView, values: TemplateValues) throws -> [String: WidgetValue] {
         var fields: [String: WidgetValue] = [:]
         if view.kind == ControlViews.button, view.hold { fields["hold"] = .bool(true) }
+        if view.kind == ControlViews.slider {
+            // The value a slider sends is not approved, so the range it is
+            // clamped to has to be: widening it changes what can run.
+            let range = SliderModel.Range(view)
+            fields["range"] = .object(["min": .double(range.min), "max": .double(range.max), "step": .double(range.step)])
+        }
         let actions = try filledActions(view, values: values)
         if !actions.isEmpty {
             fields["actions"] = .object(Dictionary(
@@ -304,6 +310,8 @@ public enum ApprovalCopy {
             return "the state \(howOften(every)), on and off when you press its tile"
         case ControlViews.buttons:
             return "each when you press its button"
+        case ControlViews.slider:
+            return "the state \(howOften(every)), set when you let go of the slider"
         default:
             return howOften(every)
         }
@@ -324,9 +332,11 @@ public enum ApprovalCopy {
             break
         }
         for item in actions {
-            rows.append((
-                actionName(item.action), what(.command(item.action.command), environment: item.environment),
-                item.action.command.target))
+            var line = what(.command(item.action.command), environment: item.environment)
+            if view.kind == ControlViews.slider, item.action.key == SliderModel.set {
+                line += " " + sliderValue(view, shell: item.action.command.shell)
+            }
+            rows.append((actionName(item.action), line, item.action.command.target))
         }
         let targets = Set(rows.map { $0.target ?? .local })
         let lines = rows.map { row in
@@ -335,8 +345,19 @@ public enum ApprovalCopy {
         return (lines.joined(separator: "\n"), targets.count > 1 ? "where each line says" : place(targets.first))
     }
 
+    /// What a slider's set command is handed, in the card's words: the
+    /// approval covers the range, never one value.
+    static func sliderValue(_ view: WidgetView, shell: Bool) -> String {
+        let range = SliderModel.Range(view)
+        let numbers = "\(NumberText.plain(range.min)) to \(NumberText.plain(range.max)) in steps of \(NumberText.plain(range.step))"
+        return shell
+            ? "(with \(SliderModel.valueVariable) set to a number from \(numbers))"
+            : "(then a number from \(numbers) as the last argument)"
+    }
+
     static func actionName(_ action: ViewAction) -> String {
         switch action.key {
+        case SliderModel.set: return "Set"
         case ToggleModel.turnOn: return "On"
         case ToggleModel.turnOff: return "Off"
         default: return action.label ?? action.key

@@ -129,11 +129,27 @@ public struct ResolvedSource: Equatable, Sendable {
     /// One of the view's commands as it runs on a press, its templates
     /// filled with the same context the approval hashed; nil when the view
     /// has no such command.
-    public func action(_ key: String, context: [String: String]) throws -> (command: CommandSource, process: TargetCommand)? {
+    ///
+    /// `value` is the number a slider was let go at. It is put on the
+    /// view's own range and step here, so nothing outside what the
+    /// approval covers can run; any other command takes none.
+    public func action(
+        _ key: String, context: [String: String], value: Double? = nil
+    ) throws -> (command: CommandSource, process: TargetCommand)? {
         guard let action = view.action(key) else { return nil }
         let values = values(context: context)
         guard case let .command(filled) = try WidgetSource.command(action.command).resolved(with: values) else { return nil }
-        return (filled, try ArgvBuilder.command(action.command, values: values, package: nil, packagePath: nil))
+        var word: String?
+        if view.kind == ControlViews.slider, key == SliderModel.set {
+            guard let value, value.isFinite else {
+                throw WidgetCommandError.refused("a slider's set command needs the value it was moved to")
+            }
+            guard SliderModel.Range(view).isValid else {
+                throw WidgetCommandError.refused("the slider's min, max and step do not make a range")
+            }
+            word = SliderModel.argument(value, view: view)
+        }
+        return (filled, try ArgvBuilder.command(action.command, values: values, package: nil, packagePath: nil, value: word))
     }
 
     /// The process of a command source; nil for any other kind.

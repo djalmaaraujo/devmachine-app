@@ -216,7 +216,21 @@
       "label": {"type": "string"},
       "url": {"type": "url"},
       "workspace": {"type": "string"},
-      "session": {"type": "string"}}}
+      "session": {"type": "string"}}},
+    "slider": {"accepts": ["text", "number", "json"], "fields": {
+      "value": {"type": "template"},
+      "min": {"type": "number", "default": 0},
+      "max": {"type": "number", "default": 100},
+      "step": {"type": "number", "default": 1},
+      "unit": {"type": "string"},
+      "icon": {"type": "string"},
+      "label": {"type": "string"},
+      "set": {"type": "object", "required": true, "fields": {
+        "run": {"type": "string", "required": true},
+        "args": {"type": "list"},
+        "shell": {"type": "bool", "default": false},
+        "target": {"type": "target", "default": "local"},
+        "timeout": {"type": "duration", "default": "30s", "max": "10m"}}}}}
   },
   "source_kinds": ["provider", "command", "url", "prompt", "session", "none"],
   "sources": {

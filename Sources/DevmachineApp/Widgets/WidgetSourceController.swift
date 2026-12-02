@@ -232,7 +232,10 @@ final class WidgetSourceController: ObservableObject {
     /// through the command runner, which checks the widget's approval first.
     /// One run in flight per widget: a press waits for the press before it,
     /// and takes the place of a state read.
-    func runAction(_ id: String, _ key: String) {
+    ///
+    /// `value` is the number a slider was let go at; the runner puts it on
+    /// the view's range, and the approval never depends on it.
+    func runAction(_ id: String, _ key: String, value: Double? = nil) {
         guard isStarted, !isDemo, let entry = entries[id], entry.isVisible, entry.source.view.action(key) != nil,
               approvalState(id).canRun, case .success = hashes[id] ?? .success(nil), !isHeld(entry.source),
               !state(id).actions.values.contains(.running)
@@ -245,7 +248,7 @@ final class WidgetSourceController: ObservableObject {
         schedule.begin(id, at: now())
         setAction(id, key, .running)
         let request = SourceRunRequest(
-            instanceID: id, source: entry.source, context: context(for: entry.source), approvals: approvals, action: key)
+            instanceID: id, source: entry.source, context: context(for: entry.source), approvals: approvals, action: key, value: value)
         let runner = runners.command
         let token = UUID()
         let task = Task { [weak self] in

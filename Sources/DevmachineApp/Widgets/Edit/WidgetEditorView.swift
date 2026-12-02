@@ -274,6 +274,30 @@ struct WidgetEditorView: View {
                 TextField("", text: Binding(get: { form.columns }, set: { v in set { $0.columns = v } })).dmField()
             }
             targetPicker(form.target) { v in set { $0.target = v } }
+        case .slider:
+            field("Shell line that prints the value now", "shellLine") {
+                TextField("cat /tmp/volume", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()
+            }
+            field("Shell line that sets it; the value is $DM_INPUT_VALUE", "setLine") {
+                TextField("echo \"$DM_INPUT_VALUE\" > /tmp/volume", text: Binding(get: { form.setLine }, set: { v in set { $0.setLine = v } })).dmField()
+            }
+            HStack(alignment: .top, spacing: m.space.sm) {
+                field("From (empty: 0)", "sliderMin") {
+                    TextField("0", text: Binding(get: { form.sliderMin }, set: { v in set { $0.sliderMin = v } })).dmField()
+                }
+                field("To (empty: 100)", "sliderMax") {
+                    TextField("100", text: Binding(get: { form.sliderMax }, set: { v in set { $0.sliderMax = v } })).dmField()
+                }
+                field("Step (empty: 1)", "sliderStep") {
+                    TextField("1", text: Binding(get: { form.sliderStep }, set: { v in set { $0.sliderStep = v } })).dmField()
+                }
+            }
+            field("Unit", "unit") {
+                TextField("%", text: Binding(get: { form.unit }, set: { v in set { $0.unit = v } })).dmField()
+            }
+            targetPicker(form.target) { v in set { $0.target = v } }
+            everyField(form.every, label: form.everyLabel()) { v in set { $0.every = v } }
+            tileFields(form, old: old)
         case .toggle:
             field("Shell line that prints the state", "shellLine") {
                 TextField("pmset -g | grep -c 'sleep 0'", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()

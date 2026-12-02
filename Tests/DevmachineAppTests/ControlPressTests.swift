@@ -97,6 +97,41 @@ final class ControlPressTests: XCTestCase {
             SourceRunRequest(instanceID: "lamp", source: toggle().source, action: "turn_sideways"), environment: environment))
     }
 
+    private func slider() -> SourceWidgetEntry {
+        var view = WidgetView(kind: ControlViews.slider)
+        view.step = 5
+        view.setValue = command("volume", ["set"])
+        let source = WidgetSource.command(command("volume", ["get"], every: .interval(60)))
+        return SourceWidgetEntry(
+            id: "volume",
+            source: ResolvedSource(
+                source: source, view: view, every: .interval(60), needsApproval: true, package: nil, packagePath: nil),
+            isVisible: true)
+    }
+
+    func testASliderLetGoRunsSetWithItsValueThenReadsTheStateAgain() async {
+        runner = ScriptedSourceRunner([.success(.output(.text("40")))])
+        controller.stop()
+        controller = makeController()
+        controller.start()
+        controller.update([slider()])
+        controller.runAction("volume", SliderModel.set, value: 62)
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(runner.requests.isEmpty, "nothing runs before Allow")
+        allow("volume")
+        await waitUntil { self.runner.calls == 1 }
+        let reads = runner.calls
+        controller.runAction("volume", SliderModel.set, value: 62)
+        await waitUntil { self.controller.state("volume").actions[SliderModel.set] == .succeeded(self.clock) }
+        XCTAssertEqual(presses.map(\.action), [SliderModel.set])
+        XCTAssertEqual(presses.map(\.value), [62], "the request carries the value; the runner puts it on the range")
+        XCTAssertEqual(runner.calls, reads + 2, "the press, then one read of the state")
+        let built = try? CommandSourceRunner.invocation(presses[0], environment: SourceRunEnvironment(
+            cli: { CLIInvocationContext(executable: "/opt/homebrew/bin/devmachine", environment: [:]) },
+            localEnvironment: ["PATH": "/usr/bin"], home: "/Users/alice", isExecutable: { $0 == "/usr/bin/volume" }))
+        XCTAssertEqual(built?.invocation.arguments, ["set", "60"])
+    }
+
     func testABoardEditToOneCommandStopsEveryPressUntilAllowedAgain() async {
         controller.update([toggle()])
         allow()
