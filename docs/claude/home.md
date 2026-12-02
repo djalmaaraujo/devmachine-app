@@ -40,8 +40,8 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **The first Home is `boards/home.yml`; every other is
   `boards/home/<name>.yml`, with `surface: home`.** The file name is the
   page's name on screen. The contract and the board format did not change:
-  the CLI needs `--page` before it can edit a page other than the first, and
-  until then only the app does.
+  the CLI edits a page other than the first with `--page` (from v0.19.0);
+  with an older CLI only the app does.
 - **The disk is the list.** Every `.yml` in `boards/home/` is a page,
   whatever its name; a name the app makes is lower-case letters, digits and
   `-`, at most 32 (`HomePages.slug`), and never `home`.
