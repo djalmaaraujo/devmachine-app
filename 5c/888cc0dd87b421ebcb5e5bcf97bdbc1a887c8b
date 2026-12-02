@@ -1,0 +1,43 @@
+Sources/DevmachineCore/Widgets/HeatmapModel.swift
+  s_18f1c106805a76::t_e9908b07710d41 1-354
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_360e5d1e5b6100 178-187,414
+Sources/DevmachineApp/Widgets/HeatmapWidgetView.swift
+  s_18f1c106805a76::t_be756cfbe99021 1-171
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_5332fcaa18b618 281-282
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_e71e74989d8217 22,45,68,92,101,109-110,125,135,252,297-298,461-463,518-522,544,566-567,667,677
+Sources/DevmachineCore/Widgets/MetricViews.swift
+  s_18f1c106805a76::t_e240288d7c965e 12,14
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_37e92ffc453c0b 549-555
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_57c94f95df59e7 158-159,244-245,304
+Tests/DevmachineAppTests/DataWidgetViewsTests.swift
+  s_18f1c106805a76::t_be1e533edd3e74 85-120,130-135
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_098ed89882f159 8
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_fd921cd260934d 181-186
+Tests/DevmachineCoreTests/Widgets/HeatmapTests.swift
+  s_18f1c106805a76::t_44e555be9350b5 1-311
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_e0b3a0a620776f 28,285,466-485
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5c888cc0dd87b421ebcb5e5bcf97bdbc1a887c8b",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
