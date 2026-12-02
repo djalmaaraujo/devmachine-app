@@ -160,7 +160,10 @@ final class ThemeStore: ObservableObject {
 
     nonisolated static func read(using cli: () throws -> DevmachineCLI) -> ThemeCatalog? {
         do {
-            guard let data = try cli().themesList() else { return nil }
+            let cli = try cli()
+            guard let data = try cli.themesList() else {
+                return ThemeCatalog.ownPackages(configDirectory: try cli.configPath().path)
+            }
             return try ThemeCatalog.decode(data)
         } catch {
             AppLog.shared.info("themes", "package themes were not read: \(error.localizedDescription)")

@@ -39,6 +39,35 @@ public struct ThemeCatalog: Equatable, Sendable {
 
     public static let empty = ThemeCatalog()
 
+    /// The themes of the person's own packages, read straight from
+    /// `<config>/packages/<package>/themes/*.yml`. Only for a CLI too old to
+    /// have `themes list`: with a CLI that knows themes, its catalog is used.
+    public static func ownPackages(configDirectory: String) -> ThemeCatalog {
+        let packages = URL(fileURLWithPath: configDirectory).appendingPathComponent("packages")
+        let manager = FileManager.default
+        var themes: [DMTheme] = []
+        var problems: [ThemeCatalogProblem] = []
+        for package in ((try? manager.contentsOfDirectory(atPath: packages.path)) ?? []).sorted() {
+            let folder = packages.appendingPathComponent(package).appendingPathComponent("themes")
+            for file in ((try? manager.contentsOfDirectory(atPath: folder.path)) ?? []).sorted()
+            where file.hasSuffix(".yml") && !file.hasPrefix(".") {
+                let url = folder.appendingPathComponent(file)
+                guard package != "app",
+                      let source = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                do {
+                    themes.append(try ThemeReader.read(
+                        yaml: source, package: package, fileName: String(file.dropLast(4)), origin: "local",
+                        path: url.path))
+                } catch let error as ThemeReadError {
+                    problems += error.problems.map { ThemeCatalogProblem(path: url.path, message: $0) }
+                } catch {
+                    problems.append(ThemeCatalogProblem(path: url.path, message: error.localizedDescription))
+                }
+            }
+        }
+        return ThemeCatalog(themes: themes, problems: problems)
+    }
+
     public enum DecodeError: Error, Equatable, LocalizedError {
         case notACatalog
         case newerFormat(Int)
