@@ -1,0 +1,39 @@
+Sources/DevmachineApp/Scheduled/ScheduledStore.swift
+  s_18f1c106805a76::t_9f3d267a965ce6 24-26,91
+Sources/DevmachineApp/Widgets/AppWidgetProviders.swift
+  s_18f1c106805a76::t_db6ac69c386ab3 13-15,25-26,35-47
+Sources/DevmachineApp/Widgets/AppWidgetViews.swift
+  s_18f1c106805a76::t_1f61f4533de00a 403-404
+Sources/DevmachineApp/Widgets/ScheduledTasksWidgetView.swift
+  s_18f1c106805a76::t_639c597e95b107 1-185
+Sources/DevmachineCore/Scheduled/ScheduledTaskLine.swift
+  s_18f1c106805a76::t_a3d05f6ca9a1bf 1-68
+Sources/DevmachineCore/Widgets/AppHomeWidgets.swift
+  s_18f1c106805a76::t_5c2fa1078d6b54 30-32
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_dc5d5ba3923f4a 426,454
+Tests/DevmachineAppTests/ScheduledTasksWidgetTests.swift
+  s_18f1c106805a76::t_f353412129fc90 1-95
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_231ec6520e63de 70-71,106
+Tests/DevmachineCoreTests/ScheduledTaskLineTests.swift
+  s_18f1c106805a76::t_26de0d3f6a7b97 1-75
+docs/claude/home.md
+  s_18f1c106805a76::t_5dc88eb1b265b8 502-519
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c625cd6e0f4e1d98f71ee7102ed6fd11d90ddddb",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
