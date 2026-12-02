@@ -1,0 +1,39 @@
+Sources/DevmachineApp/Widgets/AppWidgetProviders.swift
+  s_18f1c106805a76::t_ed887a88053653 19
+Sources/DevmachineApp/Widgets/AppWidgetViews.swift
+  s_18f1c106805a76::t_31282e4651970d 405-406
+Sources/DevmachineApp/Widgets/PullRequestChecksWidgetView.swift
+  s_18f1c106805a76::t_0fe526292b0521 1-169
+Sources/DevmachineCore/PullRequestChecks.swift
+  s_18f1c106805a76::t_737ed0632e4882 1-83
+Sources/DevmachineCore/Widgets/AppHomeWidgets.swift
+  s_18f1c106805a76::t_4e8798d1d327b2 33-36
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_93ea9ee852942d 435-436,466
+Tests/DevmachineAppTests/PullRequestChecksWidgetTests.swift
+  s_18f1c106805a76::t_f2f2d33bd2cfcf 1-96
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_6008ed18ad38ea 72-73,110
+Tests/DevmachineCoreTests/PullRequestChecksTests.swift
+  s_18f1c106805a76::t_ba60f8ca56db11 1-42
+Tests/DevmachineCoreTests/Widgets/WidgetContractTests.swift
+  s_18f1c106805a76::t_967d2b18ea6768 21
+docs/claude/home.md
+  s_18f1c106805a76::t_5e48276e54e6a4 146,616-631
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dea3eef5a34ebe3d15e156525dee812249850e12",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
