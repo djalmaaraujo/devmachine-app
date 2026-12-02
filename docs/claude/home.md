@@ -144,7 +144,7 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
   number, status, list, markdown, uptime, top, agent approvals, agent sessions, scheduled tasks) has a natural height; the others (clock,
-  gauge, sparkline, stat, progress, grid, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
+  gauge, sparkline, stat, progress, grid, timeseries, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
     `frame.h` is 0 in memory, and the encoder writes nothing). A written `h` next
@@ -461,6 +461,20 @@ holds the rules that apply everywhere; this file is binding for its area.
     as tall as its rows (30 pt each), and a cap draws the rows that fit
     over "+N more" (`SourceWidgetLayout.listFit`, the list view's rule);
     under one row's height it draws the first row without its bar.
+  - **`timeseries`** is one value's history as a line chart with a range
+    to pick: `1h`, `24h` or `7d` (`TimeSeriesRange`, `TimeSeriesModel`,
+    Core; `TimeSeriesWidgetView`). `range` is where it opens; the pick is
+    the view's own `@State` and is never written to the board, which the
+    CLI or an agent may be editing. Points are placed by time
+    (`TimeSeriesShape`), so a gap is a straight stretch as wide as the
+    gap. Only the points inside the range set the scale, and the lowest,
+    highest and last value are written out; "last" is what the run just
+    gave. With fewer than two points it says "Collecting history…", and
+    while the history reaches less far than the range the header says so
+    ("12m of 24h"). It does not grow (`TimeSeriesLayout`: the value beside
+    a small line under 44 pt of content, the value and "low – high" over
+    the chart under 100 pt or 240 pt wide, and from there a row of three
+    44 pt range buttons with the value, over the chart).
 - **Agent widgets are the app's own views over its own stores**
   (`AgentWidgetViews.swift`; the pure rules in Core, `Focus/AgentWidgets.swift`).
   Each is an app widget (`source: {kind: provider, name: app/<name>}`, view
@@ -593,6 +607,18 @@ holds the rules that apply everywhere; this file is binding for its area.
   check: the point counts its checks (`samples`, `warn`, `down`, optional
   keys an older history file simply lacks), so the same 120 points hold a
   week. A bar started an hour ago says "over 1h", never 24h.
+- **A time series keeps one layer per range, 120 points each**
+  (`SparklineHistory.layers`, `append(sample:at:)`,
+  `WidgetHistoryRule.keepsLayers`): a 30 s bucket for the hour, 12 min for
+  the day, 84 min for the week, each holding the last value read in it. So
+  a widget never holds more than 360 points and every range reaches back
+  its whole span whatever the poll interval. `layers` is an optional key
+  beside `points` in the same file: a file written before it reads as a
+  history with no layers, an older app reading a newer file ignores the
+  key, and a layer longer than 120 or of a range this app does not draw is
+  cut when read. The rule above holds here too: nothing is recorded while
+  the widget is off screen, and nothing fills the gap later, so a week of
+  history is a week with the widget on screen.
 - **`every` cannot be overridden on a control that runs only when
   pressed**: a typed entry of a `button` widget, or of one over `kind:
   none`, refuses it (`EntryOverrideRules.everyProblem`), as the CLI does.

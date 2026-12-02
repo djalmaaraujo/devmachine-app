@@ -25,7 +25,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .slider: "command", .select: "command", .stat: "command", .progress: "command", .uptime: "command", .grid: "command", .top: "command",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .slider: "command", .select: "command", .stat: "command", .progress: "command", .uptime: "command", .grid: "command", .top: "command", .timeseries: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -282,7 +282,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "slider", "select", "stat card", "progress ring", "uptime bar", "status grid", "top list"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "slider", "select", "stat card", "progress ring", "uptime bar", "status grid", "top list", "time series"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -446,6 +446,21 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(again.template, .slider)
         XCTAssertEqual(again.setLine, form.setLine)
         XCTAssertEqual([again.sliderMin, again.sliderMax, again.sliderStep, again.unit], ["", "11", "0.5", "dB"])
+    }
+
+    func testATimeSeriesWritesOnlyTheRangeThatIsNotTheDefault() throws {
+        var form = filled(.timeseries)
+        form.parse = "number"
+        XCTAssertFalse(form.yaml(surface: "home", id: "check").text.contains("range:"))
+        form.range = "7d"
+        form.unit = "ms"
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.kind, MetricViews.timeseries)
+        XCTAssertEqual(inline.view.range, .week)
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .timeseries)
+        XCTAssertEqual([again.range, again.unit], ["7d", "ms"])
+        XCTAssertFalse(InlineWidgetForm.views(for: "number", layout: "canvas").contains("timeseries"), "it has its own template")
     }
 
     func testASelectIsAStateLineAndOneShellLinePerOption() throws {

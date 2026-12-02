@@ -103,6 +103,9 @@ final class WidgetSourceController: ObservableObject {
 
     func history(_ id: String) -> [SparklinePoint] { histories[id]?.points ?? [] }
 
+    /// A time series' layers, one list per range.
+    func series(_ id: String) -> [String: [SparklinePoint]] { histories[id]?.layers ?? [:] }
+
     /// Two Homes may hold a widget with the same id; each keeps its own
     /// history, under the page's name.
     private(set) lazy var historySurface: String = surface
@@ -488,7 +491,9 @@ final class WidgetSourceController: ObservableObject {
             history.append(level: level, at: now(), every: bucket)
         } else {
             guard let output, let value = try? ValueExtraction.number(from: output, view: view) else { return }
-            if let bucket {
+            if WidgetHistoryRule.keepsLayers(view) {
+                history.append(sample: value, at: now())
+            } else if let bucket {
                 history.append(value, at: now(), every: bucket)
             } else {
                 history.append(value, at: now())

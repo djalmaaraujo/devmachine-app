@@ -540,6 +540,12 @@ extension WidgetContract {
                 "warn": FieldSpec(type: "number"),
                 "crit": FieldSpec(type: "number"),
             ], grows: true),
+            "timeseries": ViewSpec(accepts: ["number", "json"], fields: [
+                "value": FieldSpec(type: "template"),
+                "unit": FieldSpec(type: "string"),
+                "format": numberFormat,
+                "range": FieldSpec(type: "enum", defaultValue: .string("1h"), values: ["1h", "24h", "7d"]),
+            ]),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
                 "border": FieldSpec(type: "bool", defaultValue: .bool(true)),

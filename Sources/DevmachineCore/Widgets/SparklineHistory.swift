@@ -1,5 +1,24 @@
 import Foundation
 
+/// The ranges a time series can show. The app keeps one layer of history
+/// per range, each cut into `SparklineHistory.capacity` buckets: 30 s for
+/// the hour, 12 min for the day, 84 min for the week.
+public enum TimeSeriesRange: String, Hashable, Sendable, CaseIterable {
+    case hour = "1h"
+    case day = "24h"
+    case week = "7d"
+
+    public var seconds: TimeInterval {
+        switch self {
+        case .hour: return 3600
+        case .day: return 86_400
+        case .week: return 604_800
+        }
+    }
+
+    public var bucket: TimeInterval { seconds / Double(SparklineHistory.capacity) }
+}
+
 /// One value a widget with a past drew, with the time it arrived, so a saved
 /// history keeps its spacing across launches.
 public struct SparklinePoint: Codable, Equatable, Sendable {
@@ -29,9 +48,40 @@ public struct SparklineHistory: Codable, Equatable, Sendable {
     public static let capacity = 120
 
     public private(set) var points: [SparklinePoint] = []
+    /// A time series' past: one list per range it can show, each at most
+    /// `capacity` points, keyed by the range's name (`1h`, `24h`, `7d`).
+    /// Nil for every other view, and in a file written before this key.
+    public private(set) var layers: [String: [SparklinePoint]]?
 
-    public init(points: [SparklinePoint] = []) {
+    public init(points: [SparklinePoint] = [], layers: [String: [SparklinePoint]]? = nil) {
         self.points = Array(points.suffix(Self.capacity))
+        guard let layers else { return }
+        var kept: [String: [SparklinePoint]] = [:]
+        for range in TimeSeriesRange.allCases {
+            if let list = layers[range.rawValue] { kept[range.rawValue] = Array(list.suffix(Self.capacity)) }
+        }
+        self.layers = kept
+    }
+
+    /// One reading of a time series, written into every range's layer.
+    /// Each layer keeps one point per bucket of its range (the last value
+    /// read in it), so `capacity` points always reach back the whole range
+    /// and a widget never holds more than `capacity` points per range.
+    public mutating func append(sample value: Double, at date: Date) {
+        guard value.isFinite else { return }
+        var next = layers ?? [:]
+        for range in TimeSeriesRange.allCases {
+            var list = next[range.rawValue] ?? []
+            if let last = list.last, Self.sameBucket(last.at, date, range.bucket) { list.removeLast() }
+            list.append(SparklinePoint(at: date, value: value))
+            if list.count > Self.capacity { list.removeFirst(list.count - Self.capacity) }
+            next[range.rawValue] = list
+        }
+        layers = next
+    }
+
+    public func points(in range: TimeSeriesRange) -> [SparklinePoint] {
+        layers?[range.rawValue] ?? []
     }
 
     public mutating func append(_ value: Double, at date: Date) {
@@ -107,7 +157,7 @@ public struct SparklineHistoryStore: Sendable {
         guard let data = try? Data(contentsOf: fileURL(surface: surface, id: id)),
               let history = try? decoder.decode(SparklineHistory.self, from: data)
         else { return SparklineHistory() }
-        return SparklineHistory(points: history.points)
+        return SparklineHistory(points: history.points, layers: history.layers)
     }
 
     public func save(_ history: SparklineHistory, surface: String, id: String) throws {

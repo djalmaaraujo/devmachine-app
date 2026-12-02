@@ -194,7 +194,8 @@ struct SourceWidgetCard: View {
                 icon: "play.slash", title: title, detail: "Demo mode never runs widget commands.", hugs: hugs)
         case .content:
             SourceWidgetContent(
-                title: title, source: source, state: controller.state(id), history: controller.history(id), size: size,
+                title: title, source: source, state: controller.state(id), history: controller.history(id),
+                series: controller.series(id), size: size,
                 onRun: { controller.runNow(id) }, onAction: { controller.runAction(id, $0) },
                 onSetValue: { controller.runAction(id, $0, value: $1) },
                 onLaunch: onLaunch, onOpenSession: sessionAction, webAddress: webAddress, hugs: hugs)

@@ -8,8 +8,9 @@ public enum MetricViews {
     public static let uptime = "uptime"
     public static let grid = "grid"
     public static let top = "top"
+    public static let timeseries = "timeseries"
 
-    public static let kinds: Set<String> = [stat, progress, uptime, grid, top]
+    public static let kinds: Set<String> = [stat, progress, uptime, grid, top, timeseries]
 
     public static func isMetric(_ kind: String) -> Bool { kinds.contains(kind) }
 }
@@ -55,6 +56,13 @@ public enum WidgetHistoryRule {
 
     public static func keeps(_ view: WidgetView) -> Bool {
         view.kind == "sparkline" || view.kind == MetricViews.stat || view.kind == MetricViews.uptime
+            || view.kind == MetricViews.timeseries
+    }
+
+    /// A time series keeps one layer of points per range instead of one
+    /// list: each range has its own bucket.
+    public static func keepsLayers(_ view: WidgetView) -> Bool {
+        view.kind == MetricViews.timeseries
     }
 
     /// Nil keeps every value as its own point, as a sparkline does. An
@@ -598,5 +606,90 @@ public struct TopModel: Equatable, Sendable {
                 level: ThresholdLevel.of(item.value, warn: view.warn, crit: view.crit))
         }
         return TopModel(rows: rows, more: found.count - rows.count, skipped: elements.count - found.count)
+    }
+}
+
+/// A time series: the points of one range placed in a unit square, with
+/// the lowest, highest and last value written out.
+public struct TimeSeriesModel: Equatable, Sendable {
+    public struct Dot: Equatable, Sendable {
+        /// 0 at the start of the range, 1 now.
+        public let x: Double
+        /// 0 at the lowest value drawn, 1 at the highest; 0.5 on a flat line.
+        public let y: Double
+        public let value: Double
+    }
+
+    public let dots: [Dot]
+    public let last: Double?
+    public let lastText: String
+    public let minText: String
+    public let maxText: String
+    /// How far back the oldest point drawn is: shorter than the range
+    /// while the history is still filling, or after a gap.
+    public let span: TimeInterval
+    public let range: TimeSeriesRange
+
+    /// A line needs two points; one point is a value, not a past.
+    public var isCollecting: Bool { dots.count < 2 }
+
+    /// "12m of 24h" while the history reaches less far back than the range.
+    public var coverage: String? {
+        guard !isCollecting, span < range.seconds * 0.9 else { return nil }
+        return "\(SpanText.short(span)) of \(range.rawValue)"
+    }
+
+    /// `current` is the value the last run gave, when there is one: it is
+    /// what "last" says even before it is a point.
+    public static func make(
+        points: [SparklinePoint], range: TimeSeriesRange, view: WidgetView, current: Double? = nil, now: Date
+    ) -> TimeSeriesModel {
+        let start = now.addingTimeInterval(-range.seconds)
+        let inside = points
+            .filter { $0.value.isFinite && $0.at >= start && $0.at <= now.addingTimeInterval(range.bucket) }
+            .sorted { $0.at < $1.at }
+        let values = inside.map(\.value)
+        let low = values.min()
+        let high = values.max()
+        func text(_ value: Double?) -> String {
+            value.map { NumberText.format($0, format: view.format, unit: view.unit) } ?? "–"
+        }
+        let dots = inside.map { point -> Dot in
+            let x = Swift.min(1, Swift.max(0, point.at.timeIntervalSince(start) / range.seconds))
+            let y: Double
+            if let low, let high, high - low > 1e-12 { y = (point.value - low) / (high - low) } else { y = 0.5 }
+            return Dot(x: x, y: y, value: point.value)
+        }
+        let last = current.flatMap { $0.isFinite ? $0 : nil } ?? values.last
+        return TimeSeriesModel(
+            dots: dots, last: last, lastText: text(last), minText: text(low), maxText: text(high),
+            span: inside.first.map { Swift.max(0, now.timeIntervalSince($0.at)) } ?? 0, range: range)
+    }
+}
+
+/// What a time series has room for under its title, in points at 100%.
+public struct TimeSeriesLayout: Equatable, Sendable {
+    public enum Shape: Equatable, Sendable {
+        /// The last value beside a small line: the 160x80 minimum.
+        case line
+        /// The last value and the lowest and highest over the chart.
+        case compact
+        /// The range picker and the last value over the chart, with the
+        /// lowest and highest beside it.
+        case full
+    }
+
+    public let shape: Shape
+    public let numberSize: Double
+
+    public static let compactMinimum: Double = 44
+    /// The picker is a 44 pt row and the chart under it needs to be seen.
+    public static let fullMinimum: Double = 100
+    public static let fullMinimumWidth: Double = 240
+
+    public static func of(width: Double, height: Double) -> TimeSeriesLayout {
+        if height < compactMinimum { return TimeSeriesLayout(shape: .line, numberSize: 15) }
+        if height < fullMinimum || width < fullMinimumWidth { return TimeSeriesLayout(shape: .compact, numberSize: 15) }
+        return TimeSeriesLayout(shape: .full, numberSize: Swift.min(34, Swift.max(18, height * 0.14)))
     }
 }

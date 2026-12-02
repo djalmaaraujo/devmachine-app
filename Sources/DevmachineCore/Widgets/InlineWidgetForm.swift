@@ -18,6 +18,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case uptime
     case grid
     case top
+    case timeseries
 
     public var id: String { rawValue }
 
@@ -39,6 +40,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .uptime: return "Uptime bar"
         case .grid: return "Status grid"
         case .top: return "Top list"
+        case .timeseries: return "Time series"
         }
     }
 
@@ -60,6 +62,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .uptime: return "How often a check was up, as a strip of slices over a day."
         case .grid: return "One coloured cell per item of a list, with how many are up."
         case .top: return "The largest items of a list, each with a bar and its number."
+        case .timeseries: return "One value's history as a chart, over the last hour, day or week."
         }
     }
 
@@ -82,12 +85,13 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .uptime: return "uptime bar"
         case .grid: return "status grid"
         case .top: return "top list"
+        case .timeseries: return "time series"
         }
     }
 
     public var preset: String {
         switch self {
-        case .webPage, .session: return "large"
+        case .webPage, .session, .timeseries: return "large"
         case .button, .toggle, .launcher, .progress: return "small"
         case .command, .urlStatus, .prompt, .buttons, .slider, .select, .stat, .uptime, .grid, .top: return "medium"
         }
@@ -97,7 +101,8 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     public var isControl: Bool {
         switch self {
         case .button, .toggle, .buttons, .launcher, .slider, .select: return true
-        case .command, .urlStatus, .webPage, .prompt, .session, .stat, .progress, .uptime, .grid, .top: return false
+        case .command, .urlStatus, .webPage, .prompt, .session, .stat, .progress, .uptime, .grid, .top, .timeseries:
+            return false
         }
     }
 
@@ -110,6 +115,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .uptime: return MetricViews.uptime
         case .grid: return MetricViews.grid
         case .top: return MetricViews.top
+        case .timeseries: return MetricViews.timeseries
         default: return nil
         }
     }
@@ -117,7 +123,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     /// What the template's command may print, the first being its default.
     public var metricParses: [String] {
         switch self {
-        case .stat, .progress: return ["number", "json"]
+        case .stat, .progress, .timeseries: return ["number", "json"]
         case .uptime: return ["text", "number", "json"]
         case .grid, .top: return ["json"]
         default: return []
@@ -238,6 +244,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var itemState = ""
     public var limit = ""
     public var sort = TopSort.desc.rawValue
+    public var range = TimeSeriesRange.hour.rawValue
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -277,7 +284,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .launcher:
             every = "manual"
             view = ControlViews.launcher
-        case .stat:
+        case .stat, .timeseries:
             every = "30s"
         case .progress, .uptime, .grid, .top:
             break
@@ -438,6 +445,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .top:
             shown.formUnion(metricSourceFields(contract: contract))
             shown.formUnion(["items", "itemName", "limit", "sort", "unit", "format", "warn", "crit"])
+        case .timeseries:
+            shown.formUnion(metricSourceFields(contract: contract))
+            shown.formUnion(["unit", "format", "range"])
         }
         return shown
     }
@@ -492,6 +502,10 @@ public struct InlineWidgetForm: Equatable, Sendable {
             add("format", format, "format", unless: "plain")
             add("warn", warn, "warn")
             add("crit", crit, "crit")
+        case .timeseries:
+            add("unit", unit, "unit")
+            add("format", format, "format", unless: "plain")
+            add("range", range, "range", unless: TimeSeriesRange.hour.rawValue)
         default: break
         }
         return lines
@@ -511,6 +525,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         itemState = view["state"]?.text ?? ""
         limit = view["limit"]?.text ?? ""
         sort = view["sort"]?.text ?? TopSort.desc.rawValue
+        range = view["range"]?.text ?? TimeSeriesRange.hour.rawValue
         if template == .uptime || template == .grid {
             okRule = view["ok"]?.text ?? ""
             warnRule = view["warn"]?.text ?? ""
@@ -529,7 +544,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button, .toggle, .buttons, .launcher, .slider, .select, .stat, .progress, .uptime, .grid, .top:
+        case .command, .button, .toggle, .buttons, .launcher, .slider, .select, .stat, .progress, .uptime, .grid, .top, .timeseries:
             kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
@@ -629,7 +644,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         add("    title: \(Self.block(title))", "title")
         let mainField: String
         switch template {
-        case .command, .button, .stat, .progress, .uptime, .grid, .top: mainField = commandStyle == .shell ? "shellLine" : "run"
+        case .command, .button, .stat, .progress, .uptime, .grid, .top, .timeseries: mainField = commandStyle == .shell ? "shellLine" : "run"
         case .toggle, .slider, .select: mainField = "shellLine"
         case .buttons: mainField = "buttons"
         case .launcher: mainField = "launchKind"
@@ -639,7 +654,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         }
         add("    source:", mainField)
         switch template {
-        case .command, .button, .stat, .progress, .uptime, .grid, .top:
+        case .command, .button, .stat, .progress, .uptime, .grid, .top, .timeseries:
             add("      kind: command", commandStyle == .shell ? "shellLine" : "run")
             if commandStyle == .shell {
                 add("      run: \(Self.block(shellLine))", "shellLine")

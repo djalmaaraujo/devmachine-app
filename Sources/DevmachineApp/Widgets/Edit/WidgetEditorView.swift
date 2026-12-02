@@ -175,6 +175,19 @@ struct WidgetEditorView: View {
             }
             numberLookFields(form, old: old)
             thresholdFields(form, old: old)
+        case .timeseries:
+            metricSourceFields(form, old: old)
+            numberLookFields(form, old: old)
+            field("Opens on", "range") {
+                Picker(selection: Binding(get: { form.range }, set: { v in set { $0.range = v } })) {
+                    Text(verbatim: "The last hour").tag(TimeSeriesRange.hour.rawValue)
+                    Text(verbatim: "The last 24 hours").tag(TimeSeriesRange.day.rawValue)
+                    Text(verbatim: "The last 7 days").tag(TimeSeriesRange.week.rawValue)
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.segmented)
+            }
         case .urlStatus, .webPage:
             field("Address", "url") {
                 TextField("https://example.com", text: Binding(get: { form.url }, set: { v in set { $0.url = v } })).dmField()

@@ -66,6 +66,8 @@ struct SourceWidgetContent: View {
     let source: ResolvedSource
     let state: SourceWidgetState
     let history: [SparklinePoint]
+    /// A time series' layers of history, one list per range.
+    var series: [String: [SparklinePoint]] = [:]
     let size: CGSize
     let onRun: () -> Void
     var onAction: (String) -> Void = { _ in }
@@ -165,7 +167,7 @@ struct SourceWidgetContent: View {
             UptimeWidgetView(view: source.view, history: history, hugs: hugs)
         } else if let output = state.output {
             OutputView(
-                source: source, output: output, history: history, density: density, onOpenSession: onOpenSession,
+                source: source, output: output, history: history, series: series, density: density, onOpenSession: onOpenSession,
                 hugs: hugs)
         } else if let error = state.error {
             SourceErrorView(state: SourceErrorPresentation.state(error), density: density, retry: onRun)
@@ -248,6 +250,7 @@ private struct OutputView: View {
     let source: ResolvedSource
     let output: SourceOutput
     let history: [SparklinePoint]
+    var series: [String: [SparklinePoint]] = [:]
     let density: WidgetDensity
     let onOpenSession: (() -> Void)?
     let hugs: Bool
@@ -273,6 +276,8 @@ private struct OutputView: View {
             StatusGridWidgetView(view: view, output: output, density: density)
         case MetricViews.top:
             TopWidgetView(view: view, output: output, density: density, hugs: hugs)
+        case MetricViews.timeseries:
+            TimeSeriesWidgetView(view: view, output: output, series: series, density: density)
         case "list":
             ListWidgetView(template: view.item, output: output, density: density, hugs: hugs)
         case "markdown":

@@ -158,6 +158,8 @@ public struct WidgetView: Hashable, Sendable {
     /// How many rows a top list keeps (nil is 5), and in which order.
     public var limit: Int?
     public var sort = TopSort.desc
+    /// The range a time series opens on.
+    public var range = TimeSeriesRange.hour
 
     public init(kind: String) {
         self.kind = kind
@@ -308,6 +310,12 @@ public enum WidgetViewReader {
                 throw WidgetSpecProblem(["sort"], "view.sort \"\(written.text)\" is one of \((spec.values ?? []).joined(separator: ", "))")
             }
             view.sort = sort
+        }
+        if let spec = known["range"], let written = fields["range"], written != .null {
+            guard let range = TimeSeriesRange(rawValue: written.text) else {
+                throw WidgetSpecProblem(["range"], "view.range \"\(written.text)\" is one of \((spec.values ?? []).joined(separator: ", "))")
+            }
+            view.range = range
         }
         if let spec = known["slices"], let written = fields["slices"], written != .null {
             let low = spec.min?.number.map(Int.init) ?? 4

@@ -501,6 +501,21 @@ final class WidgetSourceControllerTests: XCTestCase {
         XCTAssertEqual(command.calls, 0)
     }
 
+    func testATimeSeriesRecordsOneLayerPerRange() async {
+        command = ScriptedSourceRunner([.success(.output(.number(42)))])
+        controller = makeController()
+        controller.start()
+        controller.update([entry("load", inline: false, view: "timeseries", parse: .number)])
+        await waitUntil { self.controller.series("load")["7d"]?.count == 1 }
+        XCTAssertEqual(controller.series("load").keys.sorted(), ["1h", "24h", "7d"])
+        XCTAssertTrue(controller.history("load").isEmpty)
+        let file = folder.appendingPathComponent("history/home-load.json")
+        await waitUntil { FileManager.default.fileExists(atPath: file.path) }
+        let reloaded = makeController()
+        reloaded.update([entry("load", inline: false, view: "timeseries", parse: .number)])
+        XCTAssertEqual(reloaded.series("load")["1h"]?.map(\.value), [42])
+    }
+
     func testASparklineRecordsItsHistory() async {
         command = ScriptedSourceRunner([.success(.output(.number(42)))])
         controller = makeController()
