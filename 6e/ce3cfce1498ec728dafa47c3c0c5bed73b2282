@@ -1,0 +1,21 @@
+Tests/DevmachineAppTests/ThemeStoreTests.swift
+  s_18f1c106805a76::t_a3666f7f289153 75
+Tests/DevmachineCoreTests/ThemeOwnPackagesTests.swift
+  s_18f1c106805a76::t_d2dedd083c2264 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6ece3cfce1498ec728dafa47c3c0c5bed73b2282",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
