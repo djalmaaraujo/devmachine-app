@@ -619,6 +619,17 @@ private struct BoardCanvasLayer: View {
     @ViewBuilder
     private var guides: some View {
         if let drag {
+            let held = CanvasLayout.toDisplay(drag.frame.rect, scale: scale)
+            RoundedRectangle(cornerRadius: m.radius.card)
+                .strokeBorder(Color.dmAccent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                .background(RoundedRectangle(cornerRadius: m.radius.card).fill(Color.dmAccent.opacity(0.04)))
+                .frame(width: canvasSize.width, height: canvasSize.height)
+                .allowsHitTesting(false)
+            RoundedRectangle(cornerRadius: m.radius.card)
+                .strokeBorder(Color.dmAccent, lineWidth: 2)
+                .frame(width: held.width, height: held.height)
+                .offset(x: held.minX, y: held.minY)
+                .allowsHitTesting(false)
             ForEach(Array(drag.guides.enumerated()), id: \.offset) { _, guide in
                 switch guide.axis {
                 case .vertical:

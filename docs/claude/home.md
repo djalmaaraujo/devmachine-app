@@ -124,6 +124,10 @@ holds the rules that apply everywhere; this file is binding for its area.
   and failed cards included. Clamping is display only: the file changes only
   on a move or resize, so a window that shrinks and grows back shows the
   saved layout, and an old file with a widget far off screen draws it in view.
+- **While a widget is held, the canvas shows where it can go**: a dashed
+  edge around the whole canvas, which is the limit of a drop, and a solid
+  edge around the held widget at the frame it would take. Both go away on
+  release (`BoardCanvasLayer.guides`).
 - **The top 44 pt of a card drags it** (`WidgetChromeLayout.moveStrip`), on
   any content, error and placeholder cards included; buttons in that strip
   still win their clicks. The hover handle's grip and ⋯ are 44 pt high too.
