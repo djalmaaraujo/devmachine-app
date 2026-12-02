@@ -115,7 +115,7 @@ struct HomeCanvasView: View {
     /// turning the page slides to one that is already there.
     private func pageOffset(_ page: HomePage, width: CGFloat) -> CGFloat {
         let index = { (page: HomePage) in controller.pages.firstIndex(of: page) ?? 0 }
-        return CGFloat(index(page) - index(controller.current)) * width
+        return (CGFloat(index(page) - index(controller.current)) + CGFloat(controller.pageSlide)) * width
     }
 
     private func turnPage(_ step: Int) {

@@ -4,7 +4,7 @@ import AppKit
 import DevmachineCore
 
 /// Debug builds only. The website's short loops, for
-/// `DEVMACHINE_DEMO_WALK=site`: six scenes, each a run of frames written to
+/// `DEVMACHINE_DEMO_WALK=site`: one scene per loop, each a run of frames written to
 /// `<scene>/NNN.png` with a `frames.ffconcat` beside them that says how long
 /// each frame stays on screen. `scripts/site_demo_videos.sh` turns each
 /// scene into a video. Every frame is the real window in a state the app can
@@ -15,7 +15,11 @@ enum DemoSiteWalk {
     /// A point on a control that marks itself with `demoClickTarget`;
     /// `sheet:` ids sit in the sheet or popover drawn over the window.
     struct Spot: Equatable {
-        enum Place: Equatable { case center, header, bottomTrailing }
+        enum Place: Equatable {
+            case center, header, bottomTrailing
+            /// This far from the centre, so the arrow leaves a tile's icon and words in view.
+            case offset(x: CGFloat, y: CGFloat)
+        }
 
         let target: String
         var place: Place = .center
@@ -79,6 +83,7 @@ enum DemoSiteWalk {
         case shareStart, shareSheet, shareLink, shared, chat, guestReply, ownerReply
         case homeStart, homeDrag(Int), homeResize(Int), homeGallery, homeAdded
         case quickChat(QuickPhase), chatsTour(Int), ask(AskPhase)
+        case dashboardChat(Int), dashboardHome, dashboardTurn(Int), dashboard(DemoDashboard.Moment)
     }
 
     enum QuickPhase: Equatable {
@@ -92,6 +97,9 @@ enum DemoSiteWalk {
     struct Scene: Equatable {
         let id: String
         let frames: [Frame]
+        /// Pixels per point of the capture; nil is the window's own. A
+        /// scene full of small text is captured sharper than it is shown.
+        var captureScale: CGFloat?
 
         var seconds: Double {
             var zoom: String?
@@ -108,7 +116,7 @@ enum DemoSiteWalk {
     static let windowSize = NSSize(width: 1600, height: 1000)
 
     private static let acmeClaude = "session:acme-devmachine/claude — payments refactor"
-    private static let operatorLabelPoint = CGPoint(x: 1010, y: 96)
+    static let operatorLabelPoint = CGPoint(x: 1010, y: 96)
     private static let operatorAnswerLabelPoint = CGPoint(x: 1010, y: 560)
     /// Where the pointer waits at the start of a scene: clear of the
     /// terminal's text and of the labels.
@@ -118,7 +126,7 @@ enum DemoSiteWalk {
 
     static let scenes: [Scene] = [
         operatorScene, sessionsScene, cliScene, contextScene, publishScene, scheduledScene, shareScene, homeScene,
-        quickChatScene, chatsScene, askScene,
+        quickChatScene, chatsScene, askScene, dashboardScene,
     ]
 
     private static let pickLabel = Label(text: "Pick your coding agent", at: CGPoint(x: 295, y: 340))
@@ -303,6 +311,7 @@ enum DemoSiteWalk {
         DemoData.walkLocalSessions = []
         DemoContextOverride.shared.value = nil
         SessionShareStore.shared.seedDemo([])
+        resetDashboard()
         model.contextCollapsed = false
         model.sidebarCollapsed = false
         model.contextWidth = DMPaneWidth.context.ideal
@@ -338,7 +347,8 @@ enum DemoSiteWalk {
             var scale: CGFloat = 2
             var camera: CGRect?
             var kind: SnapshotChrome.Kind = .window
-            let captureScale: CGFloat? = scene.frames.contains { $0.zoom != nil } ? DemoCamera.captureScale : nil
+            let captureScale: CGFloat? = scene.captureScale
+                ?? (scene.frames.contains { $0.zoom != nil } ? DemoCamera.captureScale : nil)
 
             func emit(_ rep: NSBitmapImageRep, hold: Double) {
                 let url = folder.appendingPathComponent(frameName(holds.count))
@@ -435,6 +445,7 @@ enum DemoSiteWalk {
         case .center: return CGPoint(x: frame.midX, y: frame.midY)
         case .header: return CGPoint(x: frame.minX + min(60, frame.width / 2), y: frame.minY + 18)
         case .bottomTrailing: return CGPoint(x: frame.maxX - 5, y: frame.maxY - 5)
+        case let .offset(x, y): return CGPoint(x: frame.midX + x, y: frame.midY + y)
         }
     }
 
@@ -599,6 +610,14 @@ enum DemoSiteWalk {
             await prepareChatsTour(index, model: model)
         case let .ask(phase):
             await prepareAsk(phase, model: model)
+        case let .dashboardChat(index):
+            await prepareDashboardChat(index, environment: environment)
+        case .dashboardHome:
+            await prepareDashboardHome(environment: environment)
+        case let .dashboardTurn(index):
+            prepareDashboardTurn(index)
+        case let .dashboard(moment):
+            seedDashboard(moment)
         case .homeAdded:
             let controller = HomeBoardController.shared
             if let summary = controller.catalog.catalog?.widgets.first(where: { $0.name == summaryType }) {
@@ -825,12 +844,13 @@ enum DemoSiteWalk {
 
     // MARK: - Operator
 
-    private static let you = "\(bold)❯\(plain) "
-    private static func ran(_ command: String) -> String { "\(green)⏺\(plain) Bash(\(command))" }
-    private static func output(_ lines: [String]) -> [String] {
+    static let you = "\(bold)❯\(plain) "
+    static func ran(_ command: String) -> String { "\(green)⏺\(plain) Bash(\(command))" }
+    static func wrote(_ path: String) -> String { "\(green)⏺\(plain) Write(\(path))" }
+    static func output(_ lines: [String]) -> [String] {
         lines.enumerated().map { index, line in (index == 0 ? "  ⎿  " : "     ") + "\(dim)\(line)\(plain)" }
     }
-    private static func said(_ lines: [String]) -> [String] {
+    static func said(_ lines: [String]) -> [String] {
         lines.enumerated().map { index, line in (index == 0 ? "\(cyan)⏺\(plain) " : "  ") + line }
     }
 
@@ -839,7 +859,7 @@ enum DemoSiteWalk {
         "Why is staging slow?",
     ]
 
-    private static let askLabel = "Ask in plain words"
+    static let askLabel = "Ask in plain words"
     private static let runsLabel = "The Operator runs devmachine for you"
     static let answerLabel = "and tells you what it found"
 

@@ -28,6 +28,10 @@ final class HomeBoardController: ObservableObject {
     /// +1 when the last change of page went forward, so the canvas slides
     /// in from the right side.
     @Published private(set) var pageDirection = 1
+    /// How far the pages sit from their place, in canvas widths. Always 0
+    /// in the app, where SwiftUI animates the turn; a demo walk captures
+    /// still frames, so it steps this from 1 to 0 to draw the slide.
+    @Published var pageSlide: Double = 0
     @Published var pagesError: String?
     /// The palette asked for a new page: the dots row shows the name prompt.
     @Published var asksForNewPage = false
@@ -55,7 +59,7 @@ final class HomeBoardController: ObservableObject {
     private var open: [HomePage: OpenPage] = [:]
     private let pagesFile: HomePagesFile
     private var pagesState: HomePagesState
-    private var configDirectory: String?
+    private(set) var configDirectory: String?
     private var pagesWatcher: BoardFileWatcher?
     private var mounts = MountCount()
     private static let log = AppLogChannel(category: "widgets")

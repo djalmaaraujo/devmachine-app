@@ -285,7 +285,9 @@ holds the rules that apply everywhere; this file is binding for its area.
   `WidgetSourceController.stop()`), sends SIGTERM, and that exit is never
   shown. A stream that ends on its own waits for ▶. A timeout or more than
   1 MB of output ends the process; the last good value stays with the error
-  beside it. Demo mode never runs a source.
+  beside it. Demo mode never runs a source; a demo walk may give a widget
+  an invented answer to draw instead (`DemoWidgetSeed`, see `testing.md`),
+  which is no approval and is ignored outside demo mode.
 - **A widget poll is not a machine job.** It draws in its own card and never
   registers a `BGTask` or a `MachineJobCenter` job (unlike sync, Prepare and
   the other runs against a machine).

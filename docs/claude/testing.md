@@ -36,7 +36,7 @@ once may fail there.
 - `scripts/site_demo_videos.sh <dir>` runs `DEVMACHINE_DEMO_WALK=site`
   (`DemoSiteWalk`) hidden, then writes `<scene>.webm`, `<scene>.mp4` and
   `<scene>-poster.webp` for the home-page loops (operator, sessions, cli,
-  context, publish, scheduled, share, home, quickchat, chats, ask). Each opens on its own subject, with no click
+  context, publish, scheduled, share, home, quickchat, chats, ask, dashboard). Each opens on its own subject, with no click
   first, at a reading pace: 0.5 s pointer moves, ~15 typed characters a second,
   a second after each change and labels on screen for at least two seconds.
   The walk writes numbered frames per scene at 1600×1000 and a
@@ -68,6 +68,22 @@ once may fail there.
   `windowSize`. A zoom on Ask (`zoomsReachingThePane`) widens to the session
   pane's left edge, and that session gets a transcript that fills the pane,
   so the terminal beside Ask shows output instead of empty rows.
+- `dashboard` ("Ask for a dashboard") types a request to the Operator,
+  shows the CLI commands it runs, then turns Home to a second page
+  (`DemoDashboard`, `boards/home/globex.yml` in the demo's boards folder)
+  and presses two of its tiles. The page is the board an agent would write,
+  read by the app's own reader; what each widget shows is a
+  `DemoWidgetSeed` (an answer, a history, how a press went), one full set
+  per `DemoDashboard.Moment`. `HomeBoardController.pageSlide` steps the
+  page turn frame by frame, since a capture never sees SwiftUI's animation.
+  `PRStore.seedDemo` and `FocusStore.seedDemo` name the pull requests and
+  the agent sessions. It is the one scene over 21 s (up to 25), and it is
+  captured at 2x (`Scene.captureScale`): a dashboard is small text.
+- **A seed is drawn only in demo mode and allows nothing**
+  (`WidgetSourceController.seedDemo`, `SourceWidgetCardMode.of(…isSeeded:)`).
+  Outside demo mode `seedDemo` does nothing and the approval card decides;
+  in demo mode the seed is drawn in place of the card, no decision is
+  recorded and nothing runs. `DemoDashboardTests` guards both.
 - `cacheDisplay` does not catch `NSProgressIndicator`'s animation, so a
   spinner is one still frame; Home's board is written again for the walk's
   window, since the one written at launch was laid out for a smaller one.

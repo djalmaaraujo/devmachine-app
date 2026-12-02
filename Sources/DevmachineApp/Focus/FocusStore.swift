@@ -156,6 +156,13 @@ final class FocusStore: ObservableObject {
             }
     }
 
+    /// Demo mode never reads a screen, so a demo names the sessions itself.
+    func seedDemo(_ shown: [FocusSession]) {
+        guard DemoMode.isActive else { return }
+        sessions = shown
+        hasRead = true
+    }
+
     func isHidden(_ card: FocusCard, at date: Date? = nil) -> Bool {
         dismissed.contains(card.id) || (answered[card.id] ?? .distantPast) >= (date ?? now())
     }

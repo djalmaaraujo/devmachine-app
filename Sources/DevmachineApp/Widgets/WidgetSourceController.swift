@@ -29,6 +29,16 @@ struct SourceWidgetEntry: Equatable {
     let isVisible: Bool
 }
 
+/// What a demo shows in place of a widget's run: an answer, a past and
+/// how its presses went. Invented data; nothing produced it.
+struct DemoWidgetSeed: Equatable {
+    var output: SourceOutput?
+    var history: SparklineHistory?
+    var actions: [String: ActionRunState] = [:]
+    var lastSuccess: Date?
+    var isRunning = false
+}
+
 /// Runs a board's command, url, prompt and session widgets. A widget poll
 /// is the widget's own content, never a machine job card.
 @MainActor
@@ -53,6 +63,8 @@ final class WidgetSourceController: ObservableObject {
     /// the press stays "running" until that read answers, so a toggle never
     /// shows its old position as the result.
     private var awaitedReads: [String: String] = [:]
+    /// Demo mode only: what a widget draws instead of running, by id.
+    @Published private(set) var demoSeeds: [String: DemoWidgetSeed] = [:]
     private var timer: Timer?
     private var approvalsChange: AnyCancellable?
     private var isStarted = false
@@ -99,12 +111,32 @@ final class WidgetSourceController: ObservableObject {
     var isDemoMode: Bool { isDemo }
     var isTicking: Bool { timer != nil }
 
-    func state(_ id: String) -> SourceWidgetState { states[id] ?? SourceWidgetState() }
+    func state(_ id: String) -> SourceWidgetState {
+        guard let seed = demoSeeds[id] else { return states[id] ?? SourceWidgetState() }
+        var state = SourceWidgetState()
+        state.output = seed.output
+        state.lastSuccess = seed.lastSuccess
+        state.isRunning = seed.isRunning
+        state.actions = seed.actions
+        return state
+    }
 
-    func history(_ id: String) -> [SparklinePoint] { histories[id]?.points ?? [] }
+    func history(_ id: String) -> [SparklinePoint] { (demoSeeds[id]?.history ?? histories[id])?.points ?? [] }
 
     /// A time series' layers, one list per range.
-    func series(_ id: String) -> [String: [SparklinePoint]] { histories[id]?.layers ?? [:] }
+    func series(_ id: String) -> [String: [SparklinePoint]] { (demoSeeds[id]?.history ?? histories[id])?.layers ?? [:] }
+
+    /// Demo mode draws these in place of a run, so a demo board can show a
+    /// widget written in it. **Outside demo mode this does nothing**: a seed
+    /// would be an answer no approved command gave. It allows nothing and
+    /// runs nothing; the approvals and the schedule never read it.
+    func seedDemo(_ seeds: [String: DemoWidgetSeed]) {
+        guard isDemo, seeds != demoSeeds else { return }
+        demoSeeds = seeds
+    }
+
+    /// True only in demo mode, for a widget the demo gave an answer to.
+    func isDemoSeeded(_ id: String) -> Bool { isDemo && demoSeeds[id] != nil }
 
     /// Two Homes may hold a widget with the same id; each keeps its own
     /// history, under the page's name.

@@ -11,12 +11,12 @@ final class DemoSiteWalkTests: XCTestCase {
         try await super.tearDown()
     }
 
-    func testTheSiteWalkIsElevenScenesOfNumberedFramesEachInItsOwnFolder() {
+    func testTheSiteWalkIsTwelveScenesOfNumberedFramesEachInItsOwnFolder() {
         let screens = DemoSnapshots.walk(environment: ["DEVMACHINE_DEMO_WALK": "site"])
         XCTAssertEqual(
             DemoSiteWalk.scenes.map(\.id), [
                 "operator", "sessions", "cli", "context", "publish", "scheduled", "share", "home", "quickchat", "chats",
-                "ask",
+                "ask", "dashboard",
             ])
         XCTAssertEqual(screens.count, DemoSiteWalk.scenes.reduce(0) { $0 + $1.frames.count })
         XCTAssertEqual(screens.first?.fileName, "operator/001.png")
@@ -25,9 +25,12 @@ final class DemoSiteWalkTests: XCTestCase {
         XCTAssertFalse(DemoSnapshots.screens.contains { DemoSiteWalk.handles($0.id) })
     }
 
+    /// The dashboard loop is the long one: a request typed in full, the
+    /// agent's work, and a page worth a look.
     func testEverySceneLastsEightToTwentyOneSecondsWithItsPointerMoves() {
         for scene in DemoSiteWalk.scenes {
-            XCTAssertTrue((8...21).contains(scene.seconds), "\(scene.id) lasts \(scene.seconds)s")
+            let longest: Double = scene.id == "dashboard" ? 25 : 21
+            XCTAssertTrue((8...longest).contains(scene.seconds), "\(scene.id) lasts \(scene.seconds)s")
         }
     }
 
@@ -58,10 +61,10 @@ final class DemoSiteWalkTests: XCTestCase {
     }
 
     func testEverySceneOpensOnItsSubjectWithoutAClick() {
-        XCTAssertEqual(DemoSiteWalk.scenes.map { $0.frames.first?.pointer }, Array(repeating: nil, count: 11))
+        XCTAssertEqual(DemoSiteWalk.scenes.map { $0.frames.first?.pointer }, Array(repeating: nil, count: 12))
         XCTAssertEqual(DemoSiteWalk.scenes.map { $0.frames.first?.step }, [
             .operatorChooser, .sidebar, .cli(0), .context(0), .publishedApps, .scheduledList, .shareStart, .homeStart,
-            .quickChat(.empty), .chatsTour(0), .ask(.start),
+            .quickChat(.empty), .chatsTour(0), .ask(.start), .dashboardChat(0),
         ])
     }
 
@@ -120,6 +123,7 @@ final class DemoSiteWalkTests: XCTestCase {
             "scheduled:\(DemoScheduled.briefingID)", "scheduled:run:\(DemoScheduled.briefingRun)", "scheduled:new",
             "nav:chats", "chat:copy", "chats:new", "chat:harness", "chat:workspace",
             "chat:readonly", "ask:input", "ask:clear",
+            DemoSiteWalk.dashboardDot, DemoSiteWalk.restartButton, DemoSiteWalk.maintenanceTile,
         ])
     }
 
@@ -129,6 +133,32 @@ final class DemoSiteWalkTests: XCTestCase {
             XCTAssertLessThanOrEqual(Set(labels).count, 4, scene.id)
             XCTAssertTrue(labels.allSatisfy { $0.count <= 45 }, scene.id)
         }
+    }
+
+    func testTheDashboardSceneTypesTheRequestThenTurnsToThePageAndPressesTwoTiles() throws {
+        let scene = try XCTUnwrap(DemoSiteWalk.scenes.first { $0.id == "dashboard" })
+        let played = DemoSiteWalk.dashboardPlayed
+        XCTAssertFalse(played[0].transcript.contains("Generate"), "the loop opens on an empty prompt")
+        XCTAssertTrue(played[1].transcript.hasSuffix("❯\u{1B}[0m Gener"))
+        XCTAssertEqual(played.count, scene.frames.filter { if case .dashboardChat = $0.step { true } else { false } }.count)
+
+        let after = scene.frames.dropFirst(played.count)
+        XCTAssertEqual(after.first?.step, .dashboardHome)
+        let turn = after.dropFirst().prefix(DemoSiteWalk.dashboardTurnFrames)
+        XCTAssertEqual(turn.map(\.step), (0..<DemoSiteWalk.dashboardTurnFrames).map { .dashboardTurn($0) })
+        XCTAssertEqual(turn.first?.pointer, .click(DemoSiteWalk.Spot(target: DemoSiteWalk.dashboardDot)))
+        XCTAssertTrue(turn.dropFirst().allSatisfy { $0.pointer == nil })
+        XCTAssertLessThan(turn.dropLast().reduce(0) { $0 + $1.hold }, 0.5, "the slide is quick")
+        XCTAssertGreaterThanOrEqual(turn.last?.hold ?? 0, 2.5, "the page is read before anything is pressed")
+
+        XCTAssertEqual(scene.frames.suffix(4).map(\.step), [
+            .dashboard(.restarting), .dashboard(.restarted), .dashboard(.switching), .dashboard(.maintenance),
+        ])
+        XCTAssertEqual(scene.frames.suffix(4).map { $0.pointer?.spot.target }, [
+            DemoSiteWalk.restartButton, nil, DemoSiteWalk.maintenanceTile, nil,
+        ])
+        XCTAssertEqual(scene.captureScale, 2, "small text, captured sharper than the window")
+        XCTAssertTrue(DemoSiteWalk.scenes.filter { $0.id != "dashboard" }.allSatisfy { $0.captureScale == nil })
     }
 
     func testTheGridSceneOpensTheGridWithinASecondAndAHalf() throws {
