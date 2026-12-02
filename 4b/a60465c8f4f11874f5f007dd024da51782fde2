@@ -1,0 +1,23 @@
+Sources/DevmachineApp/Detached/DetachedWindows.swift
+  s_18f1c106805a76::t_19e23b071ecb80 20-23,36,80,93-103,105,109-110,114-132
+Tests/DevmachineAppTests/DetachedPlacesTests.swift
+  s_18f1c106805a76::t_c036996c8b5fa0 33-37
+docs/claude/ui.md
+  s_18f1c106805a76::t_94cb3d6783c719 43-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ba60465c8f4f11874f5f007dd024da51782fde2",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
