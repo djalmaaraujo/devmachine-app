@@ -40,6 +40,11 @@ When the owner asks for a feature or "a page", he wants something that loads
   with the main window's environment objects (`restoreDetachedWindows`); a
   new environment object on `ContentView` that Home or All in one reads goes
   there too, or the detached window crashes on it.
+- **Quitting the app does not bring a place back.** AppKit closes the
+  windows on quit, and that close once cleared the detached state, so Home
+  came back in the main window at every launch. Only a close the person
+  asked for counts (`windowShouldClose`, which a quit never calls, and
+  `bringBack`). Full screen is remembered per place too.
 - **Closing the window brings the place back**, the same as "Bring … Back"
   (View menu, palette, the button on the place, the placeholder).
 - **Where it opens** (`DetachedWindowPlacement`, Core): the saved frame while

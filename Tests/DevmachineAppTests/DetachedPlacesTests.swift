@@ -30,6 +30,11 @@ final class DetachedPlacesTests: XCTestCase {
         XCTAssertEqual(DetachedPlaces(defaults: defaults).detached, [.focus])
     }
 
+    func testQuittingTheAppLeavesAPlaceInItsOwnWindowAndOnlyThePersonBringsItBack() {
+        XCTAssertFalse(DetachedWindows.bringsBack(closedByPerson: false))
+        XCTAssertTrue(DetachedWindows.bringsBack(closedByPerson: true))
+    }
+
     func testAnUnknownStoredNameIsIgnored() {
         XCTAssertEqual(DetachedPlaces.decode(["home", "nope"]), [.home])
     }

@@ -17,6 +17,10 @@ final class DetachedWindows: NSObject, NSWindowDelegate {
     private let places: DetachedPlaces
     private var windows: [DetachedPlace: NSWindow] = [:]
     private var selections: AnyCancellable?
+    /// The places whose window the person asked to close. Quitting the app
+    /// closes the windows too, and that must not bring a place back: it
+    /// opens in its own window again at the next launch.
+    private var closedByPerson: Set<DetachedPlace> = []
 
     init(places: DetachedPlaces = .shared) {
         self.places = places
@@ -29,6 +33,7 @@ final class DetachedWindows: NSObject, NSWindowDelegate {
 
     func bringBack(_ place: DetachedPlace) {
         if let window = windows[place] {
+            closedByPerson.insert(place)
             window.close()
         } else {
             places.attach(place)
@@ -72,6 +77,7 @@ final class DetachedWindows: NSObject, NSWindowDelegate {
         window.setFrameAutosaveName(Self.name(place))
         windows[place] = window
         window.makeKeyAndOrderFront(nil)
+        if Self.defaults?.bool(forKey: Self.fullScreenKey(place)) == true { window.toggleFullScreen(nil) }
         followSelections()
     }
 
@@ -84,14 +90,44 @@ final class DetachedWindows: NSObject, NSWindowDelegate {
         window.makeKeyAndOrderFront(nil)
     }
 
+    private func place(of window: Any?) -> DetachedPlace? {
+        guard let window = window as? NSWindow else { return nil }
+        return windows.first { $0.value === window }?.key
+    }
+
+    /// Asked only for the close button and ⌘W, never when the app quits.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if let place = place(of: sender) { closedByPerson.insert(place) }
+        return true
+    }
+
     func windowWillClose(_ notification: Notification) {
-        guard let window = notification.object as? NSWindow,
-              let place = windows.first(where: { $0.value === window })?.key
-        else { return }
+        guard let window = notification.object as? NSWindow, let place = place(of: window) else { return }
         windows[place] = nil
         window.delegate = nil
         window.contentView = nil
+        guard Self.bringsBack(closedByPerson: closedByPerson.remove(place) != nil) else { return }
+        Self.defaults?.removeObject(forKey: Self.fullScreenKey(place))
         places.attach(place)
+    }
+
+    /// A window that closes because the app quits leaves its place detached.
+    nonisolated static func bringsBack(closedByPerson: Bool) -> Bool { closedByPerson }
+
+    func windowDidEnterFullScreen(_ notification: Notification) {
+        if let place = place(of: notification.object) { Self.defaults?.set(true, forKey: Self.fullScreenKey(place)) }
+    }
+
+    func windowDidExitFullScreen(_ notification: Notification) {
+        if let place = place(of: notification.object) { Self.defaults?.set(false, forKey: Self.fullScreenKey(place)) }
+    }
+
+    private static var defaults: UserDefaults? {
+        DemoMode.isActive || NSClassFromString("XCTestCase") != nil ? nil : .standard
+    }
+
+    private static func fullScreenKey(_ place: DetachedPlace) -> String {
+        "\(name(place))-fullscreen"
     }
 
     private static func name(_ place: DetachedPlace) -> String {
