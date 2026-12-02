@@ -1,0 +1,29 @@
+Sources/DevmachineApp/ThemeStore.swift
+  s_18f1c106805a76::t_c4c2faa48a09b3 163-166
+Sources/DevmachineCore/Themes/ThemeCatalog.swift
+  s_35a6b61f6ee36b::t_c5a20ab21887ae 42-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bdace2aeef7f60c7b3df60c56ffbf58372c4dd67",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    },
+    "s_35a6b61f6ee36b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6c562fd4-f8be-4ba2-b38d-05ad6f12b1aa",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
