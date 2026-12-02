@@ -27,6 +27,9 @@ public enum AppHomeWidgets {
         "agent-usage-summary": Spec(
             provider: "app/agent-usage-summary", every: "60s", sizes: ["small", "medium", "wide"], defaultSize: "medium",
             summary: "Tokens across your coding agents: today, the last seven days, per agent and per model."),
+        "scheduled-tasks": Spec(
+            provider: "app/scheduled-tasks", every: "5m", sizes: ["medium", "large", "wide"], defaultSize: "large",
+            summary: "Each scheduled task: when it runs next and how its last run ended."),
     ]
 
     public static var viewKinds: Set<String> { Set(specs.keys.map { "app.\($0)" }) }

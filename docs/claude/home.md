@@ -499,6 +499,24 @@ holds the rules that apply everywhere; this file is binding for its area.
     counts seven; models come only from the agents that report them
     (Claude). Its provider only nudges `HarnessUsageStore.refresh`, which
     keeps its own 60 s rule.
+  - **`app.scheduled-tasks`** (`devmachine-app/scheduled-tasks`, grows) is
+    `ScheduledStore.rows`, the next to run first, one 44 pt row each: the
+    last run's result as a symbol and a colour, the name, the workspace,
+    how the last run ended and when (`ScheduledStore.lastRun`), and the
+    next run from now (`ScheduledTaskLine`, Core: "In 30m", "Paused",
+    "Done", "Due"). It shows only what `scheduled list` answers: no run
+    history and no output. A press on a row selects that task
+    (`selectedID`) and opens Schedule; the title opens Schedule alone. A
+    failed read with nothing to show says the store's `loadError`.
+  - **Its read is `devmachine scheduled list`, one login per workspace, so
+    it is rationed** (`AppWidgetProviders.refreshScheduled`,
+    `ScheduledWidgetRefresh`): the widget's `every` is 5m, and whatever a
+    board sets, a timer asks at most once a minute counted from the last
+    attempt (`ScheduledStore.attemptedAt`, so a read that keeps failing is
+    not asked faster) and never while a machine of a listed workspace
+    refuses this Mac's login (`LoginHoldCenter`). Refresh in the widget's
+    menu always asks. `AppWidgetProviders.scheduled` is nil under XCTest
+    and in demo mode.
   - **Reading follows `focus.md`**: a widget is one viewer of `FocusStore`
     only while it is drawn on the Home page in front (`.focusViewer`,
     `FocusViewerHold`, `ViewerLease`). The begin and end pair whatever the

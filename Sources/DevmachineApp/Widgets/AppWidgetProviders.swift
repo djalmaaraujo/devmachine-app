@@ -10,6 +10,9 @@ struct AppWidgetProviders {
     let usage: HarnessUsageStore
     let stats: StatsStore
     var prs: PRStore? = nil
+    /// Nil under XCTest and in demo mode: its read is the real CLI.
+    var scheduled: ScheduledStore? = NSClassFromString("XCTestCase") == nil && !DemoMode.isActive ? .shared : nil
+    var loginHolds: LoginHoldCenter = .live()
 
     func refresh(_ key: WidgetRefreshKey, force: Bool) {
         switch key.provider {
@@ -19,11 +22,26 @@ struct AppWidgetProviders {
             usage.refresh(harnessID: UsageHarnessChoice.harness(key.args["harness"] ?? "", states: usage.states), force: true)
         case "app/agent-usage-summary":
             usage.refresh(force: force)
+        case "app/scheduled-tasks":
+            refreshScheduled(force: force)
         case "app/machines":
             if force { stats.refresh() } else { stats.start() }
         default:
             break
         }
+    }
+}
+
+extension AppWidgetProviders {
+    /// `scheduled list` logs into every workspace, so a timer asks at most
+    /// once a minute and never while a machine refuses this Mac's login.
+    func refreshScheduled(force: Bool, now: Date = Date()) {
+        guard let scheduled else { return }
+        let held = scheduled.workspaces.contains { loginHolds.isHeld(machine: $0.machine) }
+        guard ScheduledWidgetRefresh.isDue(
+            attemptedAt: scheduled.attemptedAt, now: now, force: force, anyMachineHeld: held)
+        else { return }
+        scheduled.refresh()
     }
 }
 

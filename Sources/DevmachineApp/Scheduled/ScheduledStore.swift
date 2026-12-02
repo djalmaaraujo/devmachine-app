@@ -21,6 +21,9 @@ final class ScheduledStore: ObservableObject {
     @Published private(set) var hasLoaded = false
     @Published private(set) var loadError: String?
     @Published private(set) var refreshedAt: Date?
+    /// When the list was last asked for, answered or not: a widget's timer
+    /// waits from here, so a read that keeps failing is not asked faster.
+    private(set) var attemptedAt: Date?
     @Published var actionError: String?
     @Published private(set) var busy: Set<String> = []
     @Published private(set) var runs: [String: [ScheduledRun]] = [:]
@@ -85,6 +88,7 @@ final class ScheduledStore: ObservableObject {
     func refresh() {
         guard !isLoading else { return }
         isLoading = true
+        attemptedAt = Date()
         Task {
             defer { isLoading = false }
             do {

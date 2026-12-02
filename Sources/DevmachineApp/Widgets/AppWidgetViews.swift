@@ -400,6 +400,8 @@ struct AppWidgetView: View {
             AgentSessionsWidgetView(size: size, hugs: hugs)
         case "app.agent-usage-summary":
             AgentUsageSummaryWidgetView(size: size)
+        case "app.scheduled-tasks":
+            ScheduledTasksWidgetView(size: size, hugs: hugs)
         default:
             WidgetPlaceholderView(
                 icon: "questionmark.square.dashed", title: "Needs a newer app",
