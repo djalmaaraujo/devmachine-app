@@ -1,0 +1,21 @@
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_710ef5dd2a0015 622-632
+docs/claude/home.md
+  s_18f1c106805a76::t_d4d4ff4f7fb6cd 127-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e6bac2ffa74db017b2b203d3a176c75bca51c7a7",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
