@@ -1,0 +1,49 @@
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_663e74c64384e6 178-190
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_332d991c291a61 69-70,170,253,279-280
+Sources/DevmachineApp/Widgets/TimeSeriesWidgetView.swift
+  s_18f1c106805a76::t_4625643b0fb144 1-177
+Sources/DevmachineApp/Widgets/WidgetApprovalCard.swift
+  s_18f1c106805a76::t_c029045c227fba 197-198
+Sources/DevmachineApp/Widgets/WidgetSourceController.swift
+  s_18f1c106805a76::t_398110fc3cd0ab 106-108,494-496
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_8ba905500f7d90 21,43,65,88,94,104-105,118,126,247,287,448-450,505-508,528,547,647,657
+Sources/DevmachineCore/Widgets/MetricViews.swift
+  s_18f1c106805a76::t_e1c7062b22a8ec 11,13,59-65,611-695
+Sources/DevmachineCore/Widgets/SparklineHistory.swift
+  s_18f1c106805a76::t_54371997dc969a 3-21,51-54,56,58-84,160
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_4cb099878b9e9f 543-548
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_9187d33d8cf438 161-162,314-319
+Tests/DevmachineAppTests/DataWidgetViewsTests.swift
+  s_18f1c106805a76::t_2da589f236e217 1-97
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_f6c8c2c134967f 8
+Tests/DevmachineAppTests/WidgetSourceControllerTests.swift
+  s_18f1c106805a76::t_73921976c762ab 504-518
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_f8927db21b3a35 176-180
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_8906b4de248a00 28,285,451-465
+Tests/DevmachineCoreTests/Widgets/TimeSeriesTests.swift
+  s_18f1c106805a76::t_2ef36f57c33c87 1-187
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0abbb9b341415555873929d93740c02a499db73",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
