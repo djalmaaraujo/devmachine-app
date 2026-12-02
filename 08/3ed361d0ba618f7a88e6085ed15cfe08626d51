@@ -1,0 +1,27 @@
+Sources/DevmachineApp/Widgets/HomeBoardController.swift
+  s_18f1c106805a76::t_45f0da513f6dd1 260,272,294,316,327,330-331,333-335,337-338,344-345
+Sources/DevmachineApp/Widgets/HomePageDots.swift
+  s_18f1c106805a76::t_f95e53c77aaa01 115
+Sources/DevmachineCore/Widgets/HomePages.swift
+  s_18f1c106805a76::t_6d82ab53bb474b 15-18,20,109-110,112-117
+Tests/DevmachineAppTests/HomePagesControllerTests.swift
+  s_18f1c106805a76::t_16aa9173f6212e 92,95-97,150-155
+Tests/DevmachineCoreTests/HomePagesTests.swift
+  s_18f1c106805a76::t_bd48dec888c762 34-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "083ed361d0ba618f7a88e6085ed15cfe08626d51",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
