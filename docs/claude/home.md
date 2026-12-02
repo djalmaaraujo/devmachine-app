@@ -107,7 +107,7 @@ holds the rules that apply everywhere; this file is binding for its area.
   `YAMLScalarStyle.swift`, kept compatible with the CLI's `yaml.v3`. Cross-writer
   tests guard that: change the quoting and they fail.
 - **The golden fixture is the CLI's file.**
-  `Tests/DevmachineCoreTests/Fixtures/widget-contract-1.7.json` must stay
+  `Tests/DevmachineCoreTests/Fixtures/widget-contract-1.9.json` must stay
   byte-identical to `internal/widgets/testdata/contract.json` in the CLI repo.
   Change one, copy it to the other. `widgets schema --json` prints the same
   document re-indented, so the live test compares it as sorted-key JSON.
@@ -388,8 +388,8 @@ holds the rules that apply everywhere; this file is binding for its area.
   row, over any source that gives what the view accepts. The maths is pure
   and in Core (`StatModel`); the view only draws. Colours are `Color.dm*`
   through `MetricColor`, and a colour is never the only cue: an arrow says
-  which way a number moved. Engine stays 1.8, as it did for the control
-  views; the release that ships these decides the bump.
+  which way a number moved. They came with engine 1.9, as the control
+  views did.
   - **`warn` and `crit` read in the order written** (`ThresholdLevel`):
     `warn` below `crit` means a high value is the bad one, `crit` below
     `warn` means a low one is. With neither, nothing is coloured. `gauge`
@@ -524,9 +524,9 @@ holds the rules that apply everywhere; this file is binding for its area.
   (`AgentWidgetViews.swift`; the pure rules in Core, `Focus/AgentWidgets.swift`).
   Each is an app widget (`source: {kind: provider, name: app/<name>}`, view
   `app.<name>`, `layouts: ["canvas"]`): it opens no connection of its own
-  and only reads a shared store. Engine stays 1.8, as it did for the
-  control and dashboard views; the release that ships these decides the
-  bump.
+  and only reads a shared store. They came with engine 1.9, as the
+  control and dashboard views did, and `AppHomeWidgets` says so
+  (`requiresEngine: ">= 1.9"`, the same as the package's `widget.yml`).
   - **They are built in, so Home can add them before any CLI knows them**
     (`AppHomeWidgets`, `HomeCatalog`, Core). `HomeCatalog.merged` adds each
     one the CLI's catalog does not list; a catalog entry of the same name

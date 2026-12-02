@@ -44,7 +44,7 @@ public enum AppHomeWidgets {
     public static func catalogWidget(_ widget: String) -> CatalogWidget? {
         guard let spec = specs[widget] else { return nil }
         return CatalogWidget(
-            name: "\(package)/\(widget)", summary: spec.summary, requiresEngine: ">= 1.8", fits: ["canvas"],
+            name: "\(package)/\(widget)", summary: spec.summary, requiresEngine: ">= 1.9", fits: ["canvas"],
             source: CatalogSource(name: spec.provider, every: spec.every), viewKind: "app.\(widget)",
             sizes: spec.sizes, defaultSize: spec.defaultSize, places: [], surfaces: [DefaultBoard.surface],
             origin: "app")

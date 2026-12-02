@@ -264,7 +264,7 @@ final class WidgetSourceReaderTests: XCTestCase {
         }
         let cases: [(String, [String: WidgetValue], [String], String)] = [
             ("unknown provider", changed("name", .string("app/weather")), ["name"],
-             "source.name \"app/weather\" is not a provider engine 1.8 knows: "
+             "source.name \"app/weather\" is not a provider engine 1.9 knows: "
                 + WidgetContract.current.providers.keys.sorted().joined(separator: ", ")),
             ("unknown argument", changed("with", .object(["harness": .string("claude"), "zone": .string("utc")])),
              ["with", "zone"], "source.with.zone is not an argument of app/harness-usage"),

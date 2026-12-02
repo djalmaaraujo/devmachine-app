@@ -355,7 +355,7 @@ extension WidgetContract {
     ]) { _, added in added }
 
     public static let engine17 = WidgetContract(
-        engine: "1.8",
+        engine: "1.9",
         layouts: ["canvas", "stack", "slot", "tabs"],
         unit: 80,
         snap: 8,
