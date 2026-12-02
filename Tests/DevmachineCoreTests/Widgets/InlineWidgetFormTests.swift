@@ -483,6 +483,31 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(problem.field, "itemDate")
     }
 
+    func testACommandShownAsALogTakesAPattern() throws {
+        var form = filled(.command)
+        form.view = "log"
+        XCTAssertTrue(form.fields.isSuperset(of: ["pattern", "ignoreCase", "tail"]))
+        XCTAssertFalse(form.yaml(surface: "home", id: "check").text.contains("pattern"))
+        form.pattern = "error|timeout"
+        form.ignoreCase = true
+        form.tail = "50"
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.kind, "log")
+        XCTAssertEqual(inline.view.pattern, "error|timeout")
+        XCTAssertTrue(inline.view.ignoreCase)
+        XCTAssertEqual(inline.view.tail, 50)
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual([again.view, again.pattern, again.tail], ["log", "error|timeout", "50"])
+        XCTAssertTrue(again.ignoreCase)
+        form.pattern = "(error"
+        guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(problem.field, "pattern")
+        XCTAssertTrue(InlineWidgetForm.views(for: "text", layout: "canvas").contains("log"))
+        XCTAssertFalse(InlineWidgetForm.views(for: "text", layout: "slot").contains("log"))
+        form.view = "text"
+        XCTAssertFalse(form.fields.contains("pattern"))
+    }
+
     func testASelectIsAStateLineAndOneShellLinePerOption() throws {
         var form = filled(.select)
         form.target = .workspace("acme")

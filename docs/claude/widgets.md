@@ -272,6 +272,10 @@ menu bar; the app has no code for a particular widget's choices.
   as one. Status grid, Top list and Heatmap read JSON only, so they show no
   Output picker. A top list's `max` has no form field: write it in the
   file.
+- **A log is a "Shown as" choice of the Command template**, since it
+  draws what a text view draws: picking `log` there adds Pattern, Case and
+  Lines kept (`InlineWidgetForm.pattern`, `ignoreCase`, `tail`), and a
+  pattern the reader refuses lands under its field.
 - **A control template is its own form, never a "Shown as" choice.** The
   Command template's view picker leaves control views out
   (`InlineWidgetForm.views`): a button needs `every: manual`, which that

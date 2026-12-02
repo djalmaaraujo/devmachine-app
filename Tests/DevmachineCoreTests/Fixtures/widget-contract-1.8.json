@@ -186,6 +186,10 @@
       "value": {"type": "template", "default": "{{item.value}}"},
       "unit": {"type": "string"},
       "format": {"type": "enum", "values": ["plain", "percent", "bytes", "duration"], "default": "plain"}}},
+    "log": {"accepts": ["text", "lines", "ansi"], "fields": {
+      "pattern": {"type": "string"},
+      "ignore_case": {"type": "bool", "default": false},
+      "tail": {"type": "int", "default": 200, "min": 1, "max": 2000}}},
     "markdown": {"accepts": ["text"], "grows": true},
     "web": {"accepts": ["kind:url"], "fields": {
       "border": {"type": "bool", "default": true},

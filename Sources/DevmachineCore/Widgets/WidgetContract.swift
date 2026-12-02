@@ -556,6 +556,11 @@ extension WidgetContract {
                 "unit": FieldSpec(type: "string"),
                 "format": numberFormat,
             ]),
+            "log": ViewSpec(accepts: ["text", "lines", "ansi"], fields: [
+                "pattern": FieldSpec(type: "string"),
+                "ignore_case": FieldSpec(type: "bool", defaultValue: .bool(false)),
+                "tail": FieldSpec(type: "int", defaultValue: .int(200), min: .int(1), max: .int(2000)),
+            ]),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
                 "border": FieldSpec(type: "bool", defaultValue: .bool(true)),

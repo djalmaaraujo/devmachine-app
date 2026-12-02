@@ -144,7 +144,7 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
   number, status, list, markdown, uptime, top, agent approvals, agent sessions, scheduled tasks, pull request checks) has a natural height; the others (clock,
-  gauge, sparkline, stat, progress, grid, timeseries, heatmap, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
+  gauge, sparkline, stat, progress, grid, timeseries, heatmap, log, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
     `frame.h` is 0 in memory, and the encoder writes nothing). A written `h` next
@@ -501,6 +501,25 @@ holds the rules that apply everywhere; this file is binding for its area.
     legend is: the whole grid is the target, so a cell smaller than 44 pt
     still reads on a touch display, and nothing needs a hover. Each level
     is one path, not a view per cell. It does not grow.
+- **`log` is the end of an output filtered by a pattern** (`LogFilter`,
+  `LogModel`, Core; `LogWidgetView`). It takes what a `text` view takes
+  (`text`, `lines`, `ansi`, or a stream's kept lines) and splits it with
+  the same `TextTail.lines`. With `pattern` only the matching lines are
+  drawn, each match marked; `tail` (default 200) cuts **after** the
+  pattern, from the end, and the count above the lines ("3 of 500 lines
+  match") is of everything the source gave. `ignore_case` is the option.
+  Colour codes are out (`LogText.plain`) before the pattern is tried, a
+  line is read up to 2000 characters, and a match of nothing (`a*`) picks
+  the line and marks nothing. **A pattern that cannot be read is refused
+  by the reader, never a filter that fails open**: at most 200 characters,
+  it must compile, and a lookahead, a lookbehind or a backreference is
+  refused although `NSRegularExpression` reads them, because the CLI
+  checks the same text with Go's engine, which does not. A match is
+  tinted and heavier, so weight says it where colour does not. The filter
+  is how the output is drawn, so no approval covers it: editing the
+  pattern never asks again. It does not grow: it fills its frame and
+  follows the newest line, like a terminal view. `ImageRenderer` draws no
+  `ScrollView`, so a test image shows the count and no lines.
 - **Agent widgets are the app's own views over its own stores**
   (`AgentWidgetViews.swift`; the pure rules in Core, `Focus/AgentWidgets.swift`).
   Each is an app widget (`source: {kind: provider, name: app/<name>}`, view

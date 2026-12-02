@@ -253,6 +253,10 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var limit = ""
     public var sort = TopSort.desc.rawValue
     public var range = TimeSeriesRange.hour.rawValue
+    /// A log view's pattern, when the Command template is shown as a log.
+    public var pattern = ""
+    public var ignoreCase = false
+    public var tail = ""
 
     public init(template: InlineWidgetTemplate) {
         self.template = template
@@ -340,6 +344,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
             default:
                 form = InlineWidgetForm(template: InlineWidgetTemplate.metric(for: inline.view.kind) ?? .command)
                 form.readMetricFields(inline.viewTree.value)
+                if inline.view.kind == LogFilter.viewKind {
+                    form.pattern = inline.view.pattern ?? ""
+                    form.ignoreCase = inline.view.ignoreCase
+                    form.tail = inline.viewTree.value["tail"]?.text ?? ""
+                }
             }
             if command.shell {
                 form.commandStyle = .shell
@@ -414,6 +423,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
             shown.formUnion(commandStyle == .shell ? ["shellLine"] : ["run", "args"])
             shown.formUnion(["target", "every", "parse", "view"])
             if usesValue(contract: contract) { shown.insert("value") }
+            if view == LogFilter.viewKind { shown.formUnion(["pattern", "ignoreCase", "tail"]) }
         case .urlStatus: shown.formUnion(["url", "every"])
         case .webPage: shown.formUnion(["url", "every", "zoom", "border"])
         case .prompt: shown.formUnion(["harness", "permissionMode", "prompt", "target", "every"])
@@ -718,6 +728,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
         if template == .webPage { add("      zoom: \(zoomText)", "zoom") }
         if template == .webPage, !border { add("      border: false", "border") }
         if usesValue(contract: contract), !value.isEmpty { add("      value: \(Self.block(value))", "value") }
+        if template == .command, view == LogFilter.viewKind {
+            if !pattern.isEmpty { add("      pattern: \(Self.block(pattern))", "pattern") }
+            if ignoreCase { add("      ignore_case: true", "ignoreCase") }
+            if let tail = Self.trimmed(tail) { add("      tail: \(Self.isNumber(tail) ? tail : Self.block(tail))", "tail") }
+        }
         for line in metricLines {
             add("      \(line.key): \(Self.isNumber(line.text) ? line.text : Self.block(line.text))", line.field)
         }

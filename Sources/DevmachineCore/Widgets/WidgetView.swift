@@ -160,6 +160,9 @@ public struct WidgetView: Hashable, Sendable {
     /// How many rows a top list keeps (nil is 5), and in which order.
     public var limit: Int?
     public var sort = TopSort.desc
+    /// A log view's regular expression; nil keeps every line.
+    public var pattern: String?
+    public var ignoreCase = false
     /// The range a time series opens on.
     public var range = TimeSeriesRange.hour
 
@@ -376,6 +379,25 @@ public enum WidgetViewReader {
                     throw WidgetSpecProblem(["columns"], "view.columns \(columns.text) is outside 1 to 6")
                 }
                 view.columns = Int(count)
+            }
+        }
+        if kind == LogFilter.viewKind {
+            if let written = fields["pattern"], written != .null {
+                guard case let .string(text) = written else {
+                    throw WidgetSpecProblem(["pattern"], "view.pattern must be text: a regular expression in quotes")
+                }
+                view.pattern = text.isEmpty ? nil : text
+            }
+            if let flag = fields["ignore_case"] {
+                guard let value = flag.bool else {
+                    throw WidgetSpecProblem(["ignore_case"], "view.ignore_case must be true or false")
+                }
+                view.ignoreCase = value
+            }
+            do {
+                _ = try LogFilter(pattern: view.pattern, ignoreCase: view.ignoreCase)
+            } catch let problem as LogPatternProblem {
+                throw WidgetSpecProblem(["pattern"], problem.message)
             }
         }
         if kind == ControlViews.select {

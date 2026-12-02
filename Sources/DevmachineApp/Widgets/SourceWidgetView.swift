@@ -158,6 +158,8 @@ struct SourceWidgetContent: View {
                     state: SourceErrorPresentation.state(error), density: density, retry: onRun, retryTitle: "Run again")
             } else if state.lines.isEmpty {
                 quiet(state.ended ? "The stream ended. Press ▶ to start it again." : "Waiting for the first line…")
+            } else if source.view.kind == LogFilter.viewKind {
+                LogWidgetView(view: source.view, lines: state.lines, density: density)
             } else {
                 TextLinesView(lines: TextTail.lines(of: state.lines.joined(separator: "\n"), tail: source.view.tail),
                               wrap: source.view.wrap, keepsColor: source.view.kind == "terminal", followsNewest: true,
@@ -280,6 +282,8 @@ private struct OutputView: View {
             TimeSeriesWidgetView(view: view, output: output, series: series, density: density)
         case MetricViews.heatmap:
             HeatmapWidgetView(view: view, output: output, density: density)
+        case LogFilter.viewKind:
+            LogWidgetView(view: view, lines: TextTail.lines(of: plainText(output), tail: nil), density: density)
         case "list":
             ListWidgetView(template: view.item, output: output, density: density, hugs: hugs)
         case "markdown":

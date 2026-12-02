@@ -100,6 +100,17 @@ struct WidgetEditorView: View {
                 }
             }
             viewPicker(form) { v in set { $0.view = v } }
+            if form.fields.contains("pattern") {
+                field("Only the lines that match (a regular expression; empty: every line)", "pattern") {
+                    TextField("error|timeout", text: Binding(get: { form.pattern }, set: { v in set { $0.pattern = v } })).dmField()
+                }
+                field("Case", "ignoreCase") {
+                    Toggle("Upper and lower case are the same", isOn: Binding(get: { form.ignoreCase }, set: { v in set { $0.ignoreCase = v } }))
+                }
+                field("Lines kept, 1 to 2000 (empty: 200)", "tail") {
+                    TextField("200", text: Binding(get: { form.tail }, set: { v in set { $0.tail = v } })).dmField()
+                }
+            }
             if form.fields.contains("value") {
                 field("Value", "value") {
                     TextField("{{json.used}}", text: Binding(get: { form.value }, set: { v in set { $0.value = v } })).dmField()

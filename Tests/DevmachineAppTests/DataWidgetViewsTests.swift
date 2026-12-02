@@ -118,6 +118,44 @@ final class DataWidgetViewsTests: XCTestCase {
         }
     }
 
+    // MARK: log
+
+    private func log(_ pattern: String?) -> WidgetView {
+        var view = WidgetView(kind: LogFilter.viewKind)
+        view.pattern = pattern
+        view.ignoreCase = true
+        view.tail = 50
+        return view
+    }
+
+    static var logText: String {
+        (0..<120).map { index in
+            index % 7 == 0
+                ? "10:\(index / 60):\(index % 60) ERROR connection refused by 203.0.113.\(index) after a long wait for an answer"
+                : "10:\(index / 60):\(index % 60) request ok in \(index)ms"
+        }.joined(separator: "\n")
+    }
+
+    func testALogFitsWithMatchesWithNoneAndWithNoOutput() {
+        let cases: [(String, WidgetView, SourceOutput)] = [
+            ("matches", log("error|refused"), .text(Self.logText)), ("no match", log("panic"), .text(Self.logText)),
+            ("no pattern", log(nil), .text(Self.logText)), ("nothing", log("error"), .text("")),
+            ("lines", log("ok"), .lines(["ok", "not this"])),
+        ]
+        for (name, view, output) in cases {
+            assertFits("log, \(name)") { size in self.card(view, output, size: size) }
+        }
+    }
+
+    func testAMatchIsMarkedByWeightAsWellAsByColour() throws {
+        let model = try LogFilter(pattern: "error", ignoreCase: true).apply(["an ERROR here", "error"], tail: nil)
+        let text = LogWidgetView.attributed(model)
+        XCTAssertEqual(String(text.characters), "an ERROR here\nerror")
+        let strong = text.runs.filter { $0.inlinePresentationIntent == .stronglyEmphasized }
+        XCTAssertEqual(strong.map { String(text[$0.range].characters) }, ["ERROR", "error"])
+        XCTAssertTrue(strong.allSatisfy { $0.backgroundColor != nil })
+    }
+
     func testTheViewsDrawInEveryBuiltInTheme() throws {
         try AgentWidgetSamples.renderInEveryTheme("data-widgets") {
             VStack(alignment: .leading, spacing: 12) {
@@ -132,6 +170,14 @@ final class DataWidgetViewsTests: XCTestCase {
                     card(heatmap, Self.activity(days: 400, times: false), size: CGSize(width: 320, height: 160))
                     card(heatmap, Self.activity(days: 400, times: false), size: CGSize(width: 640, height: 160))
                     card(heatmap, Self.activity(days: 9, times: true), size: CGSize(width: 640, height: 160))
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    card(log("error|refused"), .text(Self.logText), size: CGSize(width: 160, height: 80))
+                    card(log("error|refused"), .text(Self.logText), size: CGSize(width: 640, height: 160))
+                    Text(LogWidgetView.attributed((try? LogFilter(pattern: "error|refused", ignoreCase: true))?
+                        .apply(text: Self.logText, tail: 4) ?? LogModel(lines: [], matched: 0, total: 0, hasPattern: true)))
+                        .font(.dm(11, design: .monospaced))
+                        .foregroundStyle(Color.dmInk)
                 }
             }
         }
