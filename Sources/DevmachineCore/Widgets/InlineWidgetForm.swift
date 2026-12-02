@@ -19,6 +19,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case grid
     case top
     case timeseries
+    case heatmap
 
     public var id: String { rawValue }
 
@@ -41,6 +42,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .grid: return "Status grid"
         case .top: return "Top list"
         case .timeseries: return "Time series"
+        case .heatmap: return "Heatmap"
         }
     }
 
@@ -63,6 +65,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .grid: return "One coloured cell per item of a list, with how many are up."
         case .top: return "The largest items of a list, each with a bar and its number."
         case .timeseries: return "One value's history as a chart, over the last hour, day or week."
+        case .heatmap: return "Activity by day from a list of dates, darker the more happened."
         }
     }
 
@@ -86,6 +89,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .grid: return "status grid"
         case .top: return "top list"
         case .timeseries: return "time series"
+        case .heatmap: return "heatmap"
         }
     }
 
@@ -94,6 +98,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .webPage, .session, .timeseries: return "large"
         case .button, .toggle, .launcher, .progress: return "small"
         case .command, .urlStatus, .prompt, .buttons, .slider, .select, .stat, .uptime, .grid, .top: return "medium"
+        case .heatmap: return "wide"
         }
     }
 
@@ -101,7 +106,8 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     public var isControl: Bool {
         switch self {
         case .button, .toggle, .buttons, .launcher, .slider, .select: return true
-        case .command, .urlStatus, .webPage, .prompt, .session, .stat, .progress, .uptime, .grid, .top, .timeseries:
+        case .command, .urlStatus, .webPage, .prompt, .session, .stat, .progress, .uptime, .grid, .top, .timeseries,
+             .heatmap:
             return false
         }
     }
@@ -116,6 +122,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .grid: return MetricViews.grid
         case .top: return MetricViews.top
         case .timeseries: return MetricViews.timeseries
+        case .heatmap: return MetricViews.heatmap
         default: return nil
         }
     }
@@ -125,7 +132,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .stat, .progress, .timeseries: return ["number", "json"]
         case .uptime: return ["text", "number", "json"]
-        case .grid, .top: return ["json"]
+        case .grid, .top, .heatmap: return ["json"]
         default: return []
         }
     }
@@ -242,6 +249,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var items = ""
     public var itemName = ""
     public var itemState = ""
+    public var itemDate = ""
     public var limit = ""
     public var sort = TopSort.desc.rawValue
     public var range = TimeSeriesRange.hour.rawValue
@@ -286,6 +294,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
             view = ControlViews.launcher
         case .stat, .timeseries:
             every = "30s"
+        case .heatmap:
+            every = "10m"
         case .progress, .uptime, .grid, .top:
             break
         }
@@ -448,6 +458,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         case .timeseries:
             shown.formUnion(metricSourceFields(contract: contract))
             shown.formUnion(["unit", "format", "range"])
+        case .heatmap:
+            shown.formUnion(metricSourceFields(contract: contract))
+            shown.formUnion(["items", "itemDate", "value", "unit", "format"])
         }
         return shown
     }
@@ -502,6 +515,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
             add("format", format, "format", unless: "plain")
             add("warn", warn, "warn")
             add("crit", crit, "crit")
+        case .heatmap:
+            add("items", items, "items")
+            add("date", itemDate, "itemDate")
+            add("unit", unit, "unit")
+            add("format", format, "format", unless: "plain")
         case .timeseries:
             add("unit", unit, "unit")
             add("format", format, "format", unless: "plain")
@@ -523,6 +541,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         items = view["items"]?.text ?? ""
         itemName = view["name"]?.text ?? ""
         itemState = view["state"]?.text ?? ""
+        itemDate = view["date"]?.text ?? ""
         limit = view["limit"]?.text ?? ""
         sort = view["sort"]?.text ?? TopSort.desc.rawValue
         range = view["range"]?.text ?? TimeSeriesRange.hour.rawValue
@@ -544,7 +563,8 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button, .toggle, .buttons, .launcher, .slider, .select, .stat, .progress, .uptime, .grid, .top, .timeseries:
+        case .command, .button, .toggle, .buttons, .launcher, .slider, .select, .stat, .progress, .uptime, .grid, .top, .timeseries,
+             .heatmap:
             kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
@@ -644,7 +664,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         add("    title: \(Self.block(title))", "title")
         let mainField: String
         switch template {
-        case .command, .button, .stat, .progress, .uptime, .grid, .top, .timeseries: mainField = commandStyle == .shell ? "shellLine" : "run"
+        case .command, .button, .stat, .progress, .uptime, .grid, .top, .timeseries, .heatmap: mainField = commandStyle == .shell ? "shellLine" : "run"
         case .toggle, .slider, .select: mainField = "shellLine"
         case .buttons: mainField = "buttons"
         case .launcher: mainField = "launchKind"
@@ -654,7 +674,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         }
         add("    source:", mainField)
         switch template {
-        case .command, .button, .stat, .progress, .uptime, .grid, .top, .timeseries:
+        case .command, .button, .stat, .progress, .uptime, .grid, .top, .timeseries, .heatmap:
             add("      kind: command", commandStyle == .shell ? "shellLine" : "run")
             if commandStyle == .shell {
                 add("      run: \(Self.block(shellLine))", "shellLine")

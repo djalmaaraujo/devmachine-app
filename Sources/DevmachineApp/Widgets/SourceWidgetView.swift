@@ -278,6 +278,8 @@ private struct OutputView: View {
             TopWidgetView(view: view, output: output, density: density, hugs: hugs)
         case MetricViews.timeseries:
             TimeSeriesWidgetView(view: view, output: output, series: series, density: density)
+        case MetricViews.heatmap:
+            HeatmapWidgetView(view: view, output: output, density: density)
         case "list":
             ListWidgetView(template: view.item, output: output, density: density, hugs: hugs)
         case "markdown":

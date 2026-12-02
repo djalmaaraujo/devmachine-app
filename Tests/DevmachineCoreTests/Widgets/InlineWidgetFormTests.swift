@@ -25,7 +25,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     private static let sourceKinds: [InlineWidgetTemplate: String] = [
         .command: "command", .urlStatus: "url", .webPage: "url", .prompt: "prompt", .session: "session",
-        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .slider: "command", .select: "command", .stat: "command", .progress: "command", .uptime: "command", .grid: "command", .top: "command", .timeseries: "command",
+        .button: "command", .toggle: "command", .buttons: "none", .launcher: "none", .slider: "command", .select: "command", .stat: "command", .progress: "command", .uptime: "command", .grid: "command", .top: "command", .timeseries: "command", .heatmap: "command",
     ]
 
     func testEveryTemplateBuildsAnEntryTheBoardReaderAccepts() throws {
@@ -282,7 +282,7 @@ final class InlineWidgetFormTests: XCTestCase {
     }
 
     func testTemplatesNameThemselvesInAHeading() {
-        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "slider", "select", "stat card", "progress ring", "uptime bar", "status grid", "top list", "time series"])
+        XCTAssertEqual(InlineWidgetTemplate.allCases.map(\.noun), ["command", "URL status", "web page", "prompt", "session", "button", "toggle", "button grid", "launcher", "slider", "select", "stat card", "progress ring", "uptime bar", "status grid", "top list", "time series", "heatmap"])
     }
 
     func testThePickerListsOnlyTheChosenHarnesssModesFromTheContract() {
@@ -461,6 +461,26 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(again.template, .timeseries)
         XCTAssertEqual([again.range, again.unit], ["7d", "ms"])
         XCTAssertFalse(InlineWidgetForm.views(for: "number", layout: "canvas").contains("timeseries"), "it has its own template")
+    }
+
+    func testAHeatmapWritesOnlyTheTemplatesThatAreSet() throws {
+        var form = filled(.heatmap)
+        XCTAssertEqual(form.parse, "json")
+        let bare = form.yaml(surface: "home", id: "check").text
+        XCTAssertFalse(bare.contains("date:") || bare.contains("value:") || bare.contains("items:"))
+        form.items = "{{json.days}}"
+        form.itemDate = "{{item.day}}"
+        form.value = "{{item.commits}}"
+        form.unit = "commits"
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.kind, MetricViews.heatmap)
+        XCTAssertEqual([inline.view.items, inline.view.dateTemplate, inline.view.value], ["{{json.days}}", "{{item.day}}", "{{item.commits}}"])
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .heatmap)
+        XCTAssertEqual([again.items, again.itemDate, again.value, again.unit], ["{{json.days}}", "{{item.day}}", "{{item.commits}}", "commits"])
+        form.itemDate = "today"
+        guard case let .failure(problem) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
+        XCTAssertEqual(problem.field, "itemDate")
     }
 
     func testASelectIsAStateLineAndOneShellLinePerOption() throws {

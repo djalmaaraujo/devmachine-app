@@ -82,6 +82,42 @@ final class DataWidgetViewsTests: XCTestCase {
         assertFits("time series over text") { size in self.card(self.timeseries, .text("not a number"), size: size) }
     }
 
+    // MARK: heatmap
+
+    private var heatmap: WidgetView {
+        var view = WidgetView(kind: MetricViews.heatmap)
+        view.unit = "commits"
+        return view
+    }
+
+    /// `days` of activity ending now; with `times` each item carries an hour.
+    static func activity(days: Int, times: Bool) -> SourceOutput {
+        let formatter = ISO8601DateFormatter()
+        var items: [WidgetValue] = []
+        for day in 0..<days {
+            for slot in 0..<(times ? 5 : 1) {
+                let amount: Int = (day * 7 + slot * 3) % 11
+                guard amount > 2 else { continue }
+                let moment = Date().addingTimeInterval(-Double(day) * 86_400 - Double(slot) * 9000)
+                let text = formatter.string(from: moment)
+                items.append(.object(["date": .string(times ? text : String(text.prefix(10))), "value": .int(amount)]))
+            }
+        }
+        return .json(.list(items))
+    }
+
+    func testAHeatmapFitsByDayByHourEmptyAndUnreadable() {
+        let outputs: [(String, SourceOutput)] = [
+            ("a year of days", Self.activity(days: 400, times: false)), ("a week of hours", Self.activity(days: 9, times: true)),
+            ("nothing", .json(.list([]))), ("one point", .json(.list([.object(["date": .string("2026-03-01")])]))),
+            ("no item readable", .json(.list([.object(["date": .string("soon")]), .string("later")]))),
+            ("not a list", .json(.object(["days": .int(3)]))),
+        ]
+        for (name, output) in outputs {
+            assertFits("heatmap, \(name)") { size in self.card(self.heatmap, output, size: size) }
+        }
+    }
+
     func testTheViewsDrawInEveryBuiltInTheme() throws {
         try AgentWidgetSamples.renderInEveryTheme("data-widgets") {
             VStack(alignment: .leading, spacing: 12) {
@@ -90,6 +126,12 @@ final class DataWidgetViewsTests: XCTestCase {
                     card(timeseries, .number(183.25), series: Self.fullSeries, size: CGSize(width: 320, height: 160))
                     card(timeseries, .number(183.25), series: Self.fullSeries, size: CGSize(width: 640, height: 320))
                     card(timeseries, .number(183.25), size: CGSize(width: 320, height: 160))
+                }
+                HStack(alignment: .top, spacing: 12) {
+                    card(heatmap, Self.activity(days: 400, times: false), size: CGSize(width: 160, height: 80))
+                    card(heatmap, Self.activity(days: 400, times: false), size: CGSize(width: 320, height: 160))
+                    card(heatmap, Self.activity(days: 400, times: false), size: CGSize(width: 640, height: 160))
+                    card(heatmap, Self.activity(days: 9, times: true), size: CGSize(width: 640, height: 160))
                 }
             }
         }

@@ -144,7 +144,7 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
   number, status, list, markdown, uptime, top, agent approvals, agent sessions, scheduled tasks) has a natural height; the others (clock,
-  gauge, sparkline, stat, progress, grid, timeseries, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
+  gauge, sparkline, stat, progress, grid, timeseries, heatmap, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
     `frame.h` is 0 in memory, and the encoder writes nothing). A written `h` next
@@ -475,6 +475,32 @@ holds the rules that apply everywhere; this file is binding for its area.
     a small line under 44 pt of content, the value and "low – high" over
     the chart under 100 pt or 240 pt wide, and from there a row of three
     44 pt range buttons with the value, over the chart).
+  - **`heatmap`** is activity by day from a JSON list (`HeatmapDate`,
+    `HeatmapData`, `HeatmapModel`, `HeatmapLayout`, Core;
+    `HeatmapWidgetView`). `items` names the array as a grid's does;
+    `date` and `value` are item templates (defaults `{{item.date}}`,
+    `{{item.value}}`; like `top`, `value` here is never a `{{json.path}}`).
+    **This past comes from the source**: the view keeps no history. A date
+    is a day (`2026-03-01`, taken as written in any time zone), an ISO
+    8601 moment with or without a zone or fractions, or a Unix time in
+    seconds or milliseconds, placed in `Calendar.current`; a day no
+    calendar has (February 30) is not rolled into the next month, it is
+    unread. An item with no value counts as 1, so a list of bare times is
+    a count of events; an unread date, or a value that is there and is not
+    a number, leaves the item out and the legend says "N not read"; with
+    no item readable the card says so. Bins step by calendar day, never by
+    86 400 s, so a 23 or 25 hour day is one cell and days run straight
+    across the end of a month or a year (`HeatmapTests`). The frame
+    decides the mode: one row of the last days under 68 pt of content (11
+    days at 160x80), then columns of weeks ending with this week (cells 8
+    to 18 pt, at most 53 weeks), and from 420 pt wide, when some item
+    carries a time, the last 7 days by hour. Days and hours not yet here
+    are gaps and set no scale. Levels are quarters of the highest cell,
+    which the legend names. A press, or a finger slid across the cells,
+    outlines the cell under it and puts its date and value where the
+    legend is: the whole grid is the target, so a cell smaller than 44 pt
+    still reads on a touch display, and nothing needs a hover. Each level
+    is one path, not a view per cell. It does not grow.
 - **Agent widgets are the app's own views over its own stores**
   (`AgentWidgetViews.swift`; the pure rules in Core, `Focus/AgentWidgets.swift`).
   Each is an app widget (`source: {kind: provider, name: app/<name>}`, view

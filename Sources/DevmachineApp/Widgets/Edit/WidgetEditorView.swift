@@ -175,6 +175,16 @@ struct WidgetEditorView: View {
             }
             numberLookFields(form, old: old)
             thresholdFields(form, old: old)
+        case .heatmap:
+            metricSourceFields(form, old: old)
+            itemsField(form, old: old)
+            field("Day or time of each item (empty: {{item.date}})", "itemDate") {
+                TextField("{{item.date}}", text: Binding(get: { form.itemDate }, set: { v in set { $0.itemDate = v } })).dmField()
+            }
+            field("Number of each item (empty: {{item.value}}; an item with none counts as 1)", "value") {
+                TextField("{{item.value}}", text: Binding(get: { form.value }, set: { v in set { $0.value = v } })).dmField()
+            }
+            numberLookFields(form, old: old)
         case .timeseries:
             metricSourceFields(form, old: old)
             numberLookFields(form, old: old)
@@ -401,7 +411,7 @@ struct WidgetEditorView: View {
                 }
             }
         }
-        if form.fields.contains("value"), form.template != .top {
+        if form.fields.contains("value"), form.template != .top, form.template != .heatmap {
             field("Value", "value") {
                 TextField("{{json.used}}", text: Binding(get: { form.value }, set: { v in set { $0.value = v } })).dmField()
             }

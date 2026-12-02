@@ -9,8 +9,9 @@ public enum MetricViews {
     public static let grid = "grid"
     public static let top = "top"
     public static let timeseries = "timeseries"
+    public static let heatmap = "heatmap"
 
-    public static let kinds: Set<String> = [stat, progress, uptime, grid, top, timeseries]
+    public static let kinds: Set<String> = [stat, progress, uptime, grid, top, timeseries, heatmap]
 
     public static func isMetric(_ kind: String) -> Bool { kinds.contains(kind) }
 }

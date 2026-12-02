@@ -255,7 +255,7 @@ menu bar; the app has no code for a particular widget's choices.
   change its title; the edit is blocked only when it makes the entry worse
   or names an input the widget does not declare.
 - **The editor writes YAML and reads it back.** `InlineWidgetForm` (Command,
-  URL status, Web page, Prompt, Session, the control templates: Button, Toggle, Button grid, Launcher, Slider, Select, and the dashboard templates: Stat card, Progress ring, Uptime bar, Status grid, Top list, Time series;
+  URL status, Web page, Prompt, Session, the control templates: Button, Toggle, Button grid, Launcher, Slider, Select, and the dashboard templates: Stat card, Progress ring, Uptime bar, Status grid, Top list, Time series, Heatmap;
   only Command and URL status in the menu bar) writes a one-entry board with one field per line, reads it with
   `BoardCodec` and the area's resolver, and puts each problem under its
   field. An inline widget the templates cannot show edits its title only. Button grid is one shell line per button
@@ -264,12 +264,12 @@ menu bar; the app has no code for a particular widget's choices.
   session or a workspace and writes only that one's keys.
   `TypedEntryForm` edits a package widget's title, inputs and `every`.
 - **A dashboard template is its own form too** (`InlineWidgetTemplate
-  .metricView`): Stat card, Progress ring, Uptime bar, Status grid, Top list, Time series. It is the Command form's source (program or
+  .metricView`): Stat card, Progress ring, Uptime bar, Status grid, Top list, Time series, Heatmap. It is the Command form's source (program or
   shell line, target, every, the outputs the view takes) with the view's own
   fields in place of "Shown as", and the Command template's picker leaves
   these views out (`MetricViews.isMetric`). A field left empty or at its
   default is not written; a number is written bare so the reader takes it
-  as one. Status grid and Top list read JSON only, so they show no
+  as one. Status grid, Top list and Heatmap read JSON only, so they show no
   Output picker. A top list's `max` has no form field: write it in the
   file.
 - **A control template is its own form, never a "Shown as" choice.** The

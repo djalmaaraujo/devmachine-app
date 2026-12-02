@@ -178,6 +178,12 @@
       "unit": {"type": "string"},
       "format": {"type": "enum", "values": ["plain", "percent", "bytes", "duration"], "default": "plain"},
       "range": {"type": "enum", "values": ["1h", "24h", "7d"], "default": "1h"}}},
+    "heatmap": {"accepts": ["json"], "fields": {
+      "items": {"type": "template"},
+      "date": {"type": "template", "default": "{{item.date}}"},
+      "value": {"type": "template", "default": "{{item.value}}"},
+      "unit": {"type": "string"},
+      "format": {"type": "enum", "values": ["plain", "percent", "bytes", "duration"], "default": "plain"}}},
     "markdown": {"accepts": ["text"], "grows": true},
     "web": {"accepts": ["kind:url"], "fields": {
       "border": {"type": "bool", "default": true},

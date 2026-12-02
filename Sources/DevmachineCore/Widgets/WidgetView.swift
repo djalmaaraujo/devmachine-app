@@ -155,6 +155,8 @@ public struct WidgetView: Hashable, Sendable {
     public var items: String?
     public var nameTemplate: String?
     public var stateTemplate: String?
+    /// Where a heatmap reads each item's day or moment; nil is `{{item.date}}`.
+    public var dateTemplate: String?
     /// How many rows a top list keeps (nil is 5), and in which order.
     public var limit: Int?
     public var sort = TopSort.desc
@@ -239,6 +241,8 @@ public enum WidgetViewReader {
                 throw WidgetSpecProblem([], "a top view needs view.value: the number of each item, such as \"{{item.cpu}}\"")
             }
             view.value = written
+        } else if kind == MetricViews.heatmap {
+            view.value = try itemTemplate(fields, "value", known: known, parsesJSON: parsesJSON, scope: scope)
         } else if known["value"] != nil {
             view.value = try valueTemplate(fields["value"], parsesJSON: parsesJSON)
         }
@@ -297,6 +301,7 @@ public enum WidgetViewReader {
         }
         view.nameTemplate = try itemTemplate(fields, "name", known: known, parsesJSON: parsesJSON, scope: scope)
         view.stateTemplate = try itemTemplate(fields, "state", known: known, parsesJSON: parsesJSON, scope: scope)
+        view.dateTemplate = try itemTemplate(fields, "date", known: known, parsesJSON: parsesJSON, scope: scope)
         if let spec = known["limit"], let written = fields["limit"], written != .null {
             let low = spec.min?.number.map(Int.init) ?? 1
             let high = spec.max?.number.map(Int.init) ?? 50

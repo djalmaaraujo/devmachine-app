@@ -546,6 +546,13 @@ extension WidgetContract {
                 "format": numberFormat,
                 "range": FieldSpec(type: "enum", defaultValue: .string("1h"), values: ["1h", "24h", "7d"]),
             ]),
+            "heatmap": ViewSpec(accepts: ["json"], fields: [
+                "items": FieldSpec(type: "template"),
+                "date": FieldSpec(type: "template", defaultValue: .string("{{item.date}}")),
+                "value": FieldSpec(type: "template", defaultValue: .string("{{item.value}}")),
+                "unit": FieldSpec(type: "string"),
+                "format": numberFormat,
+            ]),
             "markdown": ViewSpec(accepts: ["text"], grows: true),
             "web": ViewSpec(accepts: ["kind:url"], fields: [
                 "border": FieldSpec(type: "bool", defaultValue: .bool(true)),
