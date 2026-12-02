@@ -89,11 +89,12 @@ final class HomePagesControllerTests: XCTestCase {
         XCTAssertEqual(again.current, HomePage(name: "a"))
     }
 
-    func testTheFirstPageNeverMovesIsRenamedOrDeleted() {
+    func testTheFirstPageMovesButIsNeverRenamedOrDeleted() {
         let controller = makeController()
         controller.addPage(named: "a")
-        XCTAssertFalse(controller.canMovePage(.first, by: 1))
-        XCTAssertFalse(controller.canMovePage(HomePage(name: "a"), by: -1))
+        XCTAssertTrue(controller.canMovePage(.first, by: 1))
+        XCTAssertFalse(controller.canMovePage(.first, by: -1))
+        XCTAssertTrue(controller.canMovePage(HomePage(name: "a"), by: -1))
         XCTAssertFalse(controller.renamePage(.first, to: "x"))
         XCTAssertFalse(controller.deletePage(.first, trash: { _ in XCTFail("the first page was trashed") }))
         XCTAssertTrue(FileManager.default.fileExists(atPath: config.appendingPathComponent("boards/home.yml").path))
@@ -146,8 +147,12 @@ final class HomePagesControllerTests: XCTestCase {
         controller.movePage(HomePage(name: "a"), places: -9)
         XCTAssertEqual(controller.pages.map(\.title), ["Home", "a", "b", "c"])
         controller.movePage(.first, places: 2)
-        XCTAssertEqual(controller.pages.map(\.title), ["Home", "a", "b", "c"])
-        XCTAssertEqual(makeController().pages.map(\.title), ["Home", "a", "b", "c"])
+        XCTAssertEqual(controller.pages.map(\.title), ["a", "b", "Home", "c"])
+        XCTAssertEqual(makeController().pages.map(\.title), ["a", "b", "Home", "c"])
+        controller.addPage(named: "d")
+        XCTAssertEqual(controller.pages.map(\.title), ["a", "b", "Home", "c", "d"])
+        XCTAssertTrue(controller.deletePage(HomePage(name: "a"), trash: { try FileManager.default.removeItem(at: $0) }))
+        XCTAssertEqual(controller.pages.map(\.title), ["b", "Home", "c", "d"])
         XCTAssertEqual(HomePageDots.places(dragged: 95, slot: 44), 2)
         XCTAssertEqual(HomePageDots.places(dragged: -20, slot: 44), 0)
         XCTAssertEqual(HomePageDots.places(dragged: -30, slot: 44), -1)

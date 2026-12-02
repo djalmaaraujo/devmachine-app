@@ -12,7 +12,12 @@ public struct HomePage: Hashable, Identifiable, Sendable {
         self.name = name
     }
 
+    /// The first page's place in the stored order: no file can have this name.
+    public static let firstOrderKey = ""
+
+    /// True for `boards/home.yml`, wherever the person put it in the order.
     public var isFirst: Bool { name == nil }
+    public var orderKey: String { name ?? Self.firstOrderKey }
     public var id: String { name.map { "\(DefaultBoard.surface).\($0)" } ?? DefaultBoard.surface }
     public var title: String { name ?? Self.firstTitle }
     public var fileName: String { name.map { "\(DefaultBoard.surface)/\($0).yml" } ?? "\(DefaultBoard.surface).yml" }
@@ -101,8 +106,15 @@ public enum HomePages {
         return kept + disk.sorted().filter { !seen.contains($0) }
     }
 
+    /// `boards/home.yml` takes part in the order like any page; an order
+    /// that never placed it has it first.
     public static func pages(disk: [String], stored: [String]) -> [HomePage] {
-        [.first] + ordered(disk: disk, stored: stored).map { HomePage(name: $0) }
+        let named = ordered(disk: disk, stored: stored.filter { $0 != HomePage.firstOrderKey })
+        let before = Set(stored.prefix { $0 != HomePage.firstOrderKey })
+        let placed = stored.contains(HomePage.firstOrderKey) ? named.filter(before.contains).count : 0
+        var pages = named.map { HomePage(name: $0) }
+        pages.insert(.first, at: placed)
+        return pages
     }
 
     /// The page a step away, with no wrap at either end.

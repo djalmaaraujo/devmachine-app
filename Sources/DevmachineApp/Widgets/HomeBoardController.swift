@@ -257,6 +257,7 @@ final class HomeBoardController: ObservableObject {
     }
 
     private var pageNames: [String] { pages.compactMap(\.name) }
+    private var orderKeys: [String] { pages.map(\.orderKey) }
 
     @discardableResult
     func addPage(named typed: String) -> Bool {
@@ -268,7 +269,7 @@ final class HomeBoardController: ObservableObject {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             let empty = Board(surface: DefaultBoard.surface, widgets: [])
             try Data(empty.encodeFile().utf8).write(to: url, options: .atomic)
-            pagesState.order = pageNames + [name]
+            pagesState.order = orderKeys + [name]
             refreshPages()
             show(HomePage(name: name))
             return true
@@ -290,7 +291,7 @@ final class HomeBoardController: ObservableObject {
             try FileManager.default.moveItem(
                 at: HomePages.url(configDirectory: configDirectory, page: page),
                 to: HomePages.url(configDirectory: configDirectory, page: HomePage(name: name)))
-            pagesState.order = pageNames.map { $0 == old ? name : $0 }
+            pagesState.order = orderKeys.map { $0 == old ? name : $0 }
             refreshPages()
             if wasCurrent {
                 openStore(for: HomePage(name: name))
@@ -312,7 +313,7 @@ final class HomeBoardController: ObservableObject {
             if page == current { show(HomePages.step(-1, from: page, in: pages) ?? .first) }
             close(page)
             try trash(HomePages.url(configDirectory: configDirectory, page: page))
-            pagesState.order = pageNames.filter { $0 != page.name }
+            pagesState.order = orderKeys.filter { $0 != page.orderKey }
             refreshPages()
             savePagesState()
             return true
@@ -322,34 +323,26 @@ final class HomeBoardController: ObservableObject {
         }
     }
 
-    /// The first page stays first.
     func movePage(_ page: HomePage, by offset: Int) {
-        guard let name = page.name else { return }
-        var names = pageNames
-        guard let index = names.firstIndex(of: name), names.indices.contains(index + offset) else { return }
-        names.swapAt(index, index + offset)
-        pagesState.order = names
-        refreshPages()
-        savePagesState()
+        movePage(page, places: offset)
     }
 
-    /// Moves a page several places at once, stopping at either end; the
-    /// first page stays first.
+    /// Moves a page several places at once, stopping at either end. Any
+    /// page moves, `boards/home.yml` included.
     func movePage(_ page: HomePage, places: Int) {
-        guard let name = page.name, places != 0 else { return }
-        var names = pageNames
-        guard let index = names.firstIndex(of: name) else { return }
-        let target = min(max(index + places, 0), names.count - 1)
+        var keys = orderKeys
+        guard places != 0, let index = keys.firstIndex(of: page.orderKey) else { return }
+        let target = min(max(index + places, 0), keys.count - 1)
         guard target != index else { return }
-        names.insert(names.remove(at: index), at: target)
-        pagesState.order = names
+        keys.insert(keys.remove(at: index), at: target)
+        pagesState.order = keys
         refreshPages()
         savePagesState()
     }
 
     func canMovePage(_ page: HomePage, by offset: Int) -> Bool {
-        guard let name = page.name, let index = pageNames.firstIndex(of: name) else { return false }
-        return pageNames.indices.contains(index + offset)
+        guard let index = orderKeys.firstIndex(of: page.orderKey) else { return false }
+        return orderKeys.indices.contains(index + offset)
     }
 
     private func savePagesState() {

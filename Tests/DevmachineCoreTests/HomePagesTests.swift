@@ -31,6 +31,10 @@ final class HomePagesTests: XCTestCase {
     func testTheStoredOrderHoldsAndUnknownPagesGoLast() {
         XCTAssertEqual(HomePages.ordered(disk: ["a", "b", "c"], stored: ["c", "gone", "a", "c"]), ["c", "a", "b"])
         XCTAssertEqual(HomePages.pages(disk: ["b", "a"], stored: []).map(\.title), ["Home", "a", "b"])
+        XCTAssertEqual(HomePages.pages(disk: ["b", "a"], stored: ["b", "a"]).map(\.title), ["Home", "b", "a"])
+        XCTAssertEqual(HomePages.pages(disk: ["a", "b", "c"], stored: ["b", "", "a"]).map(\.title), ["b", "Home", "a", "c"])
+        XCTAssertEqual(HomePages.pages(disk: ["a"], stored: ["gone", "", "a"]).map(\.title), ["Home", "a"])
+        XCTAssertEqual(HomePages.pages(disk: [], stored: ["a", ""]).map(\.title), ["Home"])
     }
 
     func testEveryYmlInTheFolderIsAPage() throws {

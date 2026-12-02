@@ -112,12 +112,10 @@ struct HomePageDots: View {
         }
     }
 
-    /// Dragging a dot sideways moves its page that many places. The first
-    /// page stays first, so its dot does not drag.
+    /// Dragging a dot sideways moves its page that many places.
     private func reorder(_ page: HomePage) -> some Gesture {
         DragGesture(minimumDistance: 10)
             .onChanged { value in
-                guard !page.isFirst else { return }
                 dragged = page
                 dragOffset = value.translation.width
             }
@@ -126,7 +124,6 @@ struct HomePageDots: View {
                     dragged = nil
                     dragOffset = 0
                 }
-                guard !page.isFirst else { return }
                 let places = HomePageDots.places(dragged: value.translation.width, slot: Self.target)
                 withAnimation(Self.animation) { controller.movePage(page, places: places) }
             }
