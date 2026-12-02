@@ -72,7 +72,7 @@ final class ThemeStoreTests: XCTestCase {
             ThemeStore.read { DevmachineCLI(executable: "/opt/homebrew/bin/devmachine", runner: runner) }
         })
         await store.reload()
-        XCTAssertEqual(runner.calls, [["themes", "list", "--format", "json"]])
+        XCTAssertEqual(runner.calls, [["themes", "list", "--format", "json"], ["--format", "json", "config", "path"]])
         XCTAssertEqual(store.themes.map(\.id), ["app/obsidian", "app/daylight", "app/campfire"])
         XCTAssertEqual(store.problems, [])
         XCTAssertNil(store.catalog)
