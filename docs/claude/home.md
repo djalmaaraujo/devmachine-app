@@ -367,6 +367,22 @@ holds the rules that apply everywhere; this file is binding for its area.
     read after the press answers; a press the board did not take (no
     approval yet) puts it back after 0.6 s. VoiceOver adjusts by one
     step.
+  - **`select`** is one of several named options (`SelectModel`, Core;
+    `SelectWidgetView`). `options` holds 2 to 12, each a `label`, an
+    optional `value` and its own command fields; its source reads which
+    one is the current one. An option is the current one when the state
+    reads as its `value`, else as its label, without case, and a number
+    matches as a number (`1` is `1.0`); a state no option reads as marks
+    none, never the nearest. Two options that read the same state are
+    refused by the reader. `SelectLayout` (Core) draws the options side
+    by side while each gets 44 pt and room for its words (estimated at
+    7 pt a letter, since Core measures no text), else one 44 pt button
+    that opens the options in a popover of 44 pt rows: a native menu's
+    rows are half a touch target. The marked option is the one the state
+    names after the read that follows a press, never the one pressed; the
+    mark is a fill and an outline. The approval's `actions` hold every
+    option by its place with its `label`, as a grid's do; an option's
+    `value` only marks, so it is in no hash (`SelectTests`).
 - **Dashboard views read a number at a glance** (`MetricViews`, Core;
   `MetricWidgetViews.swift`). They are value views: a card with its title
   row, over any source that gives what the view accepts. The maths is pure

@@ -80,9 +80,16 @@ public struct ViewAction: Hashable, Sendable {
     public let label: String?
     public let icon: String?
     public let hold: Bool
+    /// What the state reads while this option of a select is the current
+    /// one; nil compares its label. It only marks, so no approval covers it.
+    public let value: String?
     public let command: CommandSource
 
-    public init(key: String, label: String? = nil, icon: String? = nil, hold: Bool = false, command: CommandSource) {
+    public init(
+        key: String, label: String? = nil, icon: String? = nil, hold: Bool = false, value: String? = nil,
+        command: CommandSource
+    ) {
+        self.value = value
         self.key = key
         self.label = label
         self.icon = icon
@@ -128,6 +135,8 @@ public struct WidgetView: Hashable, Sendable {
     /// A grid's buttons in the order written; each key is its place.
     public var buttons: [ViewAction] = []
     public var columns: Int?
+    /// A select's options in the order written; each key is its place.
+    public var options: [ViewAction] = []
     /// What a launcher opens on a press. It runs nothing.
     public var launch: LauncherTarget?
     /// How far back a view with a past looks, in seconds; nil is the
@@ -159,6 +168,7 @@ public struct WidgetView: Hashable, Sendable {
     /// approval covers all of them.
     public var actions: [ViewAction] {
         if kind == ControlViews.buttons { return buttons }
+        if kind == ControlViews.select { return options }
         if kind == ControlViews.slider {
             return setValue.map { [ViewAction(key: SliderModel.set, command: $0)] } ?? []
         }
@@ -355,6 +365,9 @@ public enum WidgetViewReader {
                 view.columns = Int(count)
             }
         }
+        if kind == ControlViews.select {
+            view.options = try selectOptions(fields["options"], spec: known["options"], scope: scope, contract: contract)
+        }
         if kind == ControlViews.launcher {
             view.launch = try LauncherTarget.read(
                 url: try words(fields, "url"), workspace: try words(fields, "workspace"), session: try words(fields, "session"))
@@ -443,6 +456,71 @@ public enum WidgetViewReader {
                 .object(fields.filter { !buttonLooks.contains($0.key) }), at: path, label: label, scope: scope,
                 contract: contract, allowed: allowed)
             return ViewAction(key: String(index), label: name, icon: icon, hold: hold, command: command)
+        }
+    }
+
+    private static let optionLooks: Set<String> = ["label", "value"]
+
+    /// A select's options: each a label, what the state reads for it, and
+    /// the command choosing it runs. No two may read the same state.
+    private static func selectOptions(
+        _ value: WidgetValue?, spec: WidgetContract.FieldSpec?, scope: WidgetScope, contract: WidgetContract
+    ) throws -> [ViewAction] {
+        let least = spec?.min?.number.map(Int.init) ?? 2
+        let most = spec?.max?.number.map(Int.init) ?? 12
+        guard let items = value?.list, !items.isEmpty else {
+            throw WidgetSpecProblem(
+                value == nil ? [] : ["options"],
+                "a select view needs view.options: a list such as [{label: Low, run: fan, args: [low]}, {label: High, run: fan, args: [high]}]")
+        }
+        guard items.count >= least else {
+            throw WidgetSpecProblem(
+                ["options"], "view.options has \(items.count) option, and a select needs at least \(least): one option is a button")
+        }
+        guard items.count <= most else {
+            throw WidgetSpecProblem(["options"], "view.options has \(items.count) options, and a select holds at most \(most)")
+        }
+        let allowed = (spec?.fields ?? [:]).filter { !optionLooks.contains($0.key) }
+        var seen: [String: Int] = [:]
+        return try items.enumerated().map { index, item in
+            let label = "view.options[\(index)]"
+            let path = ["options", String(index)]
+            guard let fields = item.object else {
+                throw WidgetSpecProblem(path, "\(label) must be a mapping with label and run")
+            }
+            for key in fields.keys.sorted() where spec?.fields?[key] == nil {
+                let names = (spec?.fields ?? [:]).keys.sorted().joined(separator: ", ")
+                throw WidgetSpecProblem(path + [key], "\(label).\(key) is not a field of an option: it takes \(names)")
+            }
+            let name: String?
+            do {
+                name = try words(fields, "label")
+            } catch let problem as WidgetSpecProblem {
+                throw WidgetSpecProblem(path + problem.path, problem.message.replacingOccurrences(of: "view.", with: label + "."))
+            }
+            guard let name else { throw WidgetSpecProblem(path, "\(label) needs label: the words of the option") }
+            var reads: String?
+            if let written = fields["value"], written != .null {
+                switch written {
+                case .list, .object:
+                    throw WidgetSpecProblem(
+                        path + ["value"],
+                        "\(label).value must be text or a number: what the state reads while this option is the current one")
+                default:
+                    reads = written.text
+                }
+            }
+            let command = try WidgetSourceReader.readAction(
+                .object(fields.filter { !optionLooks.contains($0.key) }), at: path, label: label, scope: scope,
+                contract: contract, allowed: allowed)
+            let option = ViewAction(key: String(index), label: name, value: reads, command: command)
+            let state = SelectModel.reads(option)
+            if let first = seen[state] {
+                throw WidgetSpecProblem(
+                    path, "\(label) reads the same state as view.options[\(first)] (\"\(state)\"): give one of them its own value")
+            }
+            seen[state] = index
+            return option
         }
     }
 

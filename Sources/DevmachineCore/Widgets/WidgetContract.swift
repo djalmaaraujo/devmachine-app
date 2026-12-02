@@ -347,6 +347,13 @@ extension WidgetContract {
         "hold": FieldSpec(type: "bool", defaultValue: .bool(false)),
     ]) { _, added in added }
 
+    /// One option of a select: what choosing it runs, its words, and what
+    /// the state reads while it is the current one.
+    private static let selectOption = actionFields.merging([
+        "label": FieldSpec(type: "string", required: true),
+        "value": FieldSpec(type: "string"),
+    ]) { _, added in added }
+
     public static let engine17 = WidgetContract(
         engine: "1.8",
         layouts: ["canvas", "stack", "slot", "tabs"],
@@ -574,6 +581,12 @@ extension WidgetContract {
                 "icon": FieldSpec(type: "string"),
                 "label": FieldSpec(type: "string"),
                 "set": action,
+            ]),
+            "select": ViewSpec(accepts: ["text", "number", "json"], fields: [
+                "value": FieldSpec(type: "template"),
+                "icon": FieldSpec(type: "string"),
+                "label": FieldSpec(type: "string"),
+                "options": FieldSpec(type: "list", required: true, min: .int(2), max: .int(12), fields: selectOption),
             ]),
         ],
         sourceKinds: ["provider", "command", "url", "prompt", "session", "none"],

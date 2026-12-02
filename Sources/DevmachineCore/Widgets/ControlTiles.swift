@@ -7,8 +7,9 @@ public enum ControlViews {
     public static let buttons = "buttons"
     public static let launcher = "launcher"
     public static let slider = "slider"
+    public static let select = "select"
 
-    public static let kinds: Set<String> = [button, toggle, buttons, launcher, slider]
+    public static let kinds: Set<String> = [button, toggle, buttons, launcher, slider, select]
 
     public static func isControl(_ kind: String) -> Bool { kinds.contains(kind) }
 
@@ -18,6 +19,7 @@ public enum ControlViews {
         case toggle: return "power"
         case launcher: return "arrow.up.forward.app"
         case slider: return "slider.horizontal.3"
+        case select: return "list.bullet"
         default: return "play.fill"
         }
     }
@@ -387,5 +389,63 @@ public struct SliderLayout: Equatable, Sendable {
         return SliderLayout(
             padding: 12, labelSize: 13, valueSize: roomy ? Swift.min(34, (height * 0.16).rounded()) : 15,
             showsEnds: height >= 132)
+    }
+}
+
+/// A select is one of several named options: the state says which one is
+/// the current one, and choosing another runs that option's command.
+public enum SelectModel {
+    /// What the state has to say for `option` to be the current one: its
+    /// `value`, else its label, without case.
+    public static func reads(_ option: ViewAction) -> String {
+        (option.value ?? option.label ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    /// The place of the option the state names, or nil when no option
+    /// reads as it: a state nobody listed marks nothing, never the nearest.
+    /// Numbers match as numbers, so `1` is `1.0`.
+    public static func current(output: SourceOutput, view: WidgetView) throws -> Int? {
+        let value = try ValueExtraction.value(from: output, view: view)
+        switch value {
+        case .list, .object, .null: return nil
+        default: break
+        }
+        let text = value.text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !text.isEmpty else { return nil }
+        if let exact = view.options.firstIndex(where: { reads($0) == text }) { return exact }
+        guard let number = value.number ?? Double(text), number.isFinite else { return nil }
+        return view.options.firstIndex { Double(reads($0)) == number }
+    }
+
+    /// One press of any option; the corner shows the last one.
+    public static func status(_ state: SourceWidgetState, view: WidgetView, now: Date) -> TileStatus {
+        ControlPressStatus.of(state, keys: view.options.map(\.key), now: now)
+    }
+}
+
+/// How a select draws in the frame it has, in points at 100%: its options
+/// side by side while every one is wide enough to touch and to read, else
+/// one menu that names the current option.
+public struct SelectLayout: Equatable, Sendable {
+    public enum Style: Equatable, Sendable { case segments, menu }
+
+    public let style: Style
+    public let padding: Double
+    public let segmentWidth: Double
+
+    public static let spacing: Double = 4
+    /// An estimate, since Core measures no text: a 12 pt letter is about
+    /// 7 pt wide, and a segment keeps 8 pt each side of its words.
+    static let letter: Double = 7
+    static let inset: Double = 16
+
+    public static func of(labels: [String], width: Double, height: Double) -> SelectLayout {
+        let padding: Double = height < 120 ? 8 : 12
+        let room = width - 2 * padding
+        let count = Double(Swift.max(1, labels.count))
+        let widest = labels.map { Double($0.count) * letter + inset }.max() ?? 0
+        let needed = Swift.max(ControlTileLayout.touchTarget, widest)
+        let each = (room - (count - 1) * spacing) / count
+        return SelectLayout(style: each >= needed ? .segments : .menu, padding: padding, segmentWidth: Swift.max(0, each))
     }
 }

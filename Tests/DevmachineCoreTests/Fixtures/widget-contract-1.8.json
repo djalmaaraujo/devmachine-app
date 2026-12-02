@@ -230,6 +230,18 @@
         "args": {"type": "list"},
         "shell": {"type": "bool", "default": false},
         "target": {"type": "target", "default": "local"},
+        "timeout": {"type": "duration", "default": "30s", "max": "10m"}}}}},
+    "select": {"accepts": ["text", "number", "json"], "fields": {
+      "value": {"type": "template"},
+      "icon": {"type": "string"},
+      "label": {"type": "string"},
+      "options": {"type": "list", "required": true, "min": 2, "max": 12, "fields": {
+        "label": {"type": "string", "required": true},
+        "value": {"type": "string"},
+        "run": {"type": "string", "required": true},
+        "args": {"type": "list"},
+        "shell": {"type": "bool", "default": false},
+        "target": {"type": "target", "default": "local"},
         "timeout": {"type": "duration", "default": "30s", "max": "10m"}}}}}
   },
   "source_kinds": ["provider", "command", "url", "prompt", "session", "none"],

@@ -12,6 +12,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     case buttons
     case launcher
     case slider
+    case select
     case stat
     case progress
     case uptime
@@ -32,6 +33,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .buttons: return "Button grid"
         case .launcher: return "Launcher"
         case .slider: return "Slider"
+        case .select: return "Select"
         case .stat: return "Stat card"
         case .progress: return "Progress ring"
         case .uptime: return "Uptime bar"
@@ -52,6 +54,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .buttons: return "Several buttons in one widget, each with its own command."
         case .launcher: return "Open a web page, a session or a workspace with one press."
         case .slider: return "Set a number through a command by moving a handle."
+        case .select: return "Pick one of several options, each with its own command."
         case .stat: return "One big number, how it moved, and its past under it."
         case .progress: return "A value against a goal, as a ring with the percent inside."
         case .uptime: return "How often a check was up, as a strip of slices over a day."
@@ -73,6 +76,7 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         case .buttons: return "button grid"
         case .launcher: return "launcher"
         case .slider: return "slider"
+        case .select: return "select"
         case .stat: return "stat card"
         case .progress: return "progress ring"
         case .uptime: return "uptime bar"
@@ -85,14 +89,14 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
         switch self {
         case .webPage, .session: return "large"
         case .button, .toggle, .launcher, .progress: return "small"
-        case .command, .urlStatus, .prompt, .buttons, .slider, .stat, .uptime, .grid, .top: return "medium"
+        case .command, .urlStatus, .prompt, .buttons, .slider, .select, .stat, .uptime, .grid, .top: return "medium"
         }
     }
 
     /// A tile to press, not an output to read.
     public var isControl: Bool {
         switch self {
-        case .button, .toggle, .buttons, .launcher, .slider: return true
+        case .button, .toggle, .buttons, .launcher, .slider, .select: return true
         case .command, .urlStatus, .webPage, .prompt, .session, .stat, .progress, .uptime, .grid, .top: return false
         }
     }
@@ -142,8 +146,14 @@ public struct GridButtonForm: Equatable, Sendable, Identifiable {
     public var icon: String
     public var line: String
     public var hold: Bool
+    /// For an option of a select: what the state reads while it is the
+    /// current one; empty compares the label.
+    public var value: String
 
-    public init(id: UUID = UUID(), label: String = "", icon: String = "", line: String = "", hold: Bool = false) {
+    public init(
+        id: UUID = UUID(), label: String = "", icon: String = "", line: String = "", hold: Bool = false, value: String = ""
+    ) {
+        self.value = value
         self.id = id
         self.label = label
         self.icon = icon
@@ -256,6 +266,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
             every = "10s"
             view = ControlViews.slider
             commandStyle = .shell
+        case .select:
+            every = "10s"
+            view = ControlViews.select
+            commandStyle = .shell
+            gridButtons = [GridButtonForm(), GridButtonForm()]
         case .buttons:
             every = "manual"
             view = ControlViews.buttons
@@ -290,6 +305,13 @@ public struct InlineWidgetForm: Equatable, Sendable {
                 form.turnOnLine = on.run ?? ""
                 form.turnOffLine = off.run ?? ""
                 form.isOn = inline.viewTree.value["is_on"]?.text ?? ""
+            case ControlViews.select:
+                guard command.shell, inline.view.options.allSatisfy({ $0.command.shell && $0.command.target == command.target })
+                else { return nil }
+                form = InlineWidgetForm(template: .select)
+                form.gridButtons = inline.view.options.map {
+                    GridButtonForm(label: $0.label ?? "", line: $0.command.run ?? "", value: $0.value ?? "")
+                }
             case ControlViews.slider:
                 guard command.shell, let set = inline.view.setValue, set.shell, set.target == command.target else { return nil }
                 form = InlineWidgetForm(template: .slider)
@@ -384,6 +406,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
             shown.formUnion(["target", "icon", "label", "hold"])
         case .toggle:
             shown.formUnion(["shellLine", "isOn", "turnOnLine", "turnOffLine", "target", "every", "icon", "label"])
+        case .select:
+            shown.formUnion(["shellLine", "buttons", "target", "every", "icon", "label"])
+            shown.formUnion(gridButtons.indices.map(Self.buttonField))
         case .slider:
             shown.formUnion([
                 "shellLine", "setLine", "sliderMin", "sliderMax", "sliderStep", "unit", "target", "every", "icon", "label",
@@ -504,7 +529,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public func everyLabel(contract: WidgetContract = .current) -> String {
         let kind: String
         switch template {
-        case .command, .button, .toggle, .buttons, .launcher, .slider, .stat, .progress, .uptime, .grid, .top:
+        case .command, .button, .toggle, .buttons, .launcher, .slider, .select, .stat, .progress, .uptime, .grid, .top:
             kind = "command"
         case .urlStatus, .webPage: kind = "url"
         case .prompt: kind = "prompt"
@@ -605,7 +630,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         let mainField: String
         switch template {
         case .command, .button, .stat, .progress, .uptime, .grid, .top: mainField = commandStyle == .shell ? "shellLine" : "run"
-        case .toggle, .slider: mainField = "shellLine"
+        case .toggle, .slider, .select: mainField = "shellLine"
         case .buttons: mainField = "buttons"
         case .launcher: mainField = "launchKind"
         case .urlStatus, .webPage: mainField = "url"
@@ -629,7 +654,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
             if !template.isControl { add("      parse: \(Self.block(parse))", "parse") }
         case .buttons, .launcher:
             add("      kind: none", nil)
-        case .toggle, .slider:
+        case .toggle, .slider, .select:
             add("      kind: command", "shellLine")
             add("      run: \(Self.block(shellLine))", "shellLine")
             add("      shell: true", "shellLine")
@@ -677,6 +702,17 @@ public struct InlineWidgetForm: Equatable, Sendable {
             if let icon = Self.trimmed(icon) { add("      icon: \(Self.block(icon))", "icon") }
             if let label = Self.trimmed(label) { add("      label: \(Self.block(label))", "label") }
             if template == .button, hold { add("      hold: true", "hold") }
+        }
+        if template == .select {
+            add("      options:", "buttons")
+            for (index, option) in gridButtons.enumerated() {
+                let field = Self.buttonField(index)
+                add("        - label: \(Self.block(option.label.trimmingCharacters(in: .whitespacesAndNewlines)))", field)
+                if let value = Self.trimmed(option.value) { add("          value: \(Self.block(value))", field) }
+                add("          run: \(Self.block(option.line))", field)
+                add("          shell: true", field)
+                add("          target: \(targetText)", "target")
+            }
         }
         if template == .slider {
             for (key, text, field) in [("min", sliderMin, "sliderMin"), ("max", sliderMax, "sliderMax"), ("step", sliderStep, "sliderStep")] {

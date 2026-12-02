@@ -274,6 +274,31 @@ struct WidgetEditorView: View {
                 TextField("", text: Binding(get: { form.columns }, set: { v in set { $0.columns = v } })).dmField()
             }
             targetPicker(form.target) { v in set { $0.target = v } }
+        case .select:
+            field("Shell line that prints the current option", "shellLine") {
+                TextField("cat /tmp/fan", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()
+            }
+            ForEach(Array(form.gridButtons.enumerated()), id: \.element.id) { index, option in
+                field("Option \(index + 1)", InlineWidgetForm.buttonField(index)) {
+                    HStack(spacing: m.space.sm) {
+                        TextField("Label", text: Binding(get: { option.label }, set: { v in set { $0.gridButtons[index].label = v } })).dmField()
+                        TextField("The state reads (empty: the label)", text: Binding(get: { option.value }, set: { v in set { $0.gridButtons[index].value = v } })).dmField()
+                    }
+                    TextField("Shell line that chooses it, such as echo low > /tmp/fan", text: Binding(get: { option.line }, set: { v in set { $0.gridButtons[index].line = v } })).dmField()
+                    if form.gridButtons.count > 2 {
+                        DMButton("Remove", variant: .ghostDanger, size: .small) { set { $0.gridButtons.remove(at: index) } }
+                    }
+                }
+            }
+            field("Options", "buttons") {
+                DMButton("Add an option", systemImage: "plus", variant: .outline, size: .small) {
+                    set { $0.gridButtons.append(GridButtonForm()) }
+                }
+                .disabled(form.gridButtons.count >= InlineWidgetForm.mostGridButtons)
+            }
+            targetPicker(form.target) { v in set { $0.target = v } }
+            everyField(form.every, label: form.everyLabel()) { v in set { $0.every = v } }
+            tileFields(form, old: old)
         case .slider:
             field("Shell line that prints the value now", "shellLine") {
                 TextField("cat /tmp/volume", text: Binding(get: { form.shellLine }, set: { v in set { $0.shellLine = v } })).dmField()

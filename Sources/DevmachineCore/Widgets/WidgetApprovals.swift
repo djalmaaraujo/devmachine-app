@@ -310,6 +310,8 @@ public enum ApprovalCopy {
             return "the state \(howOften(every)), on and off when you press its tile"
         case ControlViews.buttons:
             return "each when you press its button"
+        case ControlViews.select:
+            return "the state \(howOften(every)), an option when you choose it"
         case ControlViews.slider:
             return "the state \(howOften(every)), set when you let go of the slider"
         default:

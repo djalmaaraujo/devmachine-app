@@ -255,7 +255,7 @@ menu bar; the app has no code for a particular widget's choices.
   change its title; the edit is blocked only when it makes the entry worse
   or names an input the widget does not declare.
 - **The editor writes YAML and reads it back.** `InlineWidgetForm` (Command,
-  URL status, Web page, Prompt, Session, the control templates: Button, Toggle, Button grid, Launcher, Slider, and the dashboard templates: Stat card, Progress ring, Uptime bar, Status grid, Top list;
+  URL status, Web page, Prompt, Session, the control templates: Button, Toggle, Button grid, Launcher, Slider, Select, and the dashboard templates: Stat card, Progress ring, Uptime bar, Status grid, Top list;
   only Command and URL status in the menu bar) writes a one-entry board with one field per line, reads it with
   `BoardCodec` and the area's resolver, and puts each problem under its
   field. An inline widget the templates cannot show edits its title only. Button grid is one shell line per button
@@ -282,7 +282,10 @@ menu bar; the app has no code for a particular widget's choices.
   edits its title only. Slider is two shell lines (the value now, and
   the set line that reads `$DM_INPUT_VALUE`) on one target, with From, To,
   Step and Unit; an empty one keeps the contract's default and is not
-  written.
+  written. Select is a state line and one shell line per option
+  (label, what the state reads, line), from 2 to 12, on one target; it
+  keeps its options in the form's `gridButtons`, so a problem lands on its
+  option the way a grid's lands on its button.
 - **Approval is unchanged.** An edit that changes what runs (command,
   arguments, target, prompt, session) asks again; title and `every` never
   do (`WidgetEditApprovalTests`).

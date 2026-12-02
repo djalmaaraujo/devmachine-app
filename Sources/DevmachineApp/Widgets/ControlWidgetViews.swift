@@ -44,6 +44,8 @@ struct ControlWidgetView: View {
     var body: some View {
         switch source.view.kind {
         case ControlViews.launcher: launcher
+        case ControlViews.select:
+            SelectWidgetView(title: title, view: source.view, state: state, size: size, onRun: onRun, onChoose: onAction)
         case ControlViews.slider:
             SliderWidgetView(
                 title: title, view: source.view, state: state, size: size, onRun: onRun,

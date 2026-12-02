@@ -109,6 +109,31 @@ final class ControlPressTests: XCTestCase {
             isVisible: true)
     }
 
+    func testChoosingAnOptionRunsItsCommandThenReadsTheStateAgain() async {
+        var view = WidgetView(kind: ControlViews.select)
+        view.options = ["0", "1", "2"].enumerated().map { index, speed in
+            ViewAction(key: String(index), label: "Speed \(speed)", value: speed, command: command("fan", [speed]))
+        }
+        let source = WidgetSource.command(command("fan", ["speed"], every: .interval(60)))
+        controller.update([SourceWidgetEntry(
+            id: "fan",
+            source: ResolvedSource(source: source, view: view, every: .interval(60), needsApproval: true, package: nil, packagePath: nil),
+            isVisible: true)])
+        controller.runAction("fan", "2")
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(runner.requests.isEmpty, "nothing runs before Allow")
+        allow("fan")
+        await waitUntil { self.runner.calls == 1 }
+        controller.runAction("fan", "2")
+        await waitUntil { self.controller.state("fan").actions["2"] == .succeeded(self.clock) }
+        XCTAssertEqual(presses.map(\.action), ["2"])
+        XCTAssertNil(presses[0].value, "an option carries no value: its command is written whole")
+        XCTAssertEqual(runner.calls, 3, "the first read, the press, then one read of the state")
+        controller.runAction("fan", "5")
+        try? await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(presses.count, 1, "an option the view does not have runs nothing")
+    }
+
     func testASliderLetGoRunsSetWithItsValueThenReadsTheStateAgain() async {
         runner = ScriptedSourceRunner([.success(.output(.text("40")))])
         controller.stop()
