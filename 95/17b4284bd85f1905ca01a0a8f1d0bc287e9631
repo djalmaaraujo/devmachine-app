@@ -1,0 +1,43 @@
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_83e4896958885c 103-113
+Sources/DevmachineApp/Widgets/LogWidgetView.swift
+  s_18f1c106805a76::t_6bca89c751c522 1-67
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_0636c17018f3df 161-162,285-286
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_aa4e4ee52e1e8f 256-259,347-351,426,731-735
+Sources/DevmachineCore/Widgets/LogFilter.swift
+  s_18f1c106805a76::t_769845d6e3e70e 1-133
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_b073a0e9aa19f6 559-563
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_6b1b031ce375f4 163-165,384-402
+Tests/DevmachineAppTests/DataWidgetViewsTests.swift
+  s_18f1c106805a76::t_b86fe806c758b6 121-158,174-181
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_c9daaca7ad24b7 189-192
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_f4d4187899128a 486-510
+Tests/DevmachineCoreTests/Widgets/LogFilterTests.swift
+  s_18f1c106805a76::t_467cdb72d31a4c 1-158
+docs/claude/home.md
+  s_18f1c106805a76::t_1955b88e535efd 147,504-522
+docs/claude/widgets.md
+  s_18f1c106805a76::t_f698c7e07222b0 275-278
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9517b4284bd85f1905ca01a0a8f1d0bc287e9631",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
