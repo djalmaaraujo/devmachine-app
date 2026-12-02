@@ -616,9 +616,21 @@ private struct BoardCanvasLayer: View {
         return clock.flatMap { frames[$0.id] }.map { CanvasLayout.toDisplay($0.rect, scale: scale) }
     }
 
+    /// One stack pinned to the canvas's top-left corner: every guide is
+    /// offset from that corner, and a stack left to centre its children
+    /// draws them half a canvas away from the widget.
     @ViewBuilder
     private var guides: some View {
         if let drag {
+            ZStack(alignment: .topLeading) { guideMarks(drag) }
+                .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+                .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private func guideMarks(_ drag: CanvasDrag) -> some View {
+        Group {
             let held = CanvasLayout.toDisplay(drag.frame.rect, scale: scale)
             RoundedRectangle(cornerRadius: m.radius.card)
                 .strokeBorder(Color.dmAccent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
