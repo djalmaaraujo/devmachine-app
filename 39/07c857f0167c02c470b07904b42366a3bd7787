@@ -1,0 +1,59 @@
+Sources/DevmachineApp/Widgets/InputControlViews.swift
+  s_18f1c106805a76::t_cf9705ece2dd23 1-172
+Sources/DevmachineApp/Widgets/ControlWidgetViews.swift
+  s_18f1c106805a76::t_8ec573718fb03c 40,47-50,318-334
+Sources/DevmachineApp/Widgets/Edit/WidgetEditorView.swift
+  s_18f1c106805a76::t_14020c546430c3 277-300
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_18f1c106805a76::t_c81918bf595ca9 72-73,102
+Sources/DevmachineApp/Widgets/WidgetApprovalCard.swift
+  s_18f1c106805a76::t_ebe6c3ff0eb81e 199
+Sources/DevmachineApp/Widgets/WidgetSourceController.swift
+  s_18f1c106805a76::t_b99f8bb3948aad 235-238,251
+Sources/DevmachineCore/Widgets/ArgvBuilder.swift
+  s_18f1c106805a76::t_f4ffe4477573c3 80-83,85-86,89-90,103-107
+Sources/DevmachineCore/Widgets/ControlTiles.swift
+  s_18f1c106805a76::t_97f62c8c019460 9,11,20,168-176,190-275,369-391
+Sources/DevmachineCore/Widgets/InlineWidgetForm.swift
+  s_18f1c106805a76::t_fc9f6a91a52764 14,34,54,75,88,95,200-205,255-258,293-300,387-390,507-508,608,632,681-691
+Sources/DevmachineCore/Widgets/Runners/CommandSourceRunner.swift
+  s_18f1c106805a76::t_3b087d741d4c42 30
+Sources/DevmachineCore/Widgets/Runners/SourceRunner.swift
+  s_18f1c106805a76::t_0499ac1ad8ec5d 14-16,20,22
+Sources/DevmachineCore/Widgets/WidgetApprovals.swift
+  s_18f1c106805a76::t_28ad8f2311483b 44-49,313-314,335-339,348-357,360
+Sources/DevmachineCore/Widgets/WidgetContract.swift
+  s_18f1c106805a76::t_13324ea510ff64 568-577
+Sources/DevmachineCore/Widgets/WidgetResolution.swift
+  s_18f1c106805a76::t_1a6a4f7b884786 132-138,142-152
+Sources/DevmachineCore/Widgets/WidgetView.swift
+  s_18f1c106805a76::t_5e4f388547c8c8 124-127,155,162-164,333-348
+Tests/DevmachineAppTests/ControlPressTests.swift
+  s_18f1c106805a76::t_d4ff2c1cfdfdcb 100-134
+Tests/DevmachineAppTests/InputControlViewsTests.swift
+  s_18f1c106805a76::t_e4b07c6549c6ed 1-86
+Tests/DevmachineAppTests/WidgetGalleryNewWidgetsTests.swift
+  s_18f1c106805a76::t_95762066f492e7 8
+Tests/DevmachineCoreTests/Fixtures/widget-contract-1.8.json
+  s_18f1c106805a76::t_0a6b7d06be742f 219-233
+Tests/DevmachineCoreTests/Widgets/InlineWidgetFormTests.swift
+  s_18f1c106805a76::t_8b97080a43cf2c 15,23,280,428-458
+Tests/DevmachineCoreTests/Widgets/SliderTests.swift
+  s_18f1c106805a76::t_6584d5d02e0eb8 1-256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3907c857f0167c02c470b07904b42366a3bd7787",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
