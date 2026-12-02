@@ -176,6 +176,10 @@ coding agent icon…", the widget field "Coding agent"). Code and JSON keep
   in the CLI's store from before Clear deleted (only the newest shows) are
   never deleted on their own: after a restart the next one shows, and Clear
   removes it too.
+- **Home's quick prompt is a third way into a new chat** (`app.quick-prompt`,
+  `QuickPromptWidgetView`; see `home.md`): the same `ChatStore.send` with
+  `selects: false` the quick panel uses. It starts no warm session of its
+  own and never continues a chat.
 - Demo walk `DEVMACHINE_DEMO_WALK=chats` (`DemoChats`): the 14 screens of the
   approved mockups drawn from the real views over invented chats.
   `DEVMACHINE_CHAT_E2E=<devmachine binary>` runs `ChatCLILiveTests`: a real

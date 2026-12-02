@@ -143,8 +143,8 @@ holds the rules that apply everywhere; this file is binding for its area.
   The file format did not change: the CLI rejects unknown keys in a board.
 - **A widget is as tall as what it shows (engine 1.7).** A view with
   `"grows": true` in the contract (summary, machines, harness usage, text,
-  number, status, list, markdown, uptime, top) has a natural height; the others (clock,
-  gauge, sparkline, stat, progress, grid, web, terminal, pull-requests panel, usage panel) do not.
+  number, status, list, markdown, uptime, top, agent approvals, agent sessions, scheduled tasks) has a natural height; the others (clock,
+  gauge, sparkline, stat, progress, grid, web, terminal, pull-requests panel, usage panel, agent usage summary, quick prompt) do not.
   The rules are `CanvasLayout`, pure and tested:
   - `size: auto` on Home, with `frame: {x, y, w}` and no `h` (`BoardWidget.isAuto`;
     `frame.h` is 0 in memory, and the encoder writes nothing). A written `h` next
@@ -517,6 +517,26 @@ holds the rules that apply everywhere; this file is binding for its area.
     refuses this Mac's login (`LoginHoldCenter`). Refresh in the widget's
     menu always asks. `AppWidgetProviders.scheduled` is nil under XCTest
     and in demo mode.
+  - **`app.quick-prompt`** (`devmachine-app/quick-prompt`, does not grow)
+    sends one prompt as a new chat: a text field, a coding agent picker
+    and a place picker (the Chats lists: `ChatStore.settings.harnesses`,
+    `workspaces` and This Mac; the defaults are the CLI's), and Send.
+    `QuickPromptSender` calls `ChatStore.send(_:harness:place:selects:
+    false)`, the quick panel's own path, so the chat is in Chats and the
+    Chats selection does not move. The line under the controls always
+    names the agent and the place (`QuickPrompt.line`, Core: where a
+    prompt would go, the CLI's status, "answered on acme. It is in
+    Chats.", why it failed), with as many lines of the answer as the
+    frame has room for (`excerptLines`; none at 160 high); a press there,
+    or on the title, opens that chat in the main window. Every send is a
+    new chat: continuing one is Chats' job. **It is not a twin of
+    `devmachine-app/ask`**: Ask is bound to the selected session (its
+    provider needs `context.session`, it lives in the Context tab and
+    reads that session's transcript), and Home has no session. Under
+    240x160 (`QuickPrompt.showsControls`) the card is one press that
+    opens a new chat. Its provider refreshes nothing. `ImageRenderer`
+    draws an AppKit text field as a yellow bar: that is the test image,
+    not the widget.
   - **Reading follows `focus.md`**: a widget is one viewer of `FocusStore`
     only while it is drawn on the Home page in front (`.focusViewer`,
     `FocusViewerHold`, `ViewerLease`). The begin and end pair whatever the

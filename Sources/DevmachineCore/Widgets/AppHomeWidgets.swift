@@ -30,6 +30,9 @@ public enum AppHomeWidgets {
         "scheduled-tasks": Spec(
             provider: "app/scheduled-tasks", every: "5m", sizes: ["medium", "large", "wide"], defaultSize: "large",
             summary: "Each scheduled task: when it runs next and how its last run ended."),
+        "quick-prompt": Spec(
+            provider: "app/quick-prompt", every: "60s", sizes: ["medium", "large", "wide"], defaultSize: "wide",
+            summary: "Send one prompt to a coding agent in a new chat and see where the answer went."),
     ]
 
     public static var viewKinds: Set<String> { Set(specs.keys.map { "app.\($0)" }) }
