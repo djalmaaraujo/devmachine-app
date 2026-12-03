@@ -407,3 +407,6 @@ there is the reference.
   row is centred on the window buttons' line (`\.titleLine`, from
   `SidebarHeaderSpacing.line(buttons:)`), the same line as the sidebar
   toggle. The collapsed strip's icon sits on that line too.
+
+## Interface font
+- With floating panels on, `Font.dm` draws in Geist and Geist Mono (`Resources/Fonts`, SIL Open Font License), registered by `DMFontFiles`; without the files, or with panels off, it is the system font. Never name a font family in a view.

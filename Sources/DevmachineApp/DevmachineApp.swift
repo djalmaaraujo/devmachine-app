@@ -149,7 +149,7 @@ struct DevmachineApp: App {
                 .environment(\.widgetOptionSources, .live(stats: statsStore, model: model, usage: usageStore, facade: harnessSettingsFacade))
                 .environment(\.dmMetrics, metrics)
                 .environment(\.dmOpenCLIUpdate, { [model] in model.openSettings(.about) })
-                .id(settingsStore.effectiveUIFontScale)
+                .id("\(settingsStore.effectiveUIFontScale)-\(settingsStore.settings?.floatingPanels ?? false)")
                 .onAppear { DMFont.scale = settingsStore.effectiveUIFontScale }
                 .onAppear {
                     let chat = SessionChatStore.shared

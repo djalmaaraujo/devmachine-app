@@ -20,6 +20,7 @@ fi
 cp wallpaper.jpg "$APP/Contents/Resources/wallpaper.jpg"
 cp Resources/wallpapers.json "$APP/Contents/Resources/wallpapers.json"
 cp -R Resources/HarnessIcons "$APP/Contents/Resources/HarnessIcons"
+cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 
 # SwiftPM resource bundles left out of the app are found only on the Mac that
 # built it, through the build path baked into the binary.

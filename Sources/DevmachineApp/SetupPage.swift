@@ -421,7 +421,11 @@ struct SetupPage: View {
 
     private var generalBlock: some View {
         VStack(alignment: .leading, spacing: m.pt(28)) {
-            connectionBlock
+            if floats {
+                subsection("Connection") { connectionBlock }
+            } else {
+                connectionBlock
+            }
             subsection("Operator session") { operatorSessionToggle }
             subsection("Previews") { previewsBlock }
             subsection("Logging") { debugLoggingBlock }
@@ -543,14 +547,27 @@ struct SetupPage: View {
                 hint: Self.domainHint(hasCaddyMachine: model.hasCaddyMachine),
                 field: .baseDomain, text: $form.baseDomain, placeholder: "example.com")
 
-            VStack(alignment: .leading, spacing: m.pt(5)) {
+            sshAgentField
+        }
+    }
+
+    /// Like `field`, for a setting that has no check of its own.
+    private var sshAgentField: some View {
+        let layout = floats
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: m.pt(32)))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: m.pt(5)))
+        return layout {
+            VStack(alignment: .leading, spacing: m.pt(4)) {
                 Text(verbatim: "SSH agent socket")
-                    .font(.dm(11, weight: .semibold))
-                    .foregroundStyle(Color.dmInk.opacity(0.7))
-                TextField("Leave empty to detect it automatically", text: $form.sshAgentSocket)
-                    .dmField()
-                note(Self.sshAgentHint)
+                    .font(.dm(floats ? 13 : 11, weight: floats ? .medium : .semibold))
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmInk.opacity(0.7))
+                if floats { note(Self.sshAgentHint) }
             }
+            .frame(maxWidth: floats ? .infinity : nil, alignment: .leading)
+            TextField("Leave empty to detect it automatically", text: $form.sshAgentSocket)
+                .dmField()
+                .frame(minWidth: floats ? m.pt(280) : nil, maxWidth: floats ? m.pt(400) : nil)
+            if !floats { note(Self.sshAgentHint) }
         }
     }
 
