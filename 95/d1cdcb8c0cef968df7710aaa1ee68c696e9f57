@@ -1,0 +1,21 @@
+Sources/DevmachineApp/PRRowView.swift
+  s_18f1c106805a76::t_ea5e9eaa6c96c1 39,42,45-110
+Sources/DevmachineApp/PRsView.swift
+  s_18f1c106805a76::t_858999693cb19c 6,8-12,16,22-52,59-60,62,75-97,122,128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95d1cdcb8c0cef968df7710aaa1ee68c696e9f57",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
