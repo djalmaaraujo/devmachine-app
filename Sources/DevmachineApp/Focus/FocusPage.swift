@@ -6,21 +6,39 @@ import DevmachineCore
 /// dialog, and answering it brings the next one.
 struct FocusPage: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var windowFloats
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: FocusStore = .shared
     @ObservedObject var island: FocusIslandController = .shared
+    @ObservedObject private var settings = SettingsStore.shared
     @State private var chosenID: String?
     @State private var showsDialog = true
     @State private var openedSessionID: String?
+
+    /// The page's own window is not under the main window's root, which is
+    /// what sets `floatingPanels`, so the setting itself counts too.
+    private var floats: Bool { windowFloats || (settings.settings?.floatingPanels ?? false) }
 
     var body: some View {
         let cards = store.cards
         let front = openedSessionID.flatMap(store.card(forSession:))
             ?? cards.first { $0.id == chosenID } ?? cards.first
         ZStack {
-            overview(cards: cards)
-                .padding(m.space.xl)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            if floats {
+                FocusBoard(
+                    cards: cards, sessions: store.sessions.sorted { $0.rank < $1.rank }, hasRead: store.hasRead,
+                    islandOn: island.isEnabled, toggleIsland: { island.setEnabled(!island.isEnabled) },
+                    choose: { card in
+                        openedSessionID = nil
+                        chosenID = card.id
+                        showsDialog = true
+                    },
+                    open: open, tapped: tapped)
+            } else {
+                overview(cards: cards)
+                    .padding(m.space.xl)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
             if showsDialog, let front {
                 Color.dmShade.opacity(0.6)
                     .contentShape(Rectangle())
@@ -42,6 +60,7 @@ struct FocusPage: View {
         .animation(.easeOut(duration: 0.18), value: showsDialog)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.dmContentBg)
+        .environment(\.floatingPanels, floats)
         .onAppear { store.begin(model: model) }
         .task(id: FocusHooksInstaller.machines(of: store.sessions)) {
             guard !DemoMode.isActive, NSClassFromString("XCTestCase") == nil else { return }
@@ -59,7 +78,12 @@ struct FocusPage: View {
     }
 
     private func tapped(_ session: FocusSession) {
-        guard case let .asking(ask) = session.state, ask.kind == .finished else { return open(session) }
+        // With floating panels a tile that waits says "Answer", so a menu
+        // opens the dialog too; otherwise only a turn that ended does.
+        guard case let .asking(ask) = session.state else { return open(session) }
+        let answers = ask.kind == .finished
+            || (floats && ask.needsPerson && store.card(forSession: session.id) != nil)
+        guard answers else { return open(session) }
         openedSessionID = session.id
         showsDialog = true
     }
