@@ -83,6 +83,7 @@ enum WorktreeRemovalText {
 /// behind a second checkbox, or the sheet shows the commands to run.
 struct WorktreeRemovalSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     let request: WorktreeRemovalRequest
     let onRemove: (WorktreeRemoval.Options) -> Void
     let onRemoveAsAdmin: (WorktreeRemoval.Options) -> Void
@@ -92,6 +93,32 @@ struct WorktreeRemovalSheet: View {
     @State private var options = WorktreeRemoval.Options()
 
     var body: some View {
+        if floats {
+            DMDialogShell(
+                systemImage: "arrow.triangle.branch", title: WorktreeRemovalText.sheetTitle(request.kind),
+                subtitle: floatingSubtitle, monospacedSubtitle: true, width: DMDialogWidth.small
+            ) {
+                phaseBody
+            } footerTrailing: {
+                DMButton(isFinished ? "Done" : "Cancel", variant: .ghost, action: onCancel)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(request.phase == .removing)
+                primaryButton
+            }
+            .onExitCommand(perform: onCancel)
+            .interactiveDismissDisabled(request.phase == .removing)
+        } else {
+            joinedBody
+        }
+    }
+
+    /// The folder, then the branch it is on.
+    private var floatingSubtitle: String {
+        guard request.kind != .leftover else { return request.worktree.path }
+        return request.worktree.path + "\n" + (request.worktree.branch.map { "on \($0)" } ?? "detached HEAD")
+    }
+
+    private var joinedBody: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             Text(verbatim: WorktreeRemovalText.sheetTitle(request.kind))
                 .font(.headline)
@@ -210,7 +237,15 @@ struct WorktreeRemovalSheet: View {
     private func details(_ check: WorktreeCheck) -> some View {
         VStack(alignment: .leading, spacing: m.pt(10)) {
             let warnings = WorktreeRemovalText.warnings(check, deletingBranch: options.deleteBranch)
-            if !warnings.isEmpty {
+            if !warnings.isEmpty, floats {
+                VStack(alignment: .leading, spacing: m.space.xs) {
+                    ForEach(warnings, id: \.self) { warning in
+                        DMDialogCheckRow(
+                            systemImage: warning.systemImage, text: warning.text,
+                            tone: warning.isSerious ? .caution : .neutral)
+                    }
+                }
+            } else if !warnings.isEmpty {
                 VStack(alignment: .leading, spacing: m.pt(5)) {
                     ForEach(warnings, id: \.self) { warning in
                         Label {
@@ -386,6 +421,7 @@ extension WorktreeRemovalText {
 /// "Try again" offers only the ones still there.
 struct MergedWorktreesRemovalSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     let request: MergedRemovalRequest
     let onRemove: (Bool) -> Void
     let onCancel: () -> Void
@@ -393,53 +429,93 @@ struct MergedWorktreesRemovalSheet: View {
 
     private var canRemove: Bool { !request.checks.isEmpty }
 
+    private static let mergedNote =
+        "Each one has no uncommitted changes and every commit is already in the main branch."
+
     var body: some View {
+        if floats {
+            DMDialogShell(
+                systemImage: "arrow.triangle.merge", title: WorktreeRemovalText.mergedTitle(request),
+                subtitle: request.results == nil ? Self.mergedNote : nil, width: DMDialogWidth.small
+            ) {
+                rows.dmDialogWell()
+                deleteBranchesToggle
+            } footerTrailing: {
+                cancelButton(variant: .ghost)
+                removeButton
+            }
+            .onExitCommand(perform: onCancel)
+            .interactiveDismissDisabled(request.isRemoving)
+        } else {
+            joinedBody
+        }
+    }
+
+    private var joinedBody: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             Text(verbatim: WorktreeRemovalText.mergedTitle(request))
                 .font(.headline)
             if request.results == nil {
-                Text(verbatim: "Each one has no uncommitted changes and every commit is already in the main branch.")
+                Text(verbatim: Self.mergedNote)
                     .font(.dm(12))
                     .foregroundStyle(Color.dmMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            VStack(alignment: .leading, spacing: m.space.sm) {
-                if let results = request.results {
-                    ForEach(results, id: \.path) { resultRow($0) }
-                } else {
-                    ForEach(request.checks, id: \.path) { checkRow($0) }
-                }
-            }
-            .padding(m.pt(10))
-            .background(Color.dmBand, in: RoundedRectangle(cornerRadius: m.radius.tile, style: .continuous))
-            if canRemove {
-                Toggle(isOn: $deleteBranches) {
-                    Text(verbatim: request.checks.count == 1 ? "Also delete its branch" : "Also delete their branches")
-                }
-                .toggleStyle(.checkbox)
-                .font(.dm(12))
-                .disabled(request.isRemoving)
-            }
+            rows
+                .padding(m.pt(10))
+                .background(Color.dmBand, in: RoundedRectangle(cornerRadius: m.radius.tile, style: .continuous))
+            deleteBranchesToggle
             HStack {
                 Spacer()
-                DMButton(request.results == nil ? "Cancel" : "Done", variant: .outline, action: onCancel)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(request.isRemoving)
-                if canRemove {
-                    DMButton(
-                        request.results == nil ? "Remove" : "Try again", variant: .danger, role: .destructive,
-                        isLoading: request.isRemoving
-                    ) {
-                        onRemove(deleteBranches)
-                    }
-                    .keyboardShortcut(.delete, modifiers: .command)
-                }
+                cancelButton(variant: .outline)
+                removeButton
             }
         }
         .padding(m.pt(20))
         .frame(width: m.card.sheet)
         .onExitCommand(perform: onCancel)
         .interactiveDismissDisabled(request.isRemoving)
+    }
+
+    private var rows: some View {
+        VStack(alignment: .leading, spacing: m.space.sm) {
+            if let results = request.results {
+                ForEach(results, id: \.path) { resultRow($0) }
+            } else {
+                ForEach(request.checks, id: \.path) { checkRow($0) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var deleteBranchesToggle: some View {
+        if canRemove {
+            Toggle(isOn: $deleteBranches) {
+                Text(verbatim: request.checks.count == 1 ? "Also delete its branch" : "Also delete their branches")
+            }
+            .toggleStyle(.checkbox)
+            .font(.dm(12))
+            .disabled(request.isRemoving)
+        }
+    }
+
+    private func cancelButton(variant: DMButtonVariant) -> some View {
+        DMButton(request.results == nil ? "Cancel" : "Done", variant: variant, action: onCancel)
+            .keyboardShortcut(.defaultAction)
+            .disabled(request.isRemoving)
+    }
+
+    @ViewBuilder
+    private var removeButton: some View {
+        if canRemove {
+            DMButton(
+                request.results == nil ? "Remove" : "Try again", variant: .danger, role: .destructive,
+                isLoading: request.isRemoving
+            ) {
+                onRemove(deleteBranches)
+            }
+            .keyboardShortcut(.delete, modifiers: .command)
+        }
     }
 
     private func checkRow(_ check: WorktreeCheck) -> some View {

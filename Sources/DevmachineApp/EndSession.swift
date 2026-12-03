@@ -96,11 +96,31 @@ enum CloseCommand {
 /// ending takes a click or ⌘⌫, as macOS does when the default would destroy.
 struct EndSessionSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     let request: SessionEndRequest
     let onEnd: () -> Void
     let onCancel: () -> Void
 
     var body: some View {
+        if floats {
+            DMConfirmShell(
+                systemImage: "xmark", title: "End \(request.name)?",
+                message: "The session and anything running in it will stop on \(request.place)."
+            ) {
+                DMButton("Cancel", variant: .outline, size: .large, fillsWidth: true, action: onCancel)
+                    .keyboardShortcut(.defaultAction)
+                DMButton(
+                    "End session", variant: .danger, size: .large, role: .destructive, fillsWidth: true,
+                    action: onEnd)
+                    .keyboardShortcut(.delete, modifiers: .command)
+            }
+            .onExitCommand(perform: onCancel)
+        } else {
+            joinedBody
+        }
+    }
+
+    private var joinedBody: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             Text(verbatim: "End \(request.name)?")
                 .font(.headline)

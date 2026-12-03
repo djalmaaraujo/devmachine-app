@@ -125,6 +125,7 @@ struct AddSubdomainForm {
 
 struct AddSubdomainSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     @EnvironmentObject var store: CaddyStore
     @Environment(\.dismiss) private var dismiss
 
@@ -163,98 +164,7 @@ struct AddSubdomainSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: m.space.xl) {
-            Text("Add app")
-                .font(.dm(14, weight: .semibold))
-                .foregroundStyle(Color.dmRowText)
-
-            VStack(alignment: .leading, spacing: m.space.sm) {
-                Text("Workspace")
-                    .font(.dm(11))
-                    .foregroundStyle(Color.dmMuted)
-                if form.workspaceNames.isEmpty {
-                    Text("No visible remote workspace is available.")
-                        .font(.dm(11))
-                        .foregroundStyle(Color.dmMuted)
-                } else {
-                    Picker("Workspace", selection: $form.selectedWorkspace) {
-                        ForEach(form.workspaceNames, id: \.self) { name in
-                            Text(name).tag(name)
-                        }
-                    }
-                    .labelsHidden()
-                }
-            }
-
-            if form.showsServingPicker {
-                servingSection
-            }
-
-            Picker("", selection: $form.mode) {
-                ForEach(SubdomainMode.allCases, id: \.self) { mode in
-                    Text(mode.title(baseDomain: settings.baseDomain)).tag(mode)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-
-            switch form.mode {
-            case .managed:
-                VStack(alignment: .leading, spacing: m.space.sm) {
-                    Text("Label")
-                        .font(.dm(11))
-                        .foregroundStyle(Color.dmMuted)
-                    HStack(spacing: m.space.xs) {
-                        TextField("myapp", text: $form.label)
-                            .textFieldStyle(.roundedBorder)
-                        Text(verbatim: ".\(settings.baseDomain)")
-                            .font(.dm(12))
-                            .foregroundStyle(Color.dmMuted)
-                    }
-                }
-            case .custom:
-                VStack(alignment: .leading, spacing: m.space.sm) {
-                    Text("Domain")
-                        .font(.dm(11))
-                        .foregroundStyle(Color.dmMuted)
-                    TextField("app.example.com", text: $form.customHost)
-                        .textFieldStyle(.roundedBorder)
-                    Text("The CLI manages DNS when a configured provider owns this zone; otherwise it reports the manual record.")
-                        .font(.dm(11))
-                        .foregroundStyle(Color.dmMuted)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: m.space.sm) {
-                HStack(spacing: m.space.sm) {
-                    Text("Local port")
-                        .font(.dm(11))
-                        .foregroundStyle(Color.dmMuted)
-                    Spacer(minLength: 0)
-                    if isRefreshingPorts {
-                        ProgressView().controlSize(.mini)
-                            .accessibilityLabel(Text(verbatim: "Reading ports"))
-                    }
-                    DMAgeLabel(since: portsAsOf, staleAfter: CachePolicy.standard.ttl(for: .ports))
-                }
-                TextField("8080", text: $form.port)
-                    .textFieldStyle(.roundedBorder)
-                if !form.suggestedPorts.isEmpty {
-                    suggestedPortsRow
-                }
-            }
-
-            HStack {
-                Spacer()
-                DMButton("Cancel", variant: .outline) { dismiss() }
-                DMButton("Create", isLoading: store.isLoadingPublishPlaces) { confirming = true }
-                    .disabled(request == nil || store.isLoadingPublishPlaces)
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(m.pt(20))
-        .frame(width: m.card.sheetSmall)
-        .background(Color.dmContentBg)
+        root
         .onChange(of: suggestedPorts) { _, fresh in form.updateSuggestions(fresh) }
         .onChange(of: form.selectedWorkspace) { _, _ in form.workspaceChanged() }
         .onChange(of: store.publishPlaces, initial: true) { _, places in
@@ -277,11 +187,132 @@ struct AddSubdomainSheet: View {
     }
 
     @ViewBuilder
+    private var root: some View {
+        if floats {
+            DMDialogShell(
+                systemImage: "globe", title: "Add app", subtitle: "Choose a workspace, host and port.",
+                width: DMDialogWidth.confirm, onClose: { dismiss() }
+            ) {
+                blocks
+            } footerTrailing: {
+                DMButton("Cancel", variant: .ghost) { dismiss() }
+                createButton
+            }
+        } else {
+            VStack(alignment: .leading, spacing: m.space.xl) {
+                Text("Add app")
+                    .font(.dm(14, weight: .semibold))
+                    .foregroundStyle(Color.dmRowText)
+
+                blocks
+
+                HStack {
+                    Spacer()
+                    DMButton("Cancel", variant: .outline) { dismiss() }
+                    createButton
+                }
+            }
+            .padding(m.pt(20))
+            .frame(width: m.card.sheetSmall)
+            .background(Color.dmContentBg)
+        }
+    }
+
+    private var createButton: some View {
+        DMButton("Create", isLoading: store.isLoadingPublishPlaces) { confirming = true }
+            .disabled(request == nil || store.isLoadingPublishPlaces)
+            .keyboardShortcut(.defaultAction)
+    }
+
+    /// A field's name: quiet and small joined, the dialog's label floating.
+    private func label(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.dm(floats ? 12.5 : 11, weight: floats ? .semibold : .regular))
+            .foregroundStyle(floats ? Color.dmRowText : Color.dmMuted)
+    }
+
+    @ViewBuilder
+    private func input(_ prompt: String, text: Binding<String>) -> some View {
+        if floats {
+            TextField(prompt, text: text).dmField()
+        } else {
+            TextField(prompt, text: text)
+                .textFieldStyle(.roundedBorder)
+        }
+    }
+
+    @ViewBuilder
+    private var blocks: some View {
+        VStack(alignment: .leading, spacing: m.space.sm) {
+            label("Workspace")
+            if form.workspaceNames.isEmpty {
+                Text("No visible remote workspace is available.")
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmMuted)
+            } else {
+                Picker("Workspace", selection: $form.selectedWorkspace) {
+                    ForEach(form.workspaceNames, id: \.self) { name in
+                        Text(name).tag(name)
+                    }
+                }
+                .labelsHidden()
+            }
+        }
+
+        if form.showsServingPicker {
+            servingSection
+        }
+
+        Picker("", selection: $form.mode) {
+            ForEach(SubdomainMode.allCases, id: \.self) { mode in
+                Text(mode.title(baseDomain: settings.baseDomain)).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+
+        switch form.mode {
+        case .managed:
+            VStack(alignment: .leading, spacing: m.space.sm) {
+                label("Label")
+                HStack(spacing: m.space.xs) {
+                    input("myapp", text: $form.label)
+                    Text(verbatim: ".\(settings.baseDomain)")
+                        .font(.dm(12))
+                        .foregroundStyle(Color.dmMuted)
+                }
+            }
+        case .custom:
+            VStack(alignment: .leading, spacing: m.space.sm) {
+                label("Domain")
+                input("app.example.com", text: $form.customHost)
+                Text("The CLI manages DNS when a configured provider owns this zone; otherwise it reports the manual record.")
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmMuted)
+            }
+        }
+
+        VStack(alignment: .leading, spacing: m.space.sm) {
+            HStack(spacing: m.space.sm) {
+                label("Local port")
+                Spacer(minLength: 0)
+                if isRefreshingPorts {
+                    ProgressView().controlSize(.mini)
+                        .accessibilityLabel(Text(verbatim: "Reading ports"))
+                }
+                DMAgeLabel(since: portsAsOf, staleAfter: CachePolicy.standard.ttl(for: .ports))
+            }
+            input("8080", text: $form.port)
+            if !form.suggestedPorts.isEmpty {
+                suggestedPortsRow
+            }
+        }
+    }
+
+    @ViewBuilder
     private var servingSection: some View {
         VStack(alignment: .leading, spacing: m.space.sm) {
-            Text("Published by")
-                .font(.dm(11))
-                .foregroundStyle(Color.dmMuted)
+            label("Published by")
             if form.places.servingMachines.isEmpty {
                 Text("No machine has Caddy yet.")
                     .font(.dm(11))

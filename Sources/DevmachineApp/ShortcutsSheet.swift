@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ShortcutsSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     @EnvironmentObject var model: AppModel
 
     private struct Shortcut: Identifiable {
@@ -62,6 +63,74 @@ struct ShortcutsSheet: View {
     ]
 
     var body: some View {
+        if floats {
+            floatingBody
+        } else {
+            joinedBody
+        }
+    }
+
+    /// Two columns of sections, each row its action then its keys.
+    private var floatingBody: some View {
+        DMDialogShell(
+            systemImage: "keyboard", title: "Keyboard shortcuts",
+            subtitle: "Every shortcut in the app. ⌘? opens this list.",
+            width: DMDialogWidth.large, height: 600, onClose: { model.showShortcuts = false }
+        ) {
+            HStack(alignment: .top, spacing: m.pt(24)) {
+                ForEach(Array(columns.enumerated()), id: \.offset) { _, column in
+                    VStack(alignment: .leading, spacing: m.pt(18)) {
+                        ForEach(column) { group in floatingGroup(group) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        } footerTrailing: {
+            DMButton("Done") { model.showShortcuts = false }
+                .keyboardShortcut(.cancelAction)
+        }
+    }
+
+    /// The groups dealt into two columns of about the same height.
+    private var columns: [[Group]] {
+        let total = groups.reduce(0) { $0 + $1.items.count + 1 }
+        var left: [Group] = []
+        var right: [Group] = []
+        var count = 0
+        for group in groups {
+            if count * 2 < total {
+                left.append(group)
+            } else {
+                right.append(group)
+            }
+            count += group.items.count + 1
+        }
+        return [left, right]
+    }
+
+    private func floatingGroup(_ group: Group) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            DMDialogGroupLabel(text: group.title)
+                .padding(.bottom, m.space.xs)
+            ForEach(group.items) { item in
+                HStack(alignment: .firstTextBaseline, spacing: m.pt(12)) {
+                    Text(item.action)
+                        .font(.dm(12.5))
+                        .foregroundStyle(Color.dmRowText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: m.space.sm)
+                    HStack(spacing: m.pt(3)) {
+                        ForEach(item.keys, id: \.self) { key in
+                            DMKeyCap(key: key)
+                        }
+                    }
+                }
+                .frame(minHeight: m.pt(30))
+            }
+        }
+    }
+
+    private var joinedBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("Keyboard Shortcuts")

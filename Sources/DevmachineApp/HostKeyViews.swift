@@ -97,6 +97,7 @@ struct HostKeySidebarCard: View {
 /// presented fingerprint.
 struct HostKeySheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     @EnvironmentObject private var model: AppModel
     @ObservedObject var store: HostKeyStore
     let machine: String
@@ -109,27 +110,191 @@ struct HostKeySheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: m.space.lg) {
-            Text(verbatim: HostKeyContent.sheetTitle(machine: machine))
-                .font(.headline)
-            content
-            HStack {
-                Spacer()
-                DMButton(
-                    HostKeyContent.closeTitle(phase: phase),
-                    variant: phase == .trusted ? .primary : .outline
-                ) { close() }
-                    .keyboardShortcut(.cancelAction)
-                    .disabled(!canClose)
-            }
-        }
-        .padding(m.pt(20))
-        .frame(width: m.card.sheetWide, alignment: .leading)
+        root
         .task(id: machine) { await store.check(machine) }
         .onChange(of: machine) { _, _ in pasted = "" }
         .onExitCommand { if canClose { close() } }
         .interactiveDismissDisabled(!canClose)
         .onDisappear { store.dismiss(machine) }
+    }
+
+    @ViewBuilder
+    private var root: some View {
+        if floats {
+            floatingBody
+        } else {
+            VStack(alignment: .leading, spacing: m.space.lg) {
+                Text(verbatim: HostKeyContent.sheetTitle(machine: machine))
+                    .font(.headline)
+                content
+                HStack {
+                    Spacer()
+                    DMButton(
+                        HostKeyContent.closeTitle(phase: phase),
+                        variant: phase == .trusted ? .primary : .outline
+                    ) { close() }
+                        .keyboardShortcut(.cancelAction)
+                        .disabled(!canClose)
+                }
+            }
+            .padding(m.pt(20))
+            .frame(width: m.card.sheetWide, alignment: .leading)
+        }
+    }
+
+    // MARK: Floating panels
+
+    /// The report under review, while there is one.
+    private var report: HostKeyReport? {
+        switch phase {
+        case let .review(report), let .trusting(report): return report
+        default: return nil
+        }
+    }
+
+    private var isTrusting: Bool {
+        if case .trusting = phase { return true }
+        return false
+    }
+
+    private var floatingTitle: String {
+        switch phase {
+        case .trusted: return HostKeyContent.trustedTitle(machine: machine)
+        case .matching: return HostKeyContent.matchingTitle(machine: machine)
+        case .needsNewerCLI: return HostKeyContent.title(machine: machine, status: .changed)
+        default: return HostKeyContent.title(machine: machine, status: report?.status)
+        }
+    }
+
+    private var floatingGlyph: (systemImage: String, tone: DMDialogTone) {
+        switch phase {
+        case .trusted, .matching: return ("checkmark.shield", .success)
+        default: return ("exclamationmark.shield", .warning)
+        }
+    }
+
+    private var floatingBody: some View {
+        DMDialogShell(
+            systemImage: floatingGlyph.systemImage, tone: floatingGlyph.tone, title: floatingTitle,
+            subtitle: report.map { "\(machine) · \($0.address)" } ?? machine
+        ) {
+            floatingContent
+        } footerLeading: {
+            if report != nil || phase == .matching {
+                DMButton("Check again", variant: .ghost) {
+                    pasted = ""
+                    Task { await store.check(machine) }
+                }
+                .disabled(isTrusting)
+            }
+        } footerTrailing: {
+            DMButton(
+                HostKeyContent.closeTitle(phase: phase),
+                variant: phase == .trusted ? .primary : .ghost
+            ) { close() }
+                .keyboardShortcut(.cancelAction)
+                .disabled(!canClose)
+            if let report {
+                DMButton(
+                    HostKeyContent.trustTitle(status: report.status), systemImage: "key",
+                    variant: report.status == .changed ? .danger : .primary, isLoading: isTrusting
+                ) {
+                    Task { await store.trust(machine, report: report, pasted: pasted) }
+                }
+                .disabled(!HostKeyTrust.confirms(pasted, report: report) || isTrusting)
+            } else if phase == .matching {
+                DMButton("Connect again") {
+                    model.hostKeyResolved(onMachine: machine)
+                    close()
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var floatingContent: some View {
+        switch phase {
+        case .checking, nil:
+            DMStatusView(kind: .loading("Reading the key \(machine) presents…"), fillsHeight: false)
+        case let .review(report), let .trusting(report):
+            DMDialogAlert(text: HostKeyContent.explanation)
+            keyComparison(report)
+            VStack(alignment: .leading, spacing: m.space.md) {
+                paragraph(HostKeyContent.verifyStep)
+                DMCommandBlock([report.verify ?? HostKeyContent.verifyAllCommand], wraps: true)
+            }
+            DMDialogField(label: HostKeyContent.pasteStep) {
+                TextField(HostKeyContent.pastePlaceholder, text: $pasted, axis: .vertical)
+                    .lineLimit(2...6)
+                    .font(.dm(12, design: .monospaced))
+                    .dmField()
+                    .disabled(isTrusting)
+            }
+            if !pasted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                let ok = HostKeyTrust.confirms(pasted, report: report)
+                DMDialogHint(
+                    text: ok ? HostKeyContent.matches : HostKeyContent.doesNotMatch, tone: ok ? .success : .danger)
+            }
+        case .trusted:
+            paragraph(HostKeyContent.trustedBody)
+        case .matching:
+            paragraph(HostKeyContent.matchingBody)
+        case .needsNewerCLI:
+            DMDialogAlert(text: HostKeyContent.explanation)
+            paragraph(HostKeyContent.olderCLIBody)
+            DMCommandBlock([HostKeyContent.olderCLICommand(machine: machine)], wraps: true)
+            DMButton(HostKeyContent.updateCLITitle, variant: .link, size: .small) {
+                close()
+                model.openSettings(.about)
+            }
+        case let .failed(error):
+            DMErrorStateView(state: error, retry: { Task { await store.check(machine) } })
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    /// The key this Mac trusts beside the one the machine presents now.
+    private func keyComparison(_ report: HostKeyReport) -> some View {
+        HStack(alignment: .center, spacing: m.pt(10)) {
+            if let current = report.currentFingerprint {
+                keyBox("Trusted key", fingerprint: current, type: report.currentKeyType, selectable: true)
+                Image(systemName: "chevron.right")
+                    .font(.dm(11, weight: .semibold))
+                    .foregroundStyle(Color.dmMuted.opacity(0.8))
+                    .accessibilityHidden(true)
+            }
+            // Not selectable: copying it from here into the field below would
+            // skip the console check it stands for.
+            keyBox(
+                "Presented key", fingerprint: report.presentedFingerprint, type: report.keyType,
+                selectable: false, stroke: Color.dmWarning.opacity(0.45))
+        }
+    }
+
+    private func keyBox(
+        _ label: String, fingerprint: String, type: String?, selectable: Bool, stroke: Color = .dmDivider
+    ) -> some View {
+        VStack(alignment: .leading, spacing: m.pt(3)) {
+            Text(verbatim: label.uppercased())
+                .font(.dm(10.5, weight: .semibold))
+                .kerning(0.4)
+                .foregroundStyle(Color.dmMuted.opacity(0.8))
+            let text = Text(verbatim: fingerprint)
+                .font(.dm(12, design: .monospaced))
+                .foregroundStyle(Color.dmInk)
+                .fixedSize(horizontal: false, vertical: true)
+            if selectable {
+                text.textSelection(.enabled)
+            } else {
+                text.textSelection(.disabled)
+            }
+            if let type {
+                Text(verbatim: type)
+                    .font(.dm(11.5))
+                    .foregroundStyle(Color.dmMuted)
+            }
+        }
+        .dmDialogWell(stroke: stroke)
     }
 
     private var phase: HostKeyPhase? { store.phase(for: machine) }

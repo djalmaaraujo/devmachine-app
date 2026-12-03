@@ -5,6 +5,7 @@ import DevmachineCore
 /// `devmachine scheduled harnesses`, so a new agent needs no app release.
 struct ScheduledTaskSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = ScheduledStore.shared
     @EnvironmentObject private var model: AppModel
@@ -61,8 +62,8 @@ struct ScheduledTaskSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(editingID == nil ? "New scheduled task" : "Edit scheduled task")
-                .font(.dm(17, weight: .semibold))
-                .padding([.horizontal, .top], m.pt(18))
+                .font(.dm(17, weight: floats ? .bold : .semibold))
+                .padding([.horizontal, .top], m.pt(floats ? 20 : 18))
                 .padding(.bottom, m.space.md)
             ScrollView {
                 VStack(alignment: .leading, spacing: m.space.lg) {
@@ -91,7 +92,7 @@ struct ScheduledTaskSheet: View {
                         TextField("30m", text: $draft.timeout).dmField().frame(width: m.pt(120))
                     }
                 }
-                .padding(.horizontal, m.pt(18))
+                .padding(.horizontal, m.pt(floats ? 20 : 18))
                 .padding(.bottom, m.space.md)
             }
             .showsProgressCards()
@@ -99,7 +100,8 @@ struct ScheduledTaskSheet: View {
             footer
         }
         .frame(width: m.pt(600), height: m.pt(680))
-        .background(Color.dmContentBg)
+        .background(Color.dmContentBg.opacity(floats ? 0 : 1))
+        .dmDialogPresentation()
         .onAppear { if store.harnesses.isEmpty { store.refresh() } }
         .onChange(of: draft.harness) { _, name in
             guard let h = store.harness(name), !h.permissionModes.contains(draft.permissionMode) else { return }
@@ -359,13 +361,17 @@ struct ScheduledTaskSheet: View {
                 Text(verbatim: problem).font(.dm(11)).foregroundStyle(Color.dmMuted)
             }
             Spacer()
-            DMButton("Cancel", variant: .outline) { dismiss() }
+            DMButton("Cancel", variant: floats ? .ghost : .outline) { dismiss() }
             DMButton(editingID == nil ? "Create" : "Save", isLoading: isSaving) {
                 if needsSetup { confirmSetup = true } else { save() }
             }
             .disabled(problem != nil || isSaving)
         }
-        .padding(m.pt(18))
+        .padding(.vertical, m.pt(floats ? 12 : 18))
+        .padding(.leading, m.pt(floats ? 20 : 18))
+        .padding(.trailing, m.pt(floats ? 16 : 18))
+        .background(Color.dmStripe.opacity(floats ? 1 : 0))
+        .overlay(alignment: .top) { DMHairline().opacity(floats ? 1 : 0) }
     }
 
     private func save() {
@@ -388,8 +394,8 @@ struct ScheduledTaskSheet: View {
     }
 
     private func field<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: m.space.xxs) {
-            Text(verbatim: label).font(.dm(11, weight: .semibold))
+        VStack(alignment: .leading, spacing: floats ? m.pt(6) : m.space.xxs) {
+            Text(verbatim: label).font(.dm(floats ? 12.5 : 11, weight: .semibold))
             content()
         }
     }

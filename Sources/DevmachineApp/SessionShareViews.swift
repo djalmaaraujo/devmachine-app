@@ -64,6 +64,7 @@ struct SessionShareBadge: View {
 
 struct ShareSessionSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     let request: SessionShareRequest
     var isSharing = false
     let onCancel: () -> Void
@@ -83,7 +84,52 @@ struct ShareSessionSheet: View {
         _name = State(initialValue: request.session)
     }
 
+    private var note: String {
+        "Whoever has the link and the password joins this session as it is, on \(request.workspace), until the time runs out."
+    }
+
+    private var typingWarning: String {
+        "They can type into this session. In a shell, or by approving a tool in a coding agent, they run commands as \(request.workspace)'s account."
+    }
+
     var body: some View {
+        if floats {
+            DMDialogShell(
+                systemImage: "person.2", title: "Share \(request.session)", subtitle: note,
+                width: DMDialogWidth.small, onClose: onCancel
+            ) {
+                DMDialogField(label: "Guests can") {
+                    DMTabStrip(
+                        tabs: [SessionShareMode.read, .write], selection: $mode,
+                        title: { $0 == .read ? "Watch" : "Can type" }, fontSize: 12, grouped: true)
+                        .fixedSize()
+                        .demoClickTarget("sheet:share-mode")
+                }
+                DMDialogField(label: "Name") {
+                    TextField("Who it is for", text: $name)
+                        .dmField()
+                        .demoClickTarget("sheet:share-name")
+                }
+                DMDialogField(label: "Expires in") {
+                    DMDropdown(
+                        label: "",
+                        options: SessionShareDuration.allCases.map { .init(value: $0, title: $0.title) },
+                        selection: $duration)
+                        .demoClickTarget("sheet:share-for")
+                }
+                if mode == .write { DMDialogAlert(text: typingWarning) }
+            } footerTrailing: {
+                DMButton("Cancel", variant: .ghost, action: onCancel)
+                DMButton("Share", systemImage: "person.2", isLoading: isSharing) { onShare(name, mode, duration) }
+                    .keyboardShortcut(.defaultAction)
+                    .demoClickTarget("sheet:share")
+            }
+        } else {
+            joinedBody
+        }
+    }
+
+    private var joinedBody: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             VStack(alignment: .leading, spacing: m.space.xs) {
                 Text("Share \(request.session)").font(.headline)
@@ -164,11 +210,68 @@ struct ShareFlowSheet: View {
 
 struct ShareOutcomeSheet: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     let outcome: SessionShareOutcome
     let onStop: (SessionShareRecord) -> Void
     let onClose: () -> Void
 
     var body: some View {
+        if floats {
+            floatingBody
+        } else {
+            joinedBody
+        }
+    }
+
+    @ViewBuilder
+    private var floatingBody: some View {
+        switch outcome.result {
+        case let .started(record, password, unpublished):
+            DMDialogShell(
+                systemImage: "person.2", title: "Sharing \(record.session)",
+                subtitle: "\(record.mode.title) until \(SessionShareText.time(record.expiresAt)).",
+                width: DMDialogWidth.small
+            ) {
+                if let url = record.url {
+                    DMDialogField(
+                        label: "Link",
+                        hint: unpublished == nil && !SessionShareInfo.isLoopback(url)
+                            ? "The first visit to a newly published address can take a few seconds while its certificate is issued."
+                            : nil
+                    ) {
+                        if let unpublished {
+                            DMErrorStateView(state: unpublished)
+                        } else {
+                            DMCommandBlock(url, wraps: true)
+                                .demoClickTarget("sheet:share-link")
+                        }
+                    }
+                }
+                if let password {
+                    DMDialogField(label: "Password", hint: "Send it apart from the link. It is not shown again.") {
+                        DMCommandBlock(password)
+                            .demoClickTarget("sheet:share-password")
+                    }
+                }
+            } footerLeading: {
+                DMButton("Stop sharing", variant: .ghostDanger) { onStop(record) }
+            } footerTrailing: {
+                DMButton("Done", action: onClose).keyboardShortcut(.defaultAction)
+                    .demoClickTarget("sheet:done")
+            }
+        case let .failed(state):
+            DMDialogShell(
+                systemImage: "person.2", tone: .danger, title: "The share did not start",
+                width: DMDialogWidth.small
+            ) {
+                DMErrorStateView(state: state, startsExpanded: true)
+            } footerTrailing: {
+                DMButton("Close", action: onClose).keyboardShortcut(.defaultAction)
+            }
+        }
+    }
+
+    private var joinedBody: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             switch outcome.result {
             case let .started(record, password, unpublished):
