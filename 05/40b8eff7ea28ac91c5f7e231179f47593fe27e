@@ -1,0 +1,33 @@
+Sources/DevmachineApp/Chats/ChatComposer.swift
+  s_18f1c106805a76::t_876d0c252a34fb 11-13,26,34,37,43-46,74-82,86-89,94-122
+Sources/DevmachineApp/Chats/ChatMessageViews.swift
+  s_18f1c106805a76::t_efd204c6b54c66 12,17-40,48,61-87,106,113-115,117-123,136-137,139,146-150,165-174,213,242-243,246,264,281,312-315,320-321,324-326,330-333,345-349,356,361,366-367,372-379
+Sources/DevmachineApp/Chats/ChatPane.swift
+  s_78a28e8386b513::t_10c5141efa8779 11,29,36-39,55-57,65-112,128,146,148-151,154-173,175-264,278,346-430
+Sources/DevmachineApp/Chats/ChatParts.swift
+  s_18f1c106805a76::t_12dcde6b9973a8 36-37,39,42-68,93,97-105,120,123-125,160,164-182,223,227-293
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0540b8eff7ea28ac91c5f7e231179f47593fe27e",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    },
+    "s_78a28e8386b513": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82355365-c420-4ea7-b9ce-6532ec5b1848",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
