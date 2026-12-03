@@ -1,0 +1,21 @@
+Sources/DevmachineApp/Components/DMComponents.swift
+  s_18f1c106805a76::t_9356d777f83371 305-355,357-363
+Sources/DevmachineApp/Widgets/Stack/StackBoardView.swift
+  s_18f1c106805a76::t_8c6600b956f7a0 205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "126047ff07bbdc59c580a620aaaf3577b2de7ea8",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
