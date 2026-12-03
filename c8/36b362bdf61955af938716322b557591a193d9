@@ -1,0 +1,19 @@
+Sources/DevmachineApp/Components/DMTabStrip.swift
+  s_18f1c106805a76::t_aac03139925195 18-19,22-24,27,29-32,37,50-51,69,81-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c836b362bdf61955af938716322b557591a193d9",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
