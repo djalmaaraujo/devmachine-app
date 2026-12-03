@@ -227,9 +227,108 @@ struct ShareOutcomeSheet: View {
 /// Settings → Shares: every share this Mac started, live ones first.
 struct SharesSettingsView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @ObservedObject private var shares = SessionShareStore.shared
 
+    static let hint = "Right-click a session in the sidebar and choose Share… to let someone watch it, "
+        + "or type in it, for a while."
+
     var body: some View {
+        if floats { floatingBody } else { plainBody }
+    }
+
+    /// On floating panels: the page's header with Clear ended, then the
+    /// shares as one table on a card.
+    private var floatingBody: some View {
+        VStack(alignment: .leading, spacing: m.space.lg) {
+            DMPageHeader(
+                systemImage: SettingsSection.shares.systemImage, title: SettingsSection.shares.title,
+                subtitle: SettingsSection.shares.subtitle
+            ) {
+                if shares.records.contains(where: { !$0.isLive(at: Date()) }) {
+                    DMButton("Clear ended", variant: .outline) { shares.clearEnded() }
+                }
+            }
+            .padding(.bottom, m.space.md)
+            if shares.records.isEmpty {
+                VStack(alignment: .leading, spacing: m.pt(3)) {
+                    Text(verbatim: "Nothing shared yet.")
+                        .font(.dm(13, weight: .medium))
+                        .foregroundStyle(Color.dmInk)
+                    Text(verbatim: Self.hint)
+                        .font(.dm(12))
+                        .foregroundStyle(Color.dmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .dmSettingsCard()
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(ordered.enumerated()), id: \.element.id) { index, record in
+                        floatingRow(record)
+                            .background(
+                                index.isMultiple(of: 2) ? Color.clear : Color.dmStripe,
+                                in: RoundedRectangle(cornerRadius: m.radius.row, style: .continuous))
+                    }
+                }
+                .dmSettingsTableCard()
+                Text(verbatim: Self.hint)
+                    .font(.dm(12))
+                    .foregroundStyle(Color.dmMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .task { await shares.refresh() }
+    }
+
+    private func floatingRow(_ record: SessionShareRecord) -> some View {
+        let live = record.isLive(at: Date())
+        return HStack(spacing: m.pt(12)) {
+            Image(systemName: "person.2")
+                .font(.dm(12))
+                .foregroundStyle(Color.dmMuted)
+                .frame(width: m.pt(30), height: m.pt(30))
+                .background(Color.dmHover, in: RoundedRectangle(cornerRadius: m.radius.control, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: m.pt(2)) {
+                Text(record.name)
+                    .font(.dm(13))
+                    .foregroundStyle(Color.dmInk)
+                    .lineLimit(1)
+                Text("\(record.session) · \(record.workspace) · \(SessionShareText.day(record.createdAt))")
+                    .font(.dm(11.5))
+                    .foregroundStyle(Color.dmMuted)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            DMKindLabel(text: record.mode.title)
+                .frame(width: m.pt(90), alignment: .leading)
+            Group {
+                if live {
+                    DMPill(text: "Live until \(SessionShareText.time(record.expiresAt))", color: Color.dmSuccess)
+                } else {
+                    DMPill(text: SessionShareText.ended(record.endReason), color: Color.dmMuted)
+                }
+            }
+            .frame(width: m.pt(150), alignment: .leading)
+            HStack(spacing: m.space.xxs) {
+                if live {
+                    if let url = record.url { DMCopyButton(text: url, title: "Copy link") }
+                    DMButton("Stop sharing", variant: .ghostDanger, size: .small,
+                             isLoading: shares.busy.contains(record.id)) {
+                        Task { await shares.stop(record) }
+                    }
+                }
+            }
+            .frame(width: m.pt(200), alignment: .trailing)
+        }
+        .padding(.horizontal, m.pt(12))
+        .padding(.vertical, m.pt(6))
+        .frame(minHeight: m.pt(54))
+        // A share that ended reads fainter than one still open.
+        .opacity(live ? 1 : 0.6)
+    }
+
+    private var plainBody: some View {
         VStack(alignment: .leading, spacing: m.space.md) {
             HStack {
                 Text("Right-click a session in the sidebar and choose Share… to let someone watch it, or type in it, for a while.")

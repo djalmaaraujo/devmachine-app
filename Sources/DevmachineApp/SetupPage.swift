@@ -369,7 +369,7 @@ struct SetupPage: View {
     /// On floating panels these pages draw the header themselves, because it
     /// carries their buttons.
     static func drawsOwnHeader(_ section: SettingsSection, floating: Bool) -> Bool {
-        floating && [.machines, .packages].contains(section)
+        floating && [.machines, .packages, .shares].contains(section)
     }
 
     /// The Save bar shows where Save has something to write. On floating

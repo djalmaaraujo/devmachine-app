@@ -431,6 +431,30 @@ enum DemoSnapshots {
         return Appearance.clampUIFontScale(value)
     }
 
+    #if DEBUG
+    /// Settings → Shares with something on it: one share open in each mode and two that ended.
+    static var demoShares: [SessionShareRecord] {
+        let now = Date()
+        func share(
+            _ id: String, _ workspace: String, _ session: String, _ name: String, _ mode: SessionShareMode,
+            started: TimeInterval, lasts: TimeInterval, ended: String? = nil
+        ) -> SessionShareRecord {
+            let created = now.addingTimeInterval(-started)
+            return SessionShareRecord(
+                id: id, workspace: workspace, alias: "\(workspace)-devmachine", session: session, name: name, mode: mode,
+                url: "https://share.example.com/s/\(id)", createdAt: created,
+                expiresAt: created.addingTimeInterval(lasts),
+                endedAt: ended == nil ? nil : created.addingTimeInterval(lasts), endReason: ended)
+        }
+        return [
+            share("rad7x2", "acme", "claude", "Payments refactor", .read, started: 720, lasts: 3600),
+            share("k41mzq", "globex", "dashboard", "Dashboard tests", .write, started: 2400, lasts: 7200),
+            share("p9d2ha", "acme", "web", "Dev server", .read, started: 90_000, lasts: 1800, ended: "expired"),
+            share("t3v8cn", "umbrella", "pi", "Docs pairing", .write, started: 180_000, lasts: 900, ended: "revoked"),
+        ]
+    }
+    #endif
+
     /// `DEVMACHINE_DEMO_ONLY=id,id` captures only those screens of the walk.
     static func walk(environment: [String: String] = ProcessInfo.processInfo.environment) -> [Screen] {
         let screens = fullWalk(environment: environment)
@@ -765,6 +789,9 @@ enum DemoSnapshots {
             // `DEVMACHINE_DEMO_SETTINGS=machines` draws another settings page in this frame.
             let named = ProcessInfo.processInfo.environment["DEVMACHINE_DEMO_SETTINGS"].flatMap(SettingsSection.init(rawValue:))
             setupInitialSection = named ?? .healthCheck
+            #if DEBUG
+            if named == .shares { SessionShareStore.shared.seedDemo(demoShares) }
+            #endif
             model.showPage(.setup)
         case "session-defaults":
             setupInitialSection = .harnesses
