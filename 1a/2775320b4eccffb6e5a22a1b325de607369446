@@ -1,0 +1,39 @@
+Sources/DevmachineApp/AddMachinePage.swift
+  s_18f1c106805a76::t_1af10462dfc6a3 411,577
+Sources/DevmachineApp/Chats/ChatsSettingsView.swift
+  s_18f1c106805a76::t_41ead61141dabc 118,140
+Sources/DevmachineApp/Components/DMComponents.swift
+  s_18f1c106805a76::t_a9db0067232685 11-13,19,21,23-28,89-90,134,251-260,263-266
+Sources/DevmachineApp/Components/DMSettingsParts.swift
+  s_18f1c106805a76::t_d8f1650ad35841 1-77
+Sources/DevmachineApp/SetupPage.swift
+  s_18f1c106805a76::t_85d70a24a1ca24 346,348-357,519,522,612-624,626-653,655-661,664,667-671,718,738,740,794,997,1012,1028,1052,1059,1066,1073,1092,1105,1171
+Sources/DevmachineApp/ShortcutsSection.swift
+  s_18f1c106805a76::t_b13e711d12d736 13
+Sources/DevmachineApp/SidebarNav.swift
+  s_18f1c106805a76::t_d2f8040b740b45 131,137-140,154,160,167-211
+Sources/DevmachineApp/Updates/UpdateViews.swift
+  s_18f1c106805a76::t_53e290e00fd4d2 728
+Sources/DevmachineApp/Widgets/Stack/StackHeaderControls.swift
+  s_18f1c106805a76::t_ea0d395cea4d1f 138
+Sources/DevmachineApp/Widgets/Stack/WorkspacesWidgetView.swift
+  s_18f1c106805a76::t_6bff05ce92ca09 18,229-231,281-291,467-472,501,504,507-509,513-520,534-535,537-560,573,584-592
+Sources/DevmachineApp/WorkspacesSettingsView.swift
+  s_18f1c106805a76::t_384ee826463f20 226,755,780
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a2775320b4eccffb6e5a22a1b325de607369446",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
