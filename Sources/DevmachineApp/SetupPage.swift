@@ -727,7 +727,100 @@ struct SetupPage: View {
         }
     }
 
+    @ViewBuilder
     private var harnessesBlock: some View {
+        if floats { floatingHarnessesBlock } else { plainHarnessesBlock }
+    }
+
+    /// On floating panels: one titled card per group, each setting a row
+    /// with its name and note on the left and its control on the right.
+    private var floatingHarnessesBlock: some View {
+        VStack(alignment: .leading, spacing: m.pt(22)) {
+            DMSettingsGroup("Available coding agents") {
+                let activatable = Set(harnessSettingsFacade.activatable(
+                    available: machinesStore.workspacePackageNames).map(\.id))
+                ForEach(harnessSettingsFacade.harnesses) { descriptor in
+                    let canTurnOn = activatable.contains(descriptor.id)
+                    VStack(alignment: .leading, spacing: m.space.xs) {
+                        DMSettingRow(
+                            descriptor.title,
+                            hint: Self.harnessHint(descriptor, canTurnOn: canTurnOn, note: remoteOnlyNote(descriptor.id)),
+                            leading: { ChatHarnessGlyph(harness: descriptor.id, size: 22) },
+                            control: {
+                                if canTurnOn {
+                                    Toggle(isOn: harnessEnabledBinding(descriptor.id)) {
+                                        Text(verbatim: descriptor.title)
+                                    }
+                                    .labelsHidden()
+                                    .toggleStyle(DMSettingsSwitchStyle(bare: true))
+                                    .fixedSize()
+                                }
+                            })
+                        if let message = form.harnessErrors[descriptor.id] {
+                            Text(verbatim: message)
+                                .font(.dm(12))
+                                .foregroundStyle(Color.dmWarning)
+                                .padding(.leading, m.pt(34))
+                        }
+                    }
+                }
+                floatingNote("Turning a coding agent on adds it to the launch choices and to a new workspace's "
+                    + "coding agents. Starting it on this Mac needs its CLI here; a remote workspace "
+                    + "never asks. Every coding agent is recognized in a session either way.")
+            }
+            DMSettingsGroup("Session defaults") {
+                sessionDefaultRows
+                floatingNote("A coding agent or a custom command is typed into the new shell, "
+                    + "exactly as written. Leaving it keeps the session open, and "
+                    + "sessions that already exist are never touched. An empty "
+                    + "custom command opens a plain terminal.")
+            }
+            DMSettingsGroup("In the sidebar") {
+                DMSettingSwitchRow(
+                    "Show coding agent icon in sidebar sessions",
+                    hint: "A session running a coding agent shows its icon before the name. Terminal sessions show none.",
+                    isOn: $form.showsHarnessIcons)
+                DMSettingRow("Icon style") {
+                    Picker("", selection: $form.harnessIconStyle) {
+                        ForEach(HarnessIconStyle.allCases, id: \.self) { style in
+                            Text(verbatim: style.title).tag(style)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+                .disabled(!form.showsHarnessIcons)
+                .opacity(form.showsHarnessIcons ? 1 : 0.5)
+                DMSettingSwitchRow(
+                    "Show a spinner while the agent works", hint: "Works for remote sessions.",
+                    isOn: $form.showsBusySpinner)
+                DMSettingSwitchRow("Show branch or folder", isOn: $form.showsBranch)
+                DMSettingSwitchRow("Show how long the session has run", isOn: $form.showsSessionAge)
+                DMSettingSwitchRow(
+                    "Show a dot when the agent asks for attention",
+                    hint: "Works for remote sessions. Attention needs the agent to ring the terminal bell.",
+                    isOn: $form.showsAttention)
+            }
+        }
+    }
+
+    static func harnessHint(_ descriptor: HarnessDescriptor, canTurnOn: Bool, note: String?) -> String {
+        let detail = canTurnOn
+            ? "Make \(descriptor.shortTitle) available for session defaults and new workspaces."
+            : "Recognized in sessions. No package in this release installs it, so it cannot be turned on."
+        return note.map { "\(detail) \($0)." } ?? detail
+    }
+
+    /// A paragraph under a floating card's rows.
+    private func floatingNote(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.dm(12))
+            .foregroundStyle(Color.dmMuted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var plainHarnessesBlock: some View {
         VStack(alignment: .leading, spacing: m.pt(30)) {
             VStack(alignment: .leading, spacing: m.pt(10)) {
                 settingsHeading("Available coding agents")
@@ -767,50 +860,7 @@ struct SetupPage: View {
 
             VStack(alignment: .leading, spacing: m.pt(10)) {
                 settingsHeading("Session defaults")
-                launchChoicePicker(
-                    title: "Local",
-                    detail: "New local sessions",
-                    savedFor: Workspace.local.alias,
-                    place: .thisMac,
-                    selection: $form.localSessionProgram
-                )
-                if form.operatorSessionEnabled {
-                    launchChoicePicker(
-                        title: "Operator session",
-                        detail: form.operatorProgram == nil
-                            ? "Not chosen yet: its first open asks" : "Your configuration folder",
-                        savedFor: Workspace.operatorSession,
-                        options: operatorLaunchOptions,
-                        selection: Binding(
-                            get: { form.operatorProgram ?? .terminal },
-                            set: { form.operatorProgram = $0 })
-                    )
-                }
-                launchChoicePicker(
-                    title: "Remote fallback",
-                    detail: "New workspaces inherit this choice",
-                    savedFor: RecentCommandStore.remoteFallback,
-                    selection: $form.remoteSessionProgram
-                )
-
-                if model.visibleWorkspaces.isEmpty {
-                    note("Workspace overrides appear for workspaces enabled above.")
-                } else {
-                    ForEach(model.visibleWorkspaces) { workspace in
-                        launchChoicePicker(
-                            title: workspace.name,
-                            detail: workspace.alias,
-                            savedFor: workspace.alias,
-                            showsCommandField: form.workspaceSessionPrograms[workspace.alias] != nil,
-                            selection: workspaceChoiceBinding(workspace.alias)
-                        )
-                        if form.workspaceSessionPrograms[workspace.alias] != nil {
-                            DMButton("Use remote fallback", variant: .link, size: .small) {
-                                form.workspaceSessionPrograms.removeValue(forKey: workspace.alias)
-                            }
-                        }
-                    }
-                }
+                sessionDefaultRows
 
                 note("A coding agent or a custom command is typed into the new shell, "
                     + "exactly as written. Leaving it keeps the session open, and "
@@ -818,6 +868,56 @@ struct SetupPage: View {
                     + "custom command opens a plain terminal.")
             }
             .dmSettingsCard()
+        }
+    }
+
+    /// Where each kind of new session starts: this Mac, the Operator session,
+    /// the remote fallback, then one row per workspace.
+    @ViewBuilder
+    private var sessionDefaultRows: some View {
+        launchChoicePicker(
+            title: "Local",
+            detail: "New local sessions",
+            savedFor: Workspace.local.alias,
+            place: .thisMac,
+            selection: $form.localSessionProgram
+        )
+        if form.operatorSessionEnabled {
+            launchChoicePicker(
+                title: "Operator session",
+                detail: form.operatorProgram == nil
+                    ? "Not chosen yet: its first open asks" : "Your configuration folder",
+                savedFor: Workspace.operatorSession,
+                options: operatorLaunchOptions,
+                selection: Binding(
+                    get: { form.operatorProgram ?? .terminal },
+                    set: { form.operatorProgram = $0 })
+            )
+        }
+        launchChoicePicker(
+            title: "Remote fallback",
+            detail: "New workspaces inherit this choice",
+            savedFor: RecentCommandStore.remoteFallback,
+            selection: $form.remoteSessionProgram
+        )
+
+        if model.visibleWorkspaces.isEmpty {
+            note("Workspace overrides appear for workspaces enabled above.")
+        } else {
+            ForEach(model.visibleWorkspaces) { workspace in
+                launchChoicePicker(
+                    title: workspace.name,
+                    detail: workspace.alias,
+                    savedFor: workspace.alias,
+                    showsCommandField: form.workspaceSessionPrograms[workspace.alias] != nil,
+                    selection: workspaceChoiceBinding(workspace.alias)
+                )
+                if form.workspaceSessionPrograms[workspace.alias] != nil {
+                    DMButton("Use remote fallback", variant: .link, size: .small) {
+                        form.workspaceSessionPrograms.removeValue(forKey: workspace.alias)
+                    }
+                }
+            }
         }
     }
 
@@ -839,13 +939,13 @@ struct SetupPage: View {
         let options = offered ?? launchOptions(on: place)
         return VStack(alignment: .trailing, spacing: m.space.sm) {
             HStack(spacing: m.space.lg) {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: floats ? m.pt(3) : 1) {
                     Text(verbatim: title)
-                        .font(.dm(12))
-                        .foregroundStyle(Color.dmInk.opacity(0.85))
+                        .font(.dm(floats ? 13 : 12, weight: floats ? .medium : .regular))
+                        .foregroundStyle(floats ? Color.dmInk : Color.dmInk.opacity(0.85))
                     Text(verbatim: detail)
-                        .font(.dm(10))
-                        .foregroundStyle(Color.dmInk.opacity(0.4))
+                        .font(.dm(floats ? 12 : 10))
+                        .foregroundStyle(floats ? Color.dmMuted : Color.dmInk.opacity(0.4))
                 }
                 Spacer(minLength: m.space.md)
                 Picker("", selection: Binding(
@@ -871,7 +971,7 @@ struct SetupPage: View {
                 .labelsHidden()
                 .pickerStyle(.menu)
                 .controlSize(.small)
-                .frame(width: m.pt(170))
+                .frame(width: m.pt(floats ? 220 : 170))
             }
             if showsCommandField, case let .custom(command) = selection.wrappedValue {
                 TextField("command to run, e.g. npm run dev", text: Binding(
