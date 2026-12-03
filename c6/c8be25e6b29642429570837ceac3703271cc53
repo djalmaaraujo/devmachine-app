@@ -1,0 +1,27 @@
+Sources/DevmachineApp/Widgets/CanvasResizeLayer.swift
+  s_18f1c106805a76::t_2f181d006fd9ef 1-123
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_0358b730defac0 357-372,414-427
+Sources/DevmachineCore/Widgets/CanvasResizeZones.swift
+  s_18f1c106805a76::t_538aef8f256c27 1-55
+Tests/DevmachineAppTests/WidgetChromeMoveTests.swift
+  s_18f1c106805a76::t_0deffbb426e71f 29
+Tests/DevmachineCoreTests/Widgets/CanvasResizeZonesTests.swift
+  s_18f1c106805a76::t_aecfdda8f95554 1-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6c8be25e6b29642429570837ceac3703271cc53",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
