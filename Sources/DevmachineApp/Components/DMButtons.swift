@@ -101,6 +101,8 @@ private struct DMChipButtonBody: View {
     let configuration: ButtonStyleConfiguration
     let selected: Bool?
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hovering = false
 
     var body: some View {
@@ -111,8 +113,15 @@ private struct DMChipButtonBody: View {
             .background(fill, in: RoundedRectangle(cornerRadius: m.radius.keyCap))
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.7 : 1)
+            // On floating panels a chip lifts under the pointer and gives under the press.
+            .scaleEffect(lively && configuration.isPressed ? 0.97 : 1)
+            .offset(y: lively && hovering && !configuration.isPressed ? -1 : 0)
+            .animation(lively ? .easeOut(duration: 0.18) : nil, value: hovering)
+            .animation(lively ? .easeOut(duration: 0.1) : nil, value: configuration.isPressed)
             .onHover { hovering = $0 }
     }
+
+    private var lively: Bool { floats && !reduceMotion }
 
     private var fill: Color {
         if selected == true { return .dmActive }

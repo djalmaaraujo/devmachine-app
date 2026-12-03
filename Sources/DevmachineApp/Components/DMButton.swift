@@ -141,6 +141,7 @@ private struct DMButtonBody: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.isFocused) private var isFocused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.floatingPanels) private var floats
     @Environment(\.dmMetrics) private var m
     @State private var hovering = false
 
@@ -190,6 +191,9 @@ private struct DMButtonBody: View {
             }
             .contentShape(shape)
             .opacity(look.opacity)
+            // On floating panels a button gives a little under the press.
+            .scaleEffect(floats && !reduceMotion && isEnabled && configuration.isPressed ? (style.iconOnly ? 0.94 : 0.98) : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: configuration.isPressed)
             .onHover { inside in
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) { hovering = inside }
             }
