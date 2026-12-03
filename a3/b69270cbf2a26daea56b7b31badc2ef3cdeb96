@@ -1,0 +1,35 @@
+Sources/DevmachineApp/Chats/ChatsView.swift
+  s_18f1c106805a76::t_5fd17b8f103483 18,21,32,34
+Sources/DevmachineApp/Chats/SidebarChrome.swift
+  s_18f1c106805a76::t_2cbf3a355d8bc5 189-198
+Sources/DevmachineApp/Components/DMWindowPanel.swift
+  s_18f1c106805a76::t_c849567f2c141a 1-117
+Sources/DevmachineApp/ContentView.swift
+  s_18f1c106805a76::t_93454459483b31 79-80,282,292-293,304-315,369,383
+Sources/DevmachineApp/DemoSnapshots.swift
+  s_18f1c106805a76::t_fcaec4e4437013 514-521
+Sources/DevmachineApp/Scheduled/ScheduleModeView.swift
+  s_18f1c106805a76::t_6ad7ada7a940e9 14,17,21,23
+Sources/DevmachineApp/SettingsPageDraft.swift
+  s_18f1c106805a76::t_e84aa2be5504b1 45
+Sources/DevmachineApp/SetupPage.swift
+  s_18f1c106805a76::t_364c4230bcbad6 136,422,960-973,1413
+Sources/DevmachineCore/AppSettings.swift
+  s_18f1c106805a76::t_b3ae4bb8c751ce 116-119,200,235,261,302,369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a3b69270cbf2a26daea56b7b31badc2ef3cdeb96",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
