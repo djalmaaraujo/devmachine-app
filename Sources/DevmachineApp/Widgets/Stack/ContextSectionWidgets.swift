@@ -21,6 +21,88 @@ enum ContextSectionLead {
     }
 }
 
+/// The four lists of what a session is running, and how many each holds.
+enum ContextActivity {
+    static let kinds: [StackAppViewKind] = [.monitors, .shells, .subAgents, .todo]
+
+    static func count(_ kind: StackAppViewKind, in state: ContextState) -> Int {
+        switch kind {
+        case .monitors: state.monitors.count
+        case .shells: state.shells.count
+        case .subAgents: state.agents.count
+        case .todo: state.plan.map { max(0, $0.total - $0.done) } ?? 0
+        default: 0
+        }
+    }
+
+    /// A finished plan still has its list to show.
+    static func hasPlan(_ kind: StackAppViewKind, in state: ContextState) -> Bool {
+        kind == .todo && state.plan != nil
+    }
+
+    static func title(_ kind: StackAppViewKind) -> String {
+        switch kind {
+        case .monitors: "Monitors"
+        case .shells: "Shells"
+        case .subAgents: "Sub-agents"
+        case .todo: "To-do"
+        default: ""
+        }
+    }
+
+    static func hint(_ kind: StackAppViewKind) -> String {
+        switch kind {
+        case .monitors: "Monitors show here while they run"
+        case .shells: "Shells the agent opened show here"
+        case .subAgents: "Sub-agents show here while they run"
+        case .todo: "What is left on the agent's to-do"
+        default: ""
+        }
+    }
+}
+
+/// One row of four counters, in place of four empty lists.
+private struct ContextActivityStrip: View {
+    let state: ContextState
+    @Environment(\.dmMetrics) private var m
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(ContextActivity.kinds, id: \.self) { kind in
+                ContextActivityCell(count: ContextActivity.count(kind, in: state), title: ContextActivity.title(kind))
+                    .help(ContextActivity.hint(kind))
+            }
+        }
+        .padding(.horizontal, m.pt(12))
+        .padding(.vertical, m.pt(7))
+    }
+}
+
+private struct ContextActivityCell: View {
+    let count: Int
+    let title: String
+    @Environment(\.dmMetrics) private var m
+    @State private var hovering = false
+
+    var body: some View {
+        VStack(spacing: m.pt(2)) {
+            Text(verbatim: "\(count)")
+                .font(.dm(17, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(count > 0 ? Color.dmInk : Color.dmMuted.opacity(0.7))
+            Text(title)
+                .font(.dm(11))
+                .foregroundStyle(Color.dmMuted)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, m.pt(9))
+        .padding(.bottom, m.pt(8))
+        .background(hovering ? Color.dmHover : .clear, in: RoundedRectangle(cornerRadius: m.pt(9), style: .continuous))
+        .onHover { hovering = $0 }
+    }
+}
+
 /// One context section as a stack widget. The sections are the panel's own
 /// code; while nothing has been read, the board's first one (the lead)
 /// shows the panel's status view and the others draw nothing.
@@ -32,19 +114,30 @@ struct ContextSectionWidgetView: View {
     @Environment(\.dmMetrics) private var m
     @EnvironmentObject private var model: AppModel
     @Environment(\.stackFillHeight) private var fillHeight
+    @Environment(\.floatingPanels) private var floats
+    @Environment(\.dmSectionTile) private var tile
 
     private var isLead: Bool { ContextSectionLead.isLead(kind, preceding: preceding, state: store.state) }
 
+    /// On floating cards the four running lists share one row of counters,
+    /// drawn by the first of them on the board, and a list with nothing in
+    /// it draws nothing more.
+    private var strips: Bool { floats && tile != nil && ContextActivity.kinds.contains(kind) }
+    private var leadsActivity: Bool { !preceding.contains { ContextActivity.kinds.contains($0) } }
+
     var body: some View {
-        if let state = store.state, ContextSectionLead.draws(kind, state: state) {
-            section(state)
-                .overlay(alignment: .topTrailing) {
-                    if isLead {
-                        DMAgeLabel(since: store.stateReadAt, staleAfter: 30)
-                            .padding(.horizontal, m.pt(14))
-                            .padding(.top, m.space.sm)
-                    }
+        if let state = store.state, strips {
+            VStack(alignment: .leading, spacing: 0) {
+                if leadsActivity { ContextActivityStrip(state: state) }
+                if ContextActivity.count(kind, in: state) > 0 || ContextActivity.hasPlan(kind, in: state) {
+                    aged(section(state))
+                } else {
+                    StackEmptyWidgetHeader()
                 }
+            }
+            .transition(.opacity)
+        } else if let state = store.state, ContextSectionLead.draws(kind, state: state) {
+            aged(section(state))
                 .transition(.opacity)
         } else if store.state == nil, isLead {
             VStack(spacing: 0) { contextStatus }
@@ -53,6 +146,16 @@ struct ContextSectionWidgetView: View {
                 .clipped()
         } else {
             StackEmptyWidgetHeader()
+        }
+    }
+
+    private func aged(_ content: some View) -> some View {
+        content.overlay(alignment: .topTrailing) {
+            if isLead {
+                DMAgeLabel(since: store.stateReadAt, staleAfter: 30)
+                    .padding(.horizontal, m.pt(14))
+                    .padding(.top, m.space.sm)
+            }
         }
     }
 
