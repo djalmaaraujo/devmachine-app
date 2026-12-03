@@ -1,0 +1,27 @@
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_7388ddd0b0a5a5 407,552-554,557-558,563-565,568-569
+Sources/DevmachineApp/Widgets/WidgetChromeView.swift
+  s_18f1c106805a76::t_e20c34337ab173 15-43,86,228,355-386
+Sources/DevmachineCore/Widgets/CanvasLayout.swift
+  s_18f1c106805a76::t_75c1803f4b8d0c 160-183,344-353
+Tests/DevmachineAppTests/WidgetChromeMoveTests.swift
+  s_18f1c106805a76::t_540e3bb8e7644a 29
+Tests/DevmachineCoreTests/Widgets/CanvasLayoutTests.swift
+  s_18f1c106805a76::t_8a464f652ab4ee 236-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2199473a6be54dac34d0149fa10616b9bae727ce",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
