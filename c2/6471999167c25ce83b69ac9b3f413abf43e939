@@ -1,0 +1,21 @@
+Sources/DevmachineApp/Components/DMButton.swift
+  s_18f1c106805a76::t_b2e58713e16dbd 144,194-196
+Sources/DevmachineApp/Components/DMButtons.swift
+  s_18f1c106805a76::t_4786b7d8d8802d 104-105,116-120,124-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c26471999167c25ce83b69ac9b3f413abf43e939",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
