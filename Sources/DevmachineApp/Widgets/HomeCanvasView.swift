@@ -404,7 +404,7 @@ private struct BoardCanvasLayer: View {
             title: title(widget, resolution), size: display.size, editable: store.canEdit,
             onMoveChanged: { moveChanged(widget, translation: $0, board: board) },
             onMoveEnded: { moveEnded(widget) },
-            onResizeChanged: { resizeChanged(widget, translation: $0, board: board, resolution: resolution) },
+            onResizeChanged: { resizeChanged(widget, translation: $0, edges: $1, board: board, resolution: resolution) },
             onResizeEnded: { resizeEnded(widget, resolution: resolution) },
             onFront: { controller.bringToFront(widget.id) },
             onPreset: { controller.setPreset(widget.id, preset: $0) },
@@ -549,19 +549,24 @@ private struct BoardCanvasLayer: View {
         controller.bringToFront(widget.id)
     }
 
-    private func resizeChanged(_ widget: BoardWidget, translation: CGSize, board: Board, resolution: WidgetResolution?) {
+    private func resizeChanged(
+        _ widget: BoardWidget, translation: CGSize, edges: CanvasEdges, board: Board, resolution: WidgetResolution?
+    ) {
         guard store.canEdit else { return }
         let start = dragStart(widget, board: board)
-        let delta = CanvasLayout.toBoard(translation, scale: scale)
-        let width = Double(start.w) + delta.width, height = Double(start.h) + delta.height
+        let asked = CanvasLayout.dragged(start, by: CanvasLayout.toBoard(translation, scale: scale), edges: edges)
+        let width = asked.width, height = asked.height
         if grows(resolution) {
             let content = contentHeights[widget.id] ?? start.h
             let result = CanvasLayout.resizedGrowing(
                 start, width: width, height: height, content: content, minimum: minimum(resolution))
-            let frame = CanvasBounds.fitted(result.frame, minimum: minimum(resolution), in: boardVisible, capsHeight: false)
+            let frame = CanvasBounds.fitted(
+                CanvasLayout.anchored(result.frame, to: start, edges: edges),
+                minimum: minimum(resolution), in: boardVisible, capsHeight: false)
             drag = CanvasDrag(id: widget.id, start: start, frame: frame, guides: [], auto: result.auto)
         } else {
-            let frame = CanvasLayout.resized(start, width: width, height: height, minimum: minimum(resolution))
+            let frame = CanvasLayout.anchored(
+                CanvasLayout.resized(start, width: width, height: height, minimum: minimum(resolution)), to: start, edges: edges)
             drag = CanvasDrag(
                 id: widget.id, start: start, frame: CanvasBounds.fitted(frame, minimum: minimum(resolution), in: boardVisible),
                 guides: [])

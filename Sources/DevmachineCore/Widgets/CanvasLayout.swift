@@ -157,6 +157,30 @@ public enum CanvasLayout {
         sizes.first { presetSize($0, contract: contract) == size } ?? BoardWidget.customSize
     }
 
+    /// A resize held by the left or the top edge keeps the opposite edge
+    /// where it was, and stops at the canvas's left and top.
+    public static func anchored(_ resized: BoardFrame, to start: BoardFrame, edges: CanvasEdges) -> BoardFrame {
+        var frame = resized
+        if edges.contains(.left) {
+            let right = start.x + start.w
+            frame.x = max(0, right - frame.w)
+            frame.w = right - frame.x
+        }
+        if edges.contains(.top) {
+            let bottom = start.y + start.h
+            frame.y = max(0, bottom - frame.h)
+            frame.h = bottom - frame.y
+        }
+        return frame
+    }
+
+    /// The size a drag of `delta` on these edges asks for, before snapping.
+    public static func dragged(_ start: BoardFrame, by delta: CGSize, edges: CanvasEdges) -> CGSize {
+        let across = edges.contains(.left) ? -delta.width : edges.contains(.right) ? delta.width : 0
+        let down = edges.contains(.top) ? -delta.height : edges.contains(.bottom) ? delta.height : 0
+        return CGSize(width: Double(start.w) + across, height: Double(start.h) + down)
+    }
+
     public static func resized(_ frame: BoardFrame, width: Double, height: Double, minimum: CanvasSize) -> BoardFrame {
         BoardFrame(x: frame.x, y: frame.y, w: max(minimum.w, snapped(width)), h: max(minimum.h, snapped(height)))
     }
@@ -316,4 +340,14 @@ public enum CanvasLayout {
         guard scale > 0 else { return translation }
         return CGSize(width: translation.width / scale, height: translation.height / scale)
     }
+}
+
+/// The edges of a widget a resize holds: one for a side, two for a corner.
+public struct CanvasEdges: OptionSet, Hashable, Sendable {
+    public let rawValue: Int
+    public init(rawValue: Int) { self.rawValue = rawValue }
+    public static let left = CanvasEdges(rawValue: 1)
+    public static let right = CanvasEdges(rawValue: 2)
+    public static let top = CanvasEdges(rawValue: 4)
+    public static let bottom = CanvasEdges(rawValue: 8)
 }

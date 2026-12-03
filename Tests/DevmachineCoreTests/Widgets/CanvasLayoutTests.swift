@@ -233,4 +233,24 @@ final class CanvasLayoutTests: XCTestCase {
         XCTAssertEqual(CanvasLayout.aligned(stored, from: 1000, to: 1000), ["a": 333])
         XCTAssertEqual(CanvasLayout.aligned(stored, from: 0, to: 1000), ["a": 333])
     }
+
+    func testAResizeHeldByTheLeftOrTheTopKeepsTheOppositeEdge() {
+        let start = BoardFrame(x: 240, y: 120, w: 336, h: 168)
+        let minimum = CanvasSize(w: 160, h: 160)
+        let asked = CanvasLayout.dragged(start, by: CGSize(width: -48, height: -24), edges: [.left, .top])
+        XCTAssertEqual(asked, CGSize(width: 384, height: 192))
+        let wider = CanvasLayout.anchored(
+            CanvasLayout.resized(start, width: asked.width, height: asked.height, minimum: minimum), to: start, edges: [.left, .top])
+        XCTAssertEqual(wider, BoardFrame(x: 192, y: 96, w: 384, h: 192))
+
+        let far = CanvasLayout.dragged(start, by: CGSize(width: -900, height: 0), edges: [.left])
+        let stopped = CanvasLayout.anchored(
+            CanvasLayout.resized(start, width: far.width, height: far.height, minimum: minimum), to: start, edges: [.left])
+        XCTAssertEqual(stopped, BoardFrame(x: 0, y: 120, w: 576, h: 168))
+
+        let right = CanvasLayout.dragged(start, by: CGSize(width: 48, height: 500), edges: [.right])
+        XCTAssertEqual(right, CGSize(width: 384, height: 168))
+        let same = CanvasLayout.resized(start, width: right.width, height: right.height, minimum: minimum)
+        XCTAssertEqual(CanvasLayout.anchored(same, to: start, edges: [.right]), BoardFrame(x: 240, y: 120, w: 384, h: 168))
+    }
 }
