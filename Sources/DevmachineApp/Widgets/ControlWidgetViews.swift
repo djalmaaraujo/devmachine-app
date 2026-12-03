@@ -170,6 +170,7 @@ struct ButtonGridView: View {
                             size: cell, hold: button.hold, isCell: true, onRetry: { onAction(button.key) },
                             action: { onAction(button.key) })
                             .disabled(busy && status != .running)
+                            .demoClickTarget("button:\(button.label ?? button.key)")
                     }
                 }
             }

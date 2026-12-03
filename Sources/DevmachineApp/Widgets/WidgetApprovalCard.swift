@@ -46,7 +46,14 @@ enum SourceWidgetCardMode: Equatable {
 
     /// The controller answers `notNeeded` for an id it has not been given
     /// yet, so a source that needs approval shows the card until it has.
-    static func of(approval: ApprovalState, needsApproval: Bool, isDemo: Bool, viewKind: String) -> SourceWidgetCardMode {
+    ///
+    /// `isSeeded` counts only in demo mode: a demo draws invented answers
+    /// and runs nothing, so it has nothing to ask about. Anywhere else the
+    /// approval decides, whatever `isSeeded` says.
+    static func of(
+        approval: ApprovalState, needsApproval: Bool, isDemo: Bool, viewKind: String, isSeeded: Bool = false
+    ) -> SourceWidgetCardMode {
+        if isDemo, isSeeded { return .content }
         guard approval.canRun, !(needsApproval && approval == .notNeeded) else { return .approval }
         return isDemo && viewKind != "web" && viewKind != ControlViews.launcher ? .demo : .content
     }
@@ -181,7 +188,7 @@ struct SourceWidgetCard: View {
         let approval = controller.approvalState(id)
         switch SourceWidgetCardMode.of(
             approval: approval, needsApproval: source.needsApproval, isDemo: controller.isDemoMode,
-            viewKind: source.view.kind
+            viewKind: source.view.kind, isSeeded: controller.isDemoSeeded(id)
         ) {
         case .approval:
             let shown = Self.shownHash(approval)

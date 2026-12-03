@@ -62,8 +62,9 @@ final class PRStore: ObservableObject {
         }
     }
 
-    private func seedDemo() {
-        let prs = DemoData.pullRequests
+    /// Demo mode's pull requests; a demo walk shows its own for a while.
+    func seedDemo(_ prs: [PullRequest] = DemoData.pullRequests) {
+        guard DemoMode.isActive else { return }
         forest = buildStackForest(prs)
         owners = [allOwnersSentinel] + Set(prs.map(\.owner)).sorted()
         openCount = prs.count

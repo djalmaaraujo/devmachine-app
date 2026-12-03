@@ -165,6 +165,7 @@ struct HomePageDots: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .demoClickTarget("home:page:\(page.title)")
         .offset(x: dragged == page ? dragOffset : 0)
         .zIndex(dragged == page ? 1 : 0)
         .simultaneousGesture(reorder(page))
