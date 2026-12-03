@@ -16,6 +16,7 @@ struct WorkspacesWidgetView: View {
     @ObservedObject private var shares = SessionShareStore.shared
     @State private var dragging: SidebarDragItem?
     @Environment(\.floatingPanels) private var floats
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Group {
@@ -29,6 +30,13 @@ struct WorkspacesWidgetView: View {
         }
         .animation(.easeOut(duration: 0.2), value: model.hasLoadedWorkspaces)
         .animation(.easeOut(duration: 0.2), value: model.answeredAliases)
+        .animation(floats && !reduceMotion ? .easeOut(duration: 0.25) : nil, value: collapsedGroups)
+    }
+
+    /// Which groups are folded, so floating panels can ease a group open
+    /// and shut.
+    private var collapsedGroups: [Bool] {
+        model.sidebarWorkspaces.map { model.workspaceCollapse.isCollapsed($0.alias) }
     }
 
     private var workspaceList: some View {
