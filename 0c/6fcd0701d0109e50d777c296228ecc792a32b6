@@ -1,0 +1,29 @@
+Sources/DevmachineApp/Components/DMComponents.swift
+  s_b554e9d055a419::t_9df4946d329c0b 14-16,19-55,63,132-133,177
+Sources/DevmachineApp/Widgets/Stack/WorkspacesWidgetView.swift
+  s_18f1c106805a76::t_c80e7900b38aea 535-536
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c6fcd0701d0109e50d777c296228ecc792a32b6",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "unknown"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    },
+    "s_b554e9d055a419": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cde61052-13a6-4a9b-bd2e-a07fb7f410f9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
