@@ -4,12 +4,25 @@ import SwiftUI
 /// family.
 private struct DMToastChrome: ViewModifier {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
 
     func body(content: Content) -> some View {
-        content
-            .padding(m.space.lg)
-            .dmGlass(radius: DMRadius.toast)
-            .shadow(radius: m.pt(10), y: m.pt(3))
+        if floats {
+            // A raised card that barely lets the window through, lifted well
+            // off it: the corner stack reads as one more floating panel.
+            let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+            content
+                .padding(EdgeInsets(top: m.pt(14), leading: m.pt(14), bottom: m.pt(12), trailing: m.pt(14)))
+                .background(Color.dmRaised.opacity(0.92), in: shape)
+                .dmGlass(in: shape)
+                .shadow(color: Color.dmShade.opacity(0.5), radius: m.pt(22), y: m.pt(14))
+                .environment(\.floatingPanels, true)
+        } else {
+            content
+                .padding(m.space.lg)
+                .dmGlass(radius: DMRadius.toast)
+                .shadow(radius: m.pt(10), y: m.pt(3))
+        }
     }
 }
 
@@ -42,6 +55,7 @@ struct DMJobCard<Footer: View>: View {
     typealias Status = DMJobStatus
 
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
 
     let title: String
     let status: Status
@@ -54,8 +68,8 @@ struct DMJobCard<Footer: View>: View {
             HStack(alignment: .firstTextBaseline, spacing: m.space.md) {
                 statusIcon
                 Text(verbatim: title)
-                    .font(.dm(12, weight: .semibold))
-                    .foregroundStyle(Color.dmRowText)
+                    .font(.dm(floats ? 13 : 12, weight: .semibold))
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: m.space.xs)
                 if let onClose, status != .running {
@@ -64,7 +78,7 @@ struct DMJobCard<Footer: View>: View {
                 }
             }
             if !steps.isEmpty {
-                VStack(alignment: .leading, spacing: m.pt(5)) {
+                VStack(alignment: .leading, spacing: m.pt(floats ? 9 : 5)) {
                     ForEach(steps) { step in stepRow(step) }
                 }
             }
@@ -90,16 +104,16 @@ struct DMJobCard<Footer: View>: View {
     }
 
     private func stepRow(_ step: DMJobStep) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: m.pt(7)) {
+        HStack(alignment: .firstTextBaseline, spacing: m.pt(floats ? 9 : 7)) {
             stepIcon(step.state)
-                .frame(width: m.pt(12))
+                .frame(width: m.pt(floats ? 16 : 12))
             VStack(alignment: .leading, spacing: m.space.xxs) {
                 Text(verbatim: step.title)
-                    .font(.dm(11.5))
+                    .font(.dm(floats ? 12.5 : 11.5))
                     .foregroundStyle(step.state == .waiting || step.state == .skipped ? Color.dmMuted : Color.dmRowText)
                 if let detail = step.detail {
                     Text(verbatim: detail)
-                        .font(.dm(10.5))
+                        .font(.dm(floats ? 11.5 : 10.5))
                         .foregroundStyle(Color.dmMuted)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -116,7 +130,9 @@ struct DMJobCard<Footer: View>: View {
         case .running:
             ProgressView().controlSize(.mini).scaleEffect(0.8)
         case .done:
-            Image(systemName: "checkmark").foregroundStyle(Color.dmSuccess).font(.dm(10, weight: .semibold))
+            Image(systemName: floats ? "checkmark.circle.fill" : "checkmark")
+                .foregroundStyle(Color.dmSuccess)
+                .font(.dm(floats ? 13 : 10, weight: .semibold))
         case .attention:
             Image(systemName: "exclamationmark.circle").foregroundStyle(Color.dmWarning).font(.dm(10))
         case .failed:

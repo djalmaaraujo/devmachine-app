@@ -19,6 +19,7 @@ struct MachineJobToast: View {
     let startsFull: Bool
     var actions: Actions
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(10)) {
@@ -56,8 +57,8 @@ struct MachineJobToast: View {
         HStack(alignment: .firstTextBaseline, spacing: m.space.md) {
             statusIcon
             Text(verbatim: title)
-                .font(.dm(12, weight: .semibold))
-                .foregroundStyle(Color.dmRowText)
+                .font(.dm(floats ? 13 : 12, weight: .semibold))
+                .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: m.space.xs)
             if isOver {
@@ -135,7 +136,7 @@ struct MachineJobToast: View {
 
     private func muted(_ text: String) -> some View {
         Text(verbatim: text)
-            .font(.dm(11))
+            .font(.dm(floats ? 11.5 : 11))
             .foregroundStyle(Color.dmMuted)
             .fixedSize(horizontal: false, vertical: true)
     }

@@ -221,6 +221,7 @@ struct UpdateBanner: View {
     @EnvironmentObject private var updates: UpdateController
     @EnvironmentObject private var model: AppModel
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
 
     var body: some View {
         if updates.availableRelease != nil {
@@ -232,10 +233,10 @@ struct UpdateBanner: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: m.space.xxs) {
                         Text(verbatim: updates.appCardTitle)
-                            .font(.dm(12, weight: .semibold))
+                            .font(.dm(floats ? 13 : 12, weight: .semibold))
                             .fixedSize(horizontal: false, vertical: true)
                         Text(verbatim: "Your sessions keep running.")
-                            .font(.dm(11))
+                            .font(.dm(floats ? 11.5 : 11))
                             .foregroundStyle(Color.dmMuted)
                     }
                 }
@@ -251,9 +252,7 @@ struct UpdateBanner: View {
                 }
             }
             .frame(width: m.card.banner, alignment: .leading)
-            .padding(m.space.lg)
-            .dmGlass(radius: DMRadius.toast)
-            .shadow(radius: m.pt(10), y: m.pt(3))
+            .dmToastChrome()
         }
     }
 }
@@ -376,6 +375,7 @@ struct UpdateToastHeader: View {
     let title: String
     let note: String
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
 
     var body: some View {
         HStack(alignment: .top, spacing: m.row.horizontal) {
@@ -385,10 +385,10 @@ struct UpdateToastHeader: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: m.space.xxs) {
                 Text(verbatim: title)
-                    .font(.dm(12, weight: .semibold))
+                    .font(.dm(floats ? 13 : 12, weight: .semibold))
                     .fixedSize(horizontal: false, vertical: true)
                 Text(verbatim: note)
-                    .font(.dm(11))
+                    .font(.dm(floats ? 11.5 : 11))
                     .foregroundStyle(Color.dmMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -461,9 +461,89 @@ struct PackagesUpdateBanner: View {
 /// the relaunch: a new app never starts against a CLI it needs to be newer.
 struct UpdateDialog: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     @EnvironmentObject private var updates: UpdateController
 
     var body: some View {
+        if floats, let content = updates.dialogContent {
+            DMDialogShell(
+                systemImage: "sparkles", title: content.title, subtitle: content.subtitle,
+                showsFooter: floatingActions != .none
+            ) {
+                if !content.notes.isEmpty {
+                    VStack(alignment: .leading, spacing: m.space.md) {
+                        DMDialogGroupLabel(text: "What's new")
+                        ViewThatFits(in: .vertical) {
+                            notes(content.notes)
+                            ScrollView { notes(content.notes) }
+                        }
+                        .frame(maxHeight: m.pt(180))
+                    }
+                }
+                UnifiedUpdateStepsView()
+                if let command = content.homebrewCommand {
+                    DMDialogField(label: "Installed with Homebrew. The app runs this for you:") {
+                        DMCommandBlock(command)
+                    }
+                }
+                DMDialogHint(text: content.sessionsNote)
+                state(content)
+            } footerTrailing: {
+                floatingButtons(content)
+            }
+        } else {
+            joinedBody
+        }
+    }
+
+    /// Which buttons the footer bar holds, for the state the update is in.
+    private enum FloatingActions: Equatable {
+        case none, tools, close, restart, manualMove(URL), install
+    }
+
+    private var floatingActions: FloatingActions {
+        switch updates.toolsStep {
+        case .running: return .none
+        case .failed where updates.phase == .idle: return .tools
+        case .needsManualUpdate where updates.phase == .idle: return .tools
+        default: break
+        }
+        switch updates.phase {
+        case .failed: return .close
+        case .restartNeeded: return .restart
+        case .manualMove(let app): return .manualMove(app)
+        case .idle: return .install
+        default: return .none
+        }
+    }
+
+    @ViewBuilder
+    private func floatingButtons(_ content: UpdateDialogContent) -> some View {
+        switch floatingActions {
+        case .none:
+            EmptyView()
+        case .tools:
+            DMButton("Cancel", variant: .ghost) { close() }
+                .keyboardShortcut(.cancelAction)
+            DMButton(UnifiedUpdateContent.updateOnlyTheAppTitle) { updateOnlyTheApp() }
+        case .close:
+            DMButton("Close", variant: .ghost) { close() }
+        case .restart:
+            DMButton("Close", variant: .ghost) { close() }
+            DMButton(UpdateDialogContent.quitAndReopenTitle) { updates.quitAndReopen() }
+                .keyboardShortcut(.defaultAction)
+        case .manualMove(let app):
+            DMButton("Close", variant: .ghost) { close() }
+            DMButton("Show in Finder") { revealInFinder(app) }
+        case .install:
+            DMButton("Cancel", variant: .ghost) { close() }
+                .keyboardShortcut(.cancelAction)
+            DMButton(updates.canInstallInPlace ? content.primaryTitle : "Open Release Page") { start() }
+                .keyboardShortcut(.defaultAction)
+        }
+    }
+
+    private var joinedBody: some View {
         VStack(alignment: .leading, spacing: m.pt(14)) {
             if let content = updates.dialogContent {
                 VStack(alignment: .leading, spacing: m.pt(3)) {
@@ -529,29 +609,35 @@ struct UpdateDialog: View {
         switch updates.phase {
         case .failed(let error):
             DMErrorStateView(state: error, retry: { Task { await updates.install() } })
-            HStack {
-                Spacer()
-                DMButton("Close", variant: .outline) { close() }
+            if !floats {
+                HStack {
+                    Spacer()
+                    DMButton("Close", variant: .outline) { close() }
+                }
             }
         case .restartNeeded(let version):
             Text(verbatim: UpdateDialogContent.restartNeeded(version: version))
                 .font(.dm(11.5))
                 .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Spacer()
-                DMButton("Close", variant: .outline) { close() }
-                DMButton(UpdateDialogContent.quitAndReopenTitle) { updates.quitAndReopen() }
-                    .keyboardShortcut(.defaultAction)
+            if !floats {
+                HStack {
+                    Spacer()
+                    DMButton("Close", variant: .outline) { close() }
+                    DMButton(UpdateDialogContent.quitAndReopenTitle) { updates.quitAndReopen() }
+                        .keyboardShortcut(.defaultAction)
+                }
             }
         case .manualMove(let app):
             Text(verbatim: "Devmachine cannot write to its own folder. Move the new app into Applications, "
                 + "replacing the old one, then open it.")
                 .font(.dm(11.5))
                 .fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Spacer()
-                DMButton("Close", variant: .outline) { close() }
-                DMButton("Show in Finder") { revealInFinder(app) }
+            if !floats {
+                HStack {
+                    Spacer()
+                    DMButton("Close", variant: .outline) { close() }
+                    DMButton("Show in Finder") { revealInFinder(app) }
+                }
             }
         case .idle:
             if updates.canInstallInPlace {
@@ -595,12 +681,15 @@ struct UpdateDialog: View {
         close()
     }
 
+    @ViewBuilder
     private func toolsStepButtons() -> some View {
-        HStack {
-            Spacer()
-            DMButton("Cancel", variant: .outline) { close() }
-                .keyboardShortcut(.cancelAction)
-            DMButton(UnifiedUpdateContent.updateOnlyTheAppTitle) { updateOnlyTheApp() }
+        if !floats {
+            HStack {
+                Spacer()
+                DMButton("Cancel", variant: .outline) { close() }
+                    .keyboardShortcut(.cancelAction)
+                DMButton(UnifiedUpdateContent.updateOnlyTheAppTitle) { updateOnlyTheApp() }
+            }
         }
     }
 
@@ -609,13 +698,16 @@ struct UpdateDialog: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
     private func buttons(primary: String, action: @escaping () -> Void) -> some View {
-        HStack {
-            Spacer()
-            DMButton("Cancel", variant: .outline) { close() }
-                .keyboardShortcut(.cancelAction)
-            DMButton(primary, action: action)
-                .keyboardShortcut(.defaultAction)
+        if !floats {
+            HStack {
+                Spacer()
+                DMButton("Cancel", variant: .outline) { close() }
+                    .keyboardShortcut(.cancelAction)
+                DMButton(primary, action: action)
+                    .keyboardShortcut(.defaultAction)
+            }
         }
     }
 
