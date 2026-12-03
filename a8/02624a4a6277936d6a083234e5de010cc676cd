@@ -1,0 +1,19 @@
+Sources/DevmachineApp/StatsView.swift
+  s_18f1c106805a76::t_1797659171d902 18,48-49,68-70,164-189,194-204,379-411,427
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a802624a4a6277936d6a083234e5de010cc676cd",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
