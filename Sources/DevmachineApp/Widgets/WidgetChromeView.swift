@@ -12,35 +12,6 @@ enum WidgetChromeLayout {
     static let menuArea = CGSize(width: 24, height: moveStrip)
     static let pillHeight = DMControlHeight.small
     static let resizeCorner = DMHitSize.regular
-    /// The unseen band along an edge that resizes the card: most of it lies
-    /// outside the card, so it is easy to catch and takes little of the content.
-    static let resizeBand: CGFloat = 12
-    static let resizeBandInside: CGFloat = 4
-    /// The top has no band of its own: it moves the card. Its corners resize.
-    static let resizeZones: [CanvasEdges] = [
-        [.left], [.right], [.bottom], [.left, .bottom], [.right, .bottom], [.left, .top], [.right, .top],
-    ]
-
-    /// Where the band of these edges lies, in the card's own coordinates.
-    static func resizeZone(_ edges: CanvasEdges, card: CGSize, band: CGFloat, inside: CGFloat, corner: CGFloat) -> CGRect {
-        let out = band - inside, reach = corner - out
-        let isCorner = edges.intersection([.left, .right]) != [] && edges.intersection([.top, .bottom]) != []
-        var rect = CGRect(x: -out, y: -out, width: card.width + 2 * out, height: card.height + 2 * out)
-        if isCorner {
-            rect.size = CGSize(width: corner, height: corner)
-            if edges.contains(.right) { rect.origin.x = card.width - reach }
-            if edges.contains(.bottom) { rect.origin.y = card.height - reach }
-            return rect
-        }
-        if edges == [.left] || edges == [.right] {
-            rect.size.width = band
-            if edges == [.right] { rect.origin.x = card.width - inside }
-            return rect.insetBy(dx: 0, dy: corner)
-        }
-        rect.size.height = band
-        if edges == [.bottom] { rect.origin.y = card.height - inside }
-        return rect.insetBy(dx: corner, dy: 0)
-    }
     /// The top of every card drags it, error and placeholder cards included,
     /// so a card is never stuck where the small handle is hard to reach.
     static let moveStrip = CGFloat(CanvasBounds.grab.h)
@@ -83,8 +54,6 @@ struct WidgetChromeView: View {
     let editable: Bool
     let onMoveChanged: (CGSize) -> Void
     let onMoveEnded: () -> Void
-    let onResizeChanged: (CGSize, CanvasEdges) -> Void
-    let onResizeEnded: () -> Void
     let onFront: () -> Void
     let onPreset: (String) -> Void
     var onReset: () -> Void = {}
@@ -114,7 +83,6 @@ struct WidgetChromeView: View {
     /// the card and its hover ends.
     @GestureState private var moving = false
     @GestureState private var stripHeld = false
-    @GestureState private var resizing = false
     @Environment(\.dmMetrics) private var m
 
     var body: some View {
@@ -131,7 +99,6 @@ struct WidgetChromeView: View {
             if stripDrag == true { onMoveEnded() }
             stripDrag = nil
         }
-        .onChange(of: resizing) { _, held in if !held { onResizeEnded() } }
     }
 
     private var presets: [String] {
@@ -225,7 +192,6 @@ struct WidgetChromeView: View {
                         .allowsHitTesting(false)
                 }
             }
-            .overlay(alignment: .topLeading) { if editable { resizeZones } }
             .overlay(alignment: .top) { if (hovering || handleHovered || moving) && editable { handle } }
             .onHover { hovering = $0 }
             .simultaneousGesture(TapGesture().onEnded { onFront() })
@@ -350,40 +316,6 @@ struct WidgetChromeView: View {
         if preset == BoardWidget.autoSize { return "Auto" }
         guard let cells = WidgetContract.current.presetCells(preset) else { return preset }
         return "\(preset.prefix(1).uppercased() + preset.dropFirst()) · \(cells.columns)×\(cells.rows)"
-    }
-
-    /// Nothing is drawn: the pointer's shape says the edge can be dragged.
-    private var resizeZones: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(WidgetChromeLayout.resizeZones, id: \.self) { edges in
-                let zone = WidgetChromeLayout.resizeZone(
-                    edges, card: size, band: m.pt(WidgetChromeLayout.resizeBand),
-                    inside: m.pt(WidgetChromeLayout.resizeBandInside), corner: m.size(WidgetChromeLayout.resizeCorner).width)
-                Color.clear
-                    .frame(width: max(0, zone.width), height: max(0, zone.height))
-                    .contentShape(Rectangle())
-                    .canvasCursor(Self.cursor(edges))
-                    .onTapGesture(count: 2) { onReset() }
-                    .gesture(
-                        DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                            .updating($resizing) { _, held, _ in held = true }
-                            .onChanged { onResizeChanged($0.translation, edges) }
-                            .onEnded { _ in onResizeEnded() })
-                    .offset(x: zone.minX, y: zone.minY)
-            }
-        }
-        .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .accessibilityElement()
-        .accessibilityLabel(Text(verbatim: "Resize \(title)"))
-    }
-
-    private static func cursor(_ edges: CanvasEdges) -> NSCursor {
-        if edges == [.left] || edges == [.right] { return .resizeLeftRight }
-        if edges == [.bottom] || edges == [.top] { return .resizeUpDown }
-        guard #available(macOS 15.0, *) else { return .crosshair }
-        let left = edges.contains(.left), top = edges.contains(.top)
-        return .frameResize(
-            position: top ? (left ? .topLeft : .topRight) : (left ? .bottomLeft : .bottomRight), directions: .all)
     }
 }
 

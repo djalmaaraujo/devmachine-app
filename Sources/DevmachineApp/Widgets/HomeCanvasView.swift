@@ -354,6 +354,22 @@ private struct BoardCanvasLayer: View {
             }
         }
         .frame(width: canvasSize.width, height: canvasSize.height, alignment: .topLeading)
+        .overlay {
+            CanvasResizeLayer(
+                cards: resizeCards,
+                onChanged: { id, translation, edges in
+                    guard let board = store.board, let widget = board.widgets.first(where: { $0.id == id }) else { return }
+                    resizeChanged(
+                        widget, translation: translation, edges: edges, board: board,
+                        resolution: controller.resolution(of: widget))
+                },
+                onEnded: { id in
+                    guard let widget = store.board?.widgets.first(where: { $0.id == id }) else { return }
+                    resizeEnded(widget, resolution: controller.resolution(of: widget))
+                },
+                onReset: { controller.resetSize($0) })
+                .allowsHitTesting(false)
+        }
         .sheet(item: $choosing) { request in
             WidgetChoiceSheet(request: request, target: controller, onDone: { choosing = nil })
         }
@@ -395,6 +411,20 @@ private struct BoardCanvasLayer: View {
         isCurrent && boardVisible.width > 0 && boardVisible.height > 0
     }
 
+    /// The widgets a resize can hold, where they are drawn: none while the
+    /// page is off screen or cannot be edited, and never a minimized one.
+    private var resizeCards: [CanvasResizeCard] {
+        guard isCurrent, store.canEdit, let board = store.board else { return [] }
+        let frames = layoutFrames(board)
+        return board.widgets.filter { !$0.minimized }.map { widget in
+            let frame = frames[widget.id]
+                ?? displayFrame(widget, resolution: controller.resolution(of: widget), x: Double(widget.frame.x))
+            return CanvasResizeCard(
+                id: widget.id, rect: CanvasLayout.toDisplay(frame.rect, scale: scale),
+                z: widget.id == drag?.id ? board.topZ + 1 : widget.z)
+        }
+    }
+
     private func widgetView(_ widget: BoardWidget, board: Board, frame: BoardFrame?) -> some View {
         let resolution = controller.resolution(of: widget)
         let display = CanvasLayout.toDisplay(
@@ -404,8 +434,6 @@ private struct BoardCanvasLayer: View {
             title: title(widget, resolution), size: display.size, editable: store.canEdit,
             onMoveChanged: { moveChanged(widget, translation: $0, board: board) },
             onMoveEnded: { moveEnded(widget) },
-            onResizeChanged: { resizeChanged(widget, translation: $0, edges: $1, board: board, resolution: resolution) },
-            onResizeEnded: { resizeEnded(widget, resolution: resolution) },
             onFront: { controller.bringToFront(widget.id) },
             onPreset: { controller.setPreset(widget.id, preset: $0) },
             onReset: { controller.resetSize(widget.id) },

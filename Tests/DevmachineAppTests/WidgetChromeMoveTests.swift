@@ -26,7 +26,7 @@ final class WidgetChromeMoveTests: XCTestCase {
             widget: widget, resolution: resolution, release: "", title: "Broken", size: CGSize(width: 320, height: 160),
             editable: true,
             onMoveChanged: { moves.translations.append($0) }, onMoveEnded: { moves.ended += 1 },
-            onResizeChanged: { _, _ in }, onResizeEnded: {}, onFront: {}, onPreset: { _ in },
+            onFront: {}, onPreset: { _ in },
             onMinimize: { _ in }, onRefresh: {}, onRemove: {})
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 400, height: 240), styleMask: [.borderless],
