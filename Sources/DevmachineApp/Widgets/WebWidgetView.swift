@@ -141,5 +141,23 @@ private struct WidgetWebPage: NSViewRepresentable {
             }
             return nil
         }
+
+        /// A page's file field opens the system's file picker; without this
+        /// WebKit on macOS does nothing when the field is clicked.
+        nonisolated func webView(
+            _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters,
+            initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping @MainActor @Sendable ([URL]?) -> Void
+        ) {
+            MainActor.assumeIsolated {
+                let panel = NSOpenPanel()
+                panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+                panel.canChooseDirectories = parameters.allowsDirectories
+                panel.canChooseFiles = true
+                guard let window = webView.window else {
+                    return completionHandler(panel.runModal() == .OK ? panel.urls : nil)
+                }
+                panel.beginSheetModal(for: window) { completionHandler($0 == .OK ? panel.urls : nil) }
+            }
+        }
     }
 }
