@@ -6,6 +6,7 @@ import DevmachineCore
 /// doctor`) say about every configured machine.
 struct HealthCheckView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @EnvironmentObject var store: HealthCheckStore
     @State private var copiedCheck: String?
 
@@ -39,9 +40,12 @@ struct HealthCheckView: View {
 
     private var header: some View {
         HStack(spacing: m.space.md) {
-            Text("Health check")
-                .font(.dm(12))
-                .foregroundStyle(Color.dmInk.opacity(0.85))
+            // On floating panels the page's own header already names it.
+            if !floats {
+                Text("Health check")
+                    .font(.dm(12))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
+            }
             Spacer()
             if let lastRunAt = store.lastRunAt {
                 Text(verbatim: "last run \(Self.timeFormatter.string(from: lastRunAt))")
@@ -56,26 +60,67 @@ struct HealthCheckView: View {
         }
     }
 
+    @ViewBuilder
     private var results: some View {
-        VStack(alignment: .leading, spacing: m.pt(14)) {
-            ForEach(store.results) { machine in
-                VStack(alignment: .leading, spacing: m.space.sm) {
-                    if store.results.count > 1 {
-                        Text(verbatim: machine.isSelf ? "\(machine.machineName) (this Mac)" : machine.machineName)
-                            .font(.dm(11, weight: .semibold))
-                            .foregroundStyle(Color.dmMuted)
+        if floats {
+            LazyVGrid(
+                columns: [GridItem(.flexible(), spacing: m.space.lg, alignment: .top), GridItem(.flexible(), alignment: .top)],
+                alignment: .leading, spacing: m.space.lg
+            ) {
+                ForEach(store.results) { machine in
+                    VStack(alignment: .leading, spacing: m.space.md) {
+                        machineHead(machine)
+                        machineBody(machine)
                     }
-                    if let errorText = machine.errorText {
-                        DMBanner(message: errorText) {}
-                    } else if let raw = machine.rawOutput {
-                        rawOutputView(raw)
-                    } else {
-                        VStack(alignment: .leading, spacing: m.space.xs) {
-                            ForEach(machine.checks) { check in
-                                checkRow(check)
-                            }
+                    .dmSettingsCard()
+                }
+            }
+        } else {
+            VStack(alignment: .leading, spacing: m.pt(14)) {
+                ForEach(store.results) { machine in
+                    VStack(alignment: .leading, spacing: m.space.sm) {
+                        if store.results.count > 1 {
+                            Text(verbatim: Self.machineTitle(machine))
+                                .font(.dm(11, weight: .semibold))
+                                .foregroundStyle(Color.dmMuted)
                         }
+                        machineBody(machine)
                     }
+                }
+            }
+        }
+    }
+
+    static func machineTitle(_ machine: MachineHealth) -> String {
+        machine.isSelf ? "\(machine.machineName) (this Mac)" : machine.machineName
+    }
+
+    /// A card's top: the machine, and one word on how its checks went.
+    private func machineHead(_ machine: MachineHealth) -> some View {
+        let verdict = HealthVerdict(machine)
+        return HStack(spacing: m.space.md) {
+            Image(systemName: machine.isSelf ? "laptopcomputer" : "server.rack")
+                .font(.dm(12))
+                .foregroundStyle(Color.dmMuted)
+            Text(verbatim: Self.machineTitle(machine))
+                .font(.dm(14, weight: .semibold))
+                .foregroundStyle(Color.dmInk)
+                .lineLimit(1)
+            Spacer(minLength: m.space.sm)
+            DMPill(text: verdict.text, color: verdict.color)
+        }
+    }
+
+    @ViewBuilder
+    private func machineBody(_ machine: MachineHealth) -> some View {
+        if let errorText = machine.errorText {
+            DMBanner(message: errorText) {}
+        } else if let raw = machine.rawOutput {
+            rawOutputView(raw)
+        } else {
+            VStack(alignment: .leading, spacing: m.space.xs) {
+                ForEach(machine.checks) { check in
+                    checkRow(check)
                 }
             }
         }
@@ -187,6 +232,29 @@ extension DoctorStatus {
         case .warn: return "exclamationmark.triangle.fill"
         case .fail: return "xmark.circle.fill"
         case .skip: return "minus.circle.fill"
+        }
+    }
+}
+
+/// One word on a machine's checks, for the top of its card.
+struct HealthVerdict: Equatable {
+    let text: String
+    let color: Color
+
+    init(_ machine: MachineHealth) {
+        let statuses = machine.checks.map(\.status)
+        if machine.errorText != nil || statuses.contains(.fail) {
+            text = "Failed"
+            color = .dmDanger
+        } else if statuses.contains(.warn) {
+            text = "Needs a look"
+            color = .dmWarning
+        } else if machine.rawOutput != nil || statuses.isEmpty {
+            text = "Read it"
+            color = .dmMuted
+        } else {
+            text = "All good"
+            color = .dmSuccess
         }
     }
 }

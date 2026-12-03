@@ -762,7 +762,9 @@ enum DemoSnapshots {
         case "stats":
             model.showPage(.stats)
         case "settings-health":
-            setupInitialSection = .healthCheck
+            // `DEVMACHINE_DEMO_SETTINGS=machines` draws another settings page in this frame.
+            let named = ProcessInfo.processInfo.environment["DEVMACHINE_DEMO_SETTINGS"].flatMap(SettingsSection.init(rawValue:))
+            setupInitialSection = named ?? .healthCheck
             model.showPage(.setup)
         case "session-defaults":
             setupInitialSection = .harnesses

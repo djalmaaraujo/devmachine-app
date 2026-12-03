@@ -693,37 +693,81 @@ private struct UnifiedUpdateStepsView: View {
 
 struct UpdatesSettingsView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @EnvironmentObject private var updates: UpdateController
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(22)) {
-            appBlock
-            cliBlock
+            if floats {
+                aboutCard
+                appBlock.dmSettingsCard()
+                if showsCLIBlock { cliBlock.dmSettingsCard() }
+            } else {
+                appBlock
+                cliBlock
+            }
         }
+    }
+
+    /// Whether the CLI block draws anything, so no empty card stands for it.
+    private var showsCLIBlock: Bool {
+        if updates.cliNotice != nil { return true }
+        if case .updated = updates.cliPhase { return true }
+        return false
+    }
+
+    private var checkButton: some View {
+        DMButton("Check for Updates…", variant: .outline, size: floats ? .regular : .small, isLoading: updates.isChecking) {
+            updates.checkNow()
+        }
+        .disabled(updates.currentVersion == nil || updates.phase.isBusy)
+    }
+
+    /// The app, its version and how it stands, on a card of its own.
+    private var aboutCard: some View {
+        HStack(spacing: m.space.xl) {
+            Text(verbatim: "dm")
+                .font(.dm(20, weight: .heavy))
+                .foregroundStyle(Color.dmOnAccent)
+                .frame(width: m.pt(56), height: m.pt(56))
+                .background(Color.dmAccent, in: RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: m.pt(3)) {
+                Text(verbatim: "Devmachine")
+                    .font(.dm(18, weight: .semibold))
+                    .foregroundStyle(Color.dmInk)
+                Text(verbatim: "Version \(updates.currentVersion?.description ?? "development build") · \(statusLine)")
+                    .font(.dm(12.5))
+                    .foregroundStyle(Color.dmMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: m.space.lg)
+            checkButton
+        }
+        .dmSettingsCard()
     }
 
     private var appBlock: some View {
         VStack(alignment: .leading, spacing: m.pt(10)) {
-            HStack(spacing: m.space.md) {
-                Text(verbatim: "Devmachine")
-                    .font(.dm(13, weight: .semibold))
-                    .foregroundStyle(Color.dmInk)
-                Text(verbatim: updates.currentVersion?.description ?? "development build")
-                    .font(.dm(11.5, design: .monospaced))
-                    .foregroundStyle(Color.dmInk.opacity(0.6))
-                Spacer()
-                DMButton("Check for Updates…", variant: .outline, size: .small, isLoading: updates.isChecking) {
-                    updates.checkNow()
+            if !floats {
+                HStack(spacing: m.space.md) {
+                    Text(verbatim: "Devmachine")
+                        .font(.dm(13, weight: .semibold))
+                        .foregroundStyle(Color.dmInk)
+                    Text(verbatim: updates.currentVersion?.description ?? "development build")
+                        .font(.dm(11.5, design: .monospaced))
+                        .foregroundStyle(Color.dmInk.opacity(0.6))
+                    Spacer()
+                    checkButton
                 }
-                .disabled(updates.currentVersion == nil || updates.phase.isBusy)
+                Text(verbatim: statusLine)
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmInk.opacity(0.55))
             }
-            Text(verbatim: statusLine)
-                .font(.dm(11))
-                .foregroundStyle(Color.dmInk.opacity(0.55))
             Toggle(isOn: Binding(get: { updates.automaticChecks }, set: { updates.automaticChecks = $0 })) {
                 Text(verbatim: "Check for updates automatically")
-                    .font(.dm(12))
-                    .foregroundStyle(Color.dmInk.opacity(0.85))
+                    .font(.dm(floats ? 13 : 12, weight: floats ? .medium : .regular))
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmInk.opacity(0.85))
             }
             .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)

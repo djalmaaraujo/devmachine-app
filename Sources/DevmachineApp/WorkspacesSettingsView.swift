@@ -8,6 +8,8 @@ import DevmachineCore
 /// is a `devmachine` command shown before it runs.
 struct WorkspacesSettingsView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
+    @State private var hoveredRow: String?
     @EnvironmentObject private var model: AppModel
     @ObservedObject var store: WorkspacesStore
     @ObservedObject private var runner: MachineStepRunner
@@ -52,7 +54,23 @@ struct WorkspacesSettingsView: View {
         Task { await store.startNew() }
     }
 
+    @ViewBuilder
     private var header: some View {
+        if floats, store.flow == nil {
+            DMPageHeader(
+                systemImage: SettingsSection.workspaces.systemImage, title: SettingsSection.workspaces.title,
+                subtitle: WorkspacesContent.subtitle(nil)
+            ) {
+                DMButton("Refresh", systemImage: "arrow.clockwise", variant: .outline) { Task { await store.load() } }
+                DMButton("New workspace", systemImage: "plus") { Task { await store.startNew() } }
+                    .disabled(store.machineChoices.isEmpty)
+            }
+        } else {
+            plainHeader
+        }
+    }
+
+    private var plainHeader: some View {
         HStack(alignment: .firstTextBaseline, spacing: m.space.md) {
             VStack(alignment: .leading, spacing: m.space.xs) {
                 breadcrumb
@@ -151,7 +169,17 @@ struct WorkspacesSettingsView: View {
             VStack(spacing: 0) {
                 ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, row in
                     DMTableRow(index: index) { self.row(row) }
+                        .onHover { inside in
+                            if inside { hoveredRow = row.id } else if hoveredRow == row.id { hoveredRow = nil }
+                        }
                 }
+            }
+            .padding(floats ? m.space.xs : 0)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+                shape.fill(Color.dmSidebarBg)
+                    .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+                    .opacity(floats ? 1 : 0)
             }
         }
     }
@@ -197,21 +225,28 @@ struct WorkspacesSettingsView: View {
                     .font(.dm(10.5, design: .monospaced))
                     .foregroundStyle(Color.dmMuted)
             }
-            .frame(width: m.pt(180), alignment: .leading)
+            .frame(width: m.pt(floats ? 196 : 180), alignment: .leading)
             if let summary = row.summary {
                 packages(summary.packages)
+                    .opacity(floats && !row.isActive ? 0.45 : 1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 syncPill(store.syncState(summary))
+                    .frame(width: floats ? m.pt(128) : nil, alignment: .leading)
                 DMButton("Edit", systemImage: "slider.horizontal.3", variant: .ghost, size: .small) {
                     store.startEdit(summary.name)
                 }
-                DMButton("Forget…", variant: .ghost, size: .small) { store.startForget(summary.name) }
-                DMButton("Destroy…", variant: .ghostDanger, size: .small) { store.startDestroy(summary.name) }
+                // On floating panels the two that take a workspace away wait for the pointer.
+                Group {
+                    DMButton("Forget…", variant: .ghost, size: .small) { store.startForget(summary.name) }
+                    DMButton("Destroy…", variant: .ghostDanger, size: .small) { store.startDestroy(summary.name) }
+                }
+                .opacity(!floats || hoveredRow == row.id ? 1 : 0)
             } else {
                 Spacer()
             }
         }
         .padding(.vertical, m.space.xs)
+        .padding(.horizontal, floats ? m.space.md : 0)
     }
 
     @ViewBuilder
@@ -223,8 +258,9 @@ struct WorkspacesSettingsView: View {
             Text(verbatim: row.isActive ? "On" : "Off")
         }
         .labelsHidden()
-        .toggleStyle(DMSettingsSwitchStyle())
+        .toggleStyle(DMSettingsSwitchStyle(bare: true))
         .controlSize(.small)
+        .fixedSize()
         if row.alias == nil {
             toggle.disabled(true)
                 .help("The sidebar does not list \(row.name) yet, so there is nothing to turn off.")

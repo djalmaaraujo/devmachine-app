@@ -234,7 +234,7 @@ struct SetupPage: View {
                 .background(Color.dmBand)
             VStack(spacing: 0) {
                 sectionBody
-                if Self.showsFooter(for: form.section) { footer }
+                if Self.showsFooter(for: form.section, floating: floats) { footer }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
@@ -366,8 +366,11 @@ struct SetupPage: View {
         }
     }
 
-    static func showsFooter(for section: SettingsSection) -> Bool {
-        ![.packages, .workspaces, .dnsProviders].contains(section)
+    /// The Save bar shows where Save has something to write. On floating
+    /// panels the pages that only act at once go without it too.
+    static func showsFooter(for section: SettingsSection, floating: Bool = false) -> Bool {
+        if floating, [.machines, .shares, .healthCheck].contains(section) { return false }
+        return ![.packages, .workspaces, .dnsProviders].contains(section)
     }
 
     private var footer: some View {

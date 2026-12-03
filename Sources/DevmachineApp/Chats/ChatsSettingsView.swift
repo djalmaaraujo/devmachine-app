@@ -9,6 +9,7 @@ struct ChatsSettingsView: View {
     @Binding var config: ChatCLIConfig
     let workspaces: [String]
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     private var defaultPlace: ChatPlace { config.defaultPlace(workspaces: workspaces) }
 
@@ -75,48 +76,80 @@ struct ChatsSettingsView: View {
                 }
             }
             subsection("Read only") {
-                HStack(alignment: .top, spacing: m.pt(10)) {
-                    Image(systemName: "lock.fill").font(.dm(12)).foregroundStyle(Color.dmMuted)
-                    VStack(alignment: .leading, spacing: m.pt(3)) {
-                        Text(verbatim: "Chats can read files and run read-only commands. They never edit files.")
-                            .font(.dm(12)).foregroundStyle(Color.dmInk.opacity(0.85))
-                        Text(verbatim: "This is fixed. To change code, start a session in Code.")
-                            .font(.dm(10)).foregroundStyle(Color.dmInk.opacity(0.45))
-                    }
+                if floats {
+                    readOnlyNote
+                } else {
+                    readOnlyNote
+                        .padding(m.pt(12))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .dmSurface(Color.dmInk.opacity(0.03), radius: DMRadius.tile)
                 }
-                .padding(m.pt(12))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .dmSurface(Color.dmInk.opacity(0.03), radius: DMRadius.tile)
             }
+        }
+    }
+
+    private var readOnlyNote: some View {
+        HStack(alignment: .top, spacing: m.pt(10)) {
+            Image(systemName: "lock.fill").font(.dm(12)).foregroundStyle(Color.dmMuted)
+            toggleLabel(
+                "Chats can read files and run read-only commands. They never edit files.",
+                detail: "This is fixed. To change code, start a session in Code.")
         }
     }
 
     private func subsection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
-            Text(verbatim: title).font(.dm(13, weight: .semibold)).foregroundStyle(Color.dmInk)
-            content()
+            Text(verbatim: title).font(.dm(floats ? 14 : 13, weight: .semibold)).foregroundStyle(Color.dmInk)
+            // With floating panels each group of settings sits on a card.
+            VStack(alignment: .leading, spacing: m.space.lg) { content() }
+                .dmSettingsCard()
         }
     }
 
     private func field(_ title: String, hint: String, @ViewBuilder control: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: m.pt(5)) {
-            Text(verbatim: title).font(.dm(11, weight: .semibold)).foregroundStyle(Color.dmInk.opacity(0.7))
+        let layout = floats
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: m.pt(32)))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: m.pt(5)))
+        return layout {
+            // With floating panels the name and its note take the left of
+            // the row and the control the right.
+            VStack(alignment: .leading, spacing: m.pt(3)) {
+                Text(verbatim: title)
+                    .font(.dm(floats ? 13 : 11, weight: floats ? .medium : .semibold))
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmInk.opacity(0.7))
+                if floats { fieldHint(hint) }
+            }
+            .frame(maxWidth: floats ? .infinity : nil, alignment: .leading)
             control()
-            Text(verbatim: hint).font(.dm(11)).foregroundStyle(Color.dmInk.opacity(0.5))
-                .fixedSize(horizontal: false, vertical: true)
+            if !floats { fieldHint(hint) }
+        }
+    }
+
+    private func fieldHint(_ hint: String) -> some View {
+        Text(verbatim: hint)
+            .font(.dm(floats ? 12 : 11))
+            .foregroundStyle(floats ? Color.dmMuted : Color.dmInk.opacity(0.5))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func toggleLabel(_ title: String, detail: String) -> some View {
+        VStack(alignment: .leading, spacing: m.pt(floats ? 3 : 2)) {
+            Text(verbatim: title)
+                .font(.dm(floats ? 13 : 12, weight: floats ? .medium : .regular))
+                .foregroundStyle(floats ? Color.dmInk : Color.dmInk.opacity(0.85))
+            Text(verbatim: detail)
+                .font(.dm(floats ? 12 : 10))
+                .foregroundStyle(floats ? Color.dmMuted : Color.dmInk.opacity(0.45))
         }
     }
 
     private func toggle(_ title: String, detail: String, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
-            VStack(alignment: .leading, spacing: m.pt(2)) {
-                Text(verbatim: title).font(.dm(12)).foregroundStyle(Color.dmInk.opacity(0.85))
-                Text(verbatim: detail).font(.dm(10)).foregroundStyle(Color.dmInk.opacity(0.45))
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            toggleLabel(title, detail: detail)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(DMSettingsSwitchStyle())
-        .frame(maxWidth: m.pt(520))
+        .frame(maxWidth: floats ? .infinity : m.pt(520))
     }
 
     private func harnessToggle(_ harness: HarnessID) -> some View {
@@ -129,16 +162,13 @@ struct ChatsSettingsView: View {
             })
         return Toggle(isOn: isOn) {
             HStack(spacing: m.pt(8)) {
-                ChatHarnessGlyph(harness: harness, size: 16)
-                VStack(alignment: .leading, spacing: m.pt(2)) {
-                    Text(verbatim: ChatHarness.title(harness)).font(.dm(12)).foregroundStyle(Color.dmInk.opacity(0.85))
-                    Text(verbatim: Self.harnessDetail(harness)).font(.dm(10)).foregroundStyle(Color.dmInk.opacity(0.45))
-                }
+                ChatHarnessGlyph(harness: harness, size: floats ? 22 : 16)
+                toggleLabel(ChatHarness.title(harness), detail: Self.harnessDetail(harness))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(DMSettingsSwitchStyle())
-        .frame(maxWidth: m.pt(520))
+        .frame(maxWidth: floats ? .infinity : m.pt(520))
         .disabled(isOn.wrappedValue && chats.harnesses == [harness])
     }
 

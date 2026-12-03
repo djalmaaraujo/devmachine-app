@@ -34,6 +34,11 @@ final class SetupPageTests: XCTestCase {
         XCTAssertFalse(SetupPage.showsFooter(for: .dnsProviders), "its forms confirm and save each change")
         XCTAssertFalse(SetupPage.showsFooter(for: .workspaces), "its switches save at once, its flows have buttons")
         XCTAssertTrue(SetupPage.showsFooter(for: .general))
+        XCTAssertTrue(SetupPage.showsFooter(for: .healthCheck))
+        XCTAssertFalse(SetupPage.showsFooter(for: .healthCheck, floating: true), "nothing on it waits for Save")
+        XCTAssertFalse(SetupPage.showsFooter(for: .machines, floating: true))
+        XCTAssertFalse(SetupPage.showsFooter(for: .shares, floating: true))
+        XCTAssertTrue(SetupPage.showsFooter(for: .general, floating: true))
     }
 
     private let facade = HarnessSettingsFacade(

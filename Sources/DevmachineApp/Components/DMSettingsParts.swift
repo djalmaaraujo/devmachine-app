@@ -4,14 +4,16 @@ import SwiftUI
 /// left of the row and the switch its right edge, in the accent colour;
 /// without, it is the system's own switch.
 struct DMSettingsSwitchStyle: ToggleStyle {
+    /// The switch alone, for a row of a table that names it elsewhere.
+    var bare = false
     @Environment(\.floatingPanels) private var floats
     @Environment(\.dmMetrics) private var m
 
     func makeBody(configuration: Configuration) -> some View {
-        HStack(alignment: .center, spacing: m.space.lg) {
-            configuration.label
-            Spacer(minLength: floats ? m.space.xl : 0)
-                .frame(maxWidth: floats ? .infinity : 0)
+        HStack(alignment: .center, spacing: bare ? 0 : m.space.lg) {
+            if !bare || !floats { configuration.label }
+            Spacer(minLength: floats && !bare ? m.space.xl : 0)
+                .frame(maxWidth: floats && !bare ? .infinity : 0)
             Toggle(isOn: configuration.$isOn) { EmptyView() }
                 .labelsHidden()
                 .toggleStyle(.switch)
@@ -45,11 +47,19 @@ extension View {
 
 /// The top of a settings page while panels float: the section's glyph on
 /// a tile, its name large, and one line on what it holds.
-struct DMPageHeader: View {
+struct DMPageHeader<Actions: View>: View {
     let systemImage: String
     let title: String
     let subtitle: String
+    @ViewBuilder var actions: () -> Actions
     @Environment(\.dmMetrics) private var m
+
+    init(systemImage: String, title: String, subtitle: String, @ViewBuilder actions: @escaping () -> Actions) {
+        self.systemImage = systemImage
+        self.title = title
+        self.subtitle = subtitle
+        self.actions = actions
+    }
 
     var body: some View {
         HStack(alignment: .center, spacing: m.pt(14)) {
@@ -72,6 +82,14 @@ struct DMPageHeader: View {
                     .foregroundStyle(Color.dmMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: m.space.lg)
+            HStack(spacing: m.space.sm) { actions() }
         }
+    }
+}
+
+extension DMPageHeader where Actions == EmptyView {
+    init(systemImage: String, title: String, subtitle: String) {
+        self.init(systemImage: systemImage, title: title, subtitle: subtitle) { EmptyView() }
     }
 }

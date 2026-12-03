@@ -51,6 +51,7 @@ struct DNSProvidersSettingsView: View {
                     .foregroundStyle(Color.dmMuted)
                 DMCommandBlock("devmachine packages list")
             } else {
+                VStack(alignment: .leading, spacing: m.space.sm) {
                 ForEach(Self.rows(catalog: caddy.dnsSetup.catalog, stateOf: caddy.dnsSetup.stateOf)) { row in
                     VStack(alignment: .leading, spacing: m.space.md) {
                         DMRow(
@@ -70,6 +71,9 @@ struct DNSProvidersSettingsView: View {
                         }
                     }
                 }
+                }
+                // With floating panels the registrars sit on one card.
+                .dmSettingsCard()
             }
         }
         .task { caddy.appear() }
