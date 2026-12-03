@@ -8,15 +8,24 @@ struct DMRowBackground: View {
     var cornerRadius: CGFloat = DMRadius.row
     var style: RoundedCornerStyle = .circular
     var selectedColor: Color = .dmSelection
+    /// The edge of a row that says something on its own, such as a session
+    /// whose agent works or waits: drawn only with floating panels.
+    var tone: Color?
     @Environment(\.dmMetrics) private var m
     @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: style)
+        let toned = floats && tone != nil
         shape
-            .fill(selected ? selectedColor : (hovering ? Color.dmHover : .clear))
+            .fill(selected ? selectedColor : (hovering ? Color.dmHover : (toned ? Color.dmBand : .clear)))
             // With floating panels a selected row carries a hairline edge too.
-            .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1).opacity(selected && floats ? 1 : 0) }
+            .overlay {
+                shape.strokeBorder(toned ? (tone ?? .dmDivider) : Color.dmDivider, lineWidth: 1)
+                    .opacity(floats && (selected || toned) ? 1 : 0)
+            }
+            .animation(.easeOut(duration: 0.12), value: hovering)
+            .animation(.easeOut(duration: 0.15), value: selected)
     }
 }
 
@@ -77,6 +86,8 @@ struct DMRow: View {
     /// With a subtitle, keeps `leading` on the title's line instead of
     /// between the two lines, as an editor's file icon sits by the name.
     var leadingOnTitleLine = false
+    /// See `DMRowBackground.tone`.
+    var tone: Color?
     @Environment(\.dmMetrics) private var m
     @State private var hovering = false
 
@@ -120,7 +131,7 @@ struct DMRow: View {
         .padding(.leading, contentLeading.map { m.pt($0) } ?? m.row.horizontal)
         .padding(.trailing, m.row.horizontal)
         .padding(.vertical, m.row.vertical)
-        .background(DMRowBackground(selected: selected, hovering: hovering))
+        .background(DMRowBackground(selected: selected, hovering: hovering, tone: tone))
         .padding(.horizontal, m.pt(outerHorizontalPadding))
         .contentShape(Rectangle())
         // Hover on the whole row shape, not on the background: children (text,
@@ -237,12 +248,22 @@ extension DMSection where Content == EmptyView {
 /// Muted bold title for a `DMSection` header, e.g. AGENTS, HISTORY.
 struct DMSectionLabel: View {
     let text: String
+    /// The title of a whole panel rather than of one section in it.
+    var panelTitle = false
+    @Environment(\.floatingPanels) private var floats
+
+    /// A title written in capitals, as a sentence: floating panels title
+    /// their sections in ink, not in small capitals.
+    static func sentence(_ text: String) -> String {
+        guard text == text.uppercased(), text != text.lowercased() else { return text }
+        return text.prefix(1) + text.dropFirst().lowercased()
+    }
 
     var body: some View {
-        Text(text)
-            .font(.dm(10, weight: .bold))
-            .kerning(0.5)
-            .foregroundStyle(Color.dmMuted)
+        Text(floats ? Self.sentence(text) : text)
+            .font(.dm(floats ? (panelTitle ? 15 : 12.5) : 10, weight: floats && !panelTitle ? .semibold : .bold))
+            .kerning(floats ? 0 : 0.5)
+            .foregroundStyle(floats ? Color.dmInk : Color.dmMuted)
     }
 }
 

@@ -128,15 +128,16 @@ struct SidebarNavView: View {
 struct SidebarSectionHeader<Trailing: View>: View {
     let title: String
     @ViewBuilder let trailing: () -> Trailing
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         DMSection(
             padding: EdgeInsets(top: 4, leading: 10, bottom: 0, trailing: 10),
             label: {
-                Text(verbatim: title)
-                    .font(.dm(11, weight: .semibold))
-                    .kerning(0.8)
-                    .foregroundStyle(Color.dmMuted)
+                Text(verbatim: floats ? DMSectionLabel.sentence(title) : title)
+                    .font(.dm(floats ? 15 : 11, weight: floats ? .bold : .semibold))
+                    .kerning(floats ? 0 : 0.8)
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmMuted)
             },
             trailing: trailing
         )
@@ -150,14 +151,61 @@ struct SidebarTopBlock<Trailing: View>: View {
     var bottomGap = true
     @ViewBuilder let trailing: () -> Trailing
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(10)) {
             SidebarNavView()
             SidebarSectionHeader(title: title, trailing: trailing)
+            if floats { SidebarSearchField() }
         }
         .padding(.bottom, bottomGap ? m.pt(SidebarHeaderSpacing.blockGap) : 0)
         .modifier(SidebarHeaderTop())
+    }
+}
+
+/// The field under a floating sidebar's title: a click opens the command
+/// palette, which is where a session or a workspace is looked up.
+struct SidebarSearchField: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dmMetrics) private var m
+    @State private var hovering = false
+
+    var body: some View {
+        Button {
+            model.showCommandPalette = true
+        } label: {
+            HStack(spacing: m.space.md) {
+                Image(systemName: "magnifyingglass")
+                    .font(.dm(11, weight: .semibold))
+                    .foregroundStyle(Color.dmMuted)
+                Text("Go to session or workspace")
+                    .font(.dm(12.5))
+                    .foregroundStyle(Color.dmMuted)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                Text(verbatim: "⌘K")
+                    .font(.dm(10.5, weight: .medium))
+                    .foregroundStyle(Color.dmMuted)
+                    .padding(.horizontal, m.pt(5))
+                    .padding(.vertical, m.pt(2))
+                    .background(Color.dmSelection, in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
+            }
+            .padding(.leading, m.pt(9))
+            .padding(.trailing, m.pt(6))
+            .frame(height: m.pt(32))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: m.radius.tile, style: .continuous)
+                shape.fill(Color.dmContentBg)
+                    .overlay { shape.strokeBorder(hovering ? Color.dmStroke : Color.dmDivider, lineWidth: 1) }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovering)
+        .padding(.horizontal, m.pt(DMRowInset.outer))
+        .accessibilityLabel("Go to session or workspace")
     }
 }
 

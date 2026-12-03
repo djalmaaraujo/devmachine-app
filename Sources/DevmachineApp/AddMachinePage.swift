@@ -408,7 +408,7 @@ struct AddMachineDetailsView: View {
                         .font(.dm(12, weight: .medium))
                         .foregroundStyle(Color.dmRowText)
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(DMSettingsSwitchStyle())
                 .controlSize(.small)
             }
             if state.wizard.draft.skipsWorkspace, firstRun {
@@ -574,7 +574,7 @@ private struct AddMachinePackagesView: View {
                             .foregroundStyle(Color.dmMuted)
                     }
                 }
-                .toggleStyle(.switch)
+                .toggleStyle(DMSettingsSwitchStyle())
                 .controlSize(.small)
             }
         }

@@ -223,7 +223,7 @@ struct WorkspacesSettingsView: View {
             Text(verbatim: row.isActive ? "On" : "Off")
         }
         .labelsHidden()
-        .toggleStyle(.switch)
+        .toggleStyle(DMSettingsSwitchStyle())
         .controlSize(.small)
         if row.alias == nil {
             toggle.disabled(true)
@@ -752,7 +752,7 @@ private struct WorkspaceSyncToggle: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .toggleStyle(.switch)
+        .toggleStyle(DMSettingsSwitchStyle())
         .controlSize(.small)
     }
 }
@@ -777,7 +777,7 @@ private struct WorkspaceAutoConnectToggle: View {
                     }
                 }
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
         }
     }

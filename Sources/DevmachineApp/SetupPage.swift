@@ -343,7 +343,18 @@ struct SetupPage: View {
         }
     }
 
+    @ViewBuilder
     private var sectionTitle: some View {
+        if floats {
+            DMPageHeader(
+                systemImage: form.section.systemImage, title: form.section.title, subtitle: form.section.subtitle)
+                .padding(.bottom, m.space.md)
+        } else {
+            plainSectionTitle
+        }
+    }
+
+    private var plainSectionTitle: some View {
         VStack(alignment: .leading, spacing: m.space.xs) {
             Text(form.section.title)
                 .font(.dm(15, weight: .semibold))
@@ -505,18 +516,10 @@ struct SetupPage: View {
     private func subsection(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
             Text(verbatim: title)
-                .font(.dm(13, weight: .semibold))
+                .font(.dm(floats ? 14 : 13, weight: .semibold))
                 .foregroundStyle(Color.dmInk)
             // With floating panels each group of settings sits on a card.
-            content()
-                .padding(floats ? m.space.xl : 0)
-                .frame(maxWidth: floats ? .infinity : nil, alignment: .leading)
-                .background {
-                    let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
-                    shape.fill(Color.dmSidebarBg)
-                        .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
-                        .opacity(floats ? 1 : 0)
-                }
+            content().dmSettingsCard()
         }
     }
 
@@ -606,51 +609,66 @@ struct SetupPage: View {
         field: SettingsIssue.Field,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: m.pt(5)) {
-            Text(title)
-                .font(.dm(11, weight: .semibold))
-                .foregroundStyle(Color.dmInk.opacity(0.7))
+        let layout = floats
+            ? AnyLayout(HStackLayout(alignment: .top, spacing: m.pt(32)))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: m.pt(5)))
+        layout {
+            // With floating panels the name and its note take the left of
+            // the row and the control the right.
+            VStack(alignment: .leading, spacing: m.pt(4)) {
+                Text(title)
+                    .font(.dm(floats ? 13 : 11, weight: floats ? .medium : .semibold))
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmInk.opacity(0.7))
+                if floats { fieldStatus(hint: hint, field: field) }
+            }
+            .frame(maxWidth: floats ? .infinity : nil, alignment: .leading)
             content()
-            if let issue = issues.first(where: { $0.field == field }) {
-                Text(issue.message)
-                    .font(.dm(11))
-                    .foregroundStyle(Color.dmWarning)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                if let remedy = issue.remedy {
-                    DMButton(
-                        remedy == .installCLI ? "Set up devmachine" : "Run devmachine setup",
-                        systemImage: "play.fill", size: .small
-                    ) { model.openOnboarding() }
+                .frame(minWidth: floats ? m.pt(280) : nil, maxWidth: floats ? m.pt(400) : nil)
+            if !floats { fieldStatus(hint: hint, field: field) }
+        }
+    }
+
+    @ViewBuilder
+    private func fieldStatus(hint: String, field: SettingsIssue.Field) -> some View {
+        if let issue = issues.first(where: { $0.field == field }) {
+            Text(issue.message)
+                .font(.dm(11))
+                .foregroundStyle(Color.dmWarning)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            if let remedy = issue.remedy {
+                DMButton(
+                    remedy == .installCLI ? "Set up devmachine" : "Run devmachine setup",
+                    systemImage: "play.fill", size: .small
+                ) { model.openOnboarding() }
+            }
+        } else if let notice = notices.first(where: { $0.field == field }) {
+            Text(notice.message)
+                .font(.dm(11))
+                .foregroundStyle(Color.dmInk.opacity(0.75))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: m.space.sm) {
+                DMButton("Run setup", systemImage: "play.fill", size: .small) { model.openOnboarding() }
+                DMButton("Add a machine", systemImage: "plus", variant: .outline, size: .small) {
+                    model.showPage(.addMachine)
                 }
-            } else if let notice = notices.first(where: { $0.field == field }) {
-                Text(notice.message)
-                    .font(.dm(11))
-                    .foregroundStyle(Color.dmInk.opacity(0.75))
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: m.space.sm) {
-                    DMButton("Run setup", systemImage: "play.fill", size: .small) { model.openOnboarding() }
-                    DMButton("Add a machine", systemImage: "plus", variant: .outline, size: .small) {
-                        model.showPage(.addMachine)
-                    }
-                }
-            } else if isDetected(field) {
-                Text("Detected from the devmachine CLI.")
-                    .font(.dm(11))
-                    .foregroundStyle(Color.dmInfo)
-                    .fixedSize(horizontal: false, vertical: true)
-                if field == .baseDomain {
-                    Text(hint)
-                        .font(.dm(11))
-                        .foregroundStyle(Color.dmInk.opacity(0.45))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } else {
+            }
+        } else if isDetected(field) {
+            Text("Detected from the devmachine CLI.")
+                .font(.dm(11))
+                .foregroundStyle(Color.dmInfo)
+                .fixedSize(horizontal: false, vertical: true)
+            if field == .baseDomain {
                 Text(hint)
                     .font(.dm(11))
-                    .foregroundStyle(Color.dmInk.opacity(0.5))
+                    .foregroundStyle(Color.dmInk.opacity(0.45))
                     .fixedSize(horizontal: false, vertical: true)
             }
+        } else {
+            Text(hint)
+                .font(.dm(11))
+                .foregroundStyle(Color.dmInk.opacity(0.5))
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -697,7 +715,7 @@ struct SetupPage: View {
                                     descriptor, detail: "Make \(descriptor.shortTitle) available for session defaults "
                                         + "and new workspaces.")
                             }
-                            .toggleStyle(.switch)
+                            .toggleStyle(DMSettingsSwitchStyle())
                             .controlSize(.small)
                         } else {
                             harnessLabel(
@@ -717,8 +735,9 @@ struct SetupPage: View {
                     + "coding agents. Starting it on this Mac needs its CLI here; a remote workspace "
                     + "never asks. Every coding agent is recognized in a session either way.")
             }
+            .dmSettingsCard()
 
-            harnessIconToggle
+            harnessIconToggle.dmSettingsCard()
 
             VStack(alignment: .leading, spacing: m.pt(10)) {
                 settingsHeading("Session defaults")
@@ -772,6 +791,7 @@ struct SetupPage: View {
                     + "sessions that already exist are never touched. An empty "
                     + "custom command opens a plain terminal.")
             }
+            .dmSettingsCard()
         }
     }
 
@@ -974,7 +994,7 @@ struct SetupPage: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note("Each column becomes a rounded panel with a thin edge, and the window's own "
                 + "colour shows between them. Off, the columns stay joined edge to edge.")
@@ -989,7 +1009,7 @@ struct SetupPage: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note("A strip above the terminal lists the sessions you opened in the selected "
                 + "workspace and the files you looked at. Closing a tab (its ×, or ⌘W) only takes it "
@@ -1005,7 +1025,7 @@ struct SetupPage: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note("A session running a coding agent shows its icon before the name. "
                 + "Terminal sessions show none.")
@@ -1029,28 +1049,28 @@ struct SetupPage: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             Toggle(isOn: $form.showsBranch) {
                 Text(verbatim: "Show branch or folder")
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             Toggle(isOn: $form.showsSessionAge) {
                 Text(verbatim: "Show how long the session has run")
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             Toggle(isOn: $form.showsAttention) {
                 Text(verbatim: "Show a dot when the agent asks for attention")
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note("Spinner and attention work for remote sessions. "
                 + "Attention needs the agent to ring the terminal bell.")
@@ -1069,7 +1089,7 @@ struct SetupPage: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note(Self.operatorSessionNote)
         }
@@ -1082,7 +1102,7 @@ struct SetupPage: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note("Text you select with the mouse goes to the clipboard when you let "
                 + "go, in every session. \u{2318}C copies it too. A click clears the "
@@ -1148,7 +1168,7 @@ struct SetupPage: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note("The app always keeps a log in ~/Library/Logs/Devmachine (Help > Logs). "
                 + "On, it also writes every check it repeats, and what happens around a "

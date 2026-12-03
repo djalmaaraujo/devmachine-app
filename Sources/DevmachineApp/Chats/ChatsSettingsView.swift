@@ -115,7 +115,7 @@ struct ChatsSettingsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.switch)
+        .toggleStyle(DMSettingsSwitchStyle())
         .frame(maxWidth: m.pt(520))
     }
 
@@ -137,7 +137,7 @@ struct ChatsSettingsView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.switch)
+        .toggleStyle(DMSettingsSwitchStyle())
         .frame(maxWidth: m.pt(520))
         .disabled(isOn.wrappedValue && chats.harnesses == [harness])
     }

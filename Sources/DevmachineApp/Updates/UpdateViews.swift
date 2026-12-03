@@ -725,7 +725,7 @@ struct UpdatesSettingsView: View {
                     .font(.dm(12))
                     .foregroundStyle(Color.dmInk.opacity(0.85))
             }
-            .toggleStyle(.switch)
+            .toggleStyle(DMSettingsSwitchStyle())
             .controlSize(.small)
             note("Looks at launch and every 6 hours. Nothing installs until you click Update and Relaunch. "
                 + "A CLI or packages pin that is behind is updated first, then this app. Your configuration "

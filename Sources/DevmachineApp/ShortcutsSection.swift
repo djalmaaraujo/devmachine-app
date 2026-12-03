@@ -10,10 +10,7 @@ struct ShortcutsSection: View {
             contentSpacing: 9,
             padding: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14),
             label: {
-                Text("SHORTCUTS")
-                    .font(.dm(10, weight: .bold))
-                    .kerning(0.5)
-                    .foregroundStyle(Color.dmMuted)
+                DMSectionLabel(text: "SHORTCUTS")
             },
             trailing: {
                 DMIconButton(systemImage: "gearshape", size: 11, hitSize: DMHitSize.compact) {

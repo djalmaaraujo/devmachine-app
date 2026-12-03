@@ -15,6 +15,7 @@ struct WorkspacesWidgetView: View {
     @ObservedObject private var machines = MachinesStore.shared
     @ObservedObject private var shares = SessionShareStore.shared
     @State private var dragging: SidebarDragItem?
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         Group {
@@ -225,7 +226,9 @@ struct WorkspacesWidgetView: View {
         DMSection(
             padding: EdgeInsets(top: extraTopSpacing ? 16 : 4, leading: 10, bottom: 4, trailing: 10),
             label: {
-                WorkspaceGroupTitle(title: title, collapsed: collapsed, count: count, disabled: disabled) {
+                WorkspaceGroupTitle(
+                    title: title, collapsed: collapsed, count: count, disabled: disabled, need: need(alias: alias)
+                ) {
                     model.toggleWorkspaceCollapsed(alias)
                 }
                 .demoClickTarget("workspace:\(alias)")
@@ -273,6 +276,17 @@ struct WorkspacesWidgetView: View {
                 }
             }
         }
+    }
+
+    /// How many of a workspace's sessions wait for an answer or, when none
+    /// does, how many work.
+    private func need(alias: String) -> SidebarNeed? {
+        let settings = settingsStore.settings ?? .empty
+        let all: [SessionIndicators?] = alias == Workspace.local.alias
+            ? model.localSessions.map { model.indicators(for: $0) }
+            : model.sessions(in: alias).map(\.indicators)
+        let shown = all.map { SessionRowIndicators($0, settings: settings).leading }
+        return SidebarNeed(asking: shown.filter { $0 == .attention }.count, running: shown.filter { $0 == .spinner }.count)
     }
 
     /// Picks what the new session runs: a plain shell, one of the enabled
@@ -450,6 +464,12 @@ struct WorkspacesWidgetView: View {
             hasIcon: icons.hasIcon(for:))
         let settings = settingsStore.settings ?? .empty
         let reservesSlot = glyph.reservesLeadingSlot || settings.showsBusySpinner || settings.showsAttention
+        let state: (label: String, color: Color, tone: Color)? = switch shown.leading {
+        case .spinner: ("Running", Color.dmInfo, Color.dmDivider)
+        case .attention: ("Needs you", Color.dmCaution, Color.dmAccent.opacity(0.28))
+        case .none: nil
+        }
+        let guide = m.pt(DMSectionInset.sidebarGroup.leading) + m.size(DMHitSize.compact).width / 2
         return DMRow(
             leading: reservesSlot ? AnyView(
                 Group {
@@ -478,16 +498,26 @@ struct WorkspacesWidgetView: View {
             ) : nil,
             title: title,
             subtitle: shown.subtitle,
+            titleColor: floats && shown.leading == .attention ? .dmInk : .dmRowText,
             selected: selected,
             contentLeading: DMRowInset.horizontal - DMRowInset.outer,
-            trailing: (windows != nil || shared != nil || shown.age != nil) ? AnyView(
+            trailing: (windows != nil || shared != nil || shown.age != nil || (floats && state != nil)) ? AnyView(
                 HStack(spacing: m.space.xs) {
                     if let shared { SessionShareBadge(record: shared) }
-                    if let age = shown.age {
+                    if floats, let state {
+                        Text(verbatim: state.label).font(.dm(11, weight: .bold)).foregroundStyle(state.color)
+                    } else if let age = shown.age {
                         Text(verbatim: age).font(.dm(11)).foregroundStyle(Color.dmMuted)
                     }
                     if let windows {
-                        Text(verbatim: "\(windows)").font(.dm(11)).foregroundStyle(Color.dmMuted)
+                        Text(verbatim: "\(windows)")
+                            .font(.dm(floats ? 10.5 : 11))
+                            .foregroundStyle(Color.dmMuted)
+                            .padding(.horizontal, floats ? m.pt(4) : 0)
+                            .frame(minWidth: floats ? m.pt(16) : nil, minHeight: floats ? m.pt(16) : nil)
+                            .background(
+                                Color.dmBand.opacity(floats ? 1 : 0),
+                                in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
                     }
                 }
             ) : nil,
@@ -501,8 +531,33 @@ struct WorkspacesWidgetView: View {
                     }
                 }
             ),
-            leadingOnTitleLine: true
+            leadingOnTitleLine: true,
+            tone: state?.tone
         )
+        // With floating panels a workspace's sessions hang from a line
+        // under its tile.
+        .padding(.leading, floats ? guide - m.pt(DMRowInset.outer) + m.pt(6) : 0)
+        .background(alignment: .leading) {
+            Rectangle()
+                .fill(Color.dmDivider)
+                .frame(width: 1)
+                .padding(.leading, guide)
+                .padding(.vertical, -1)
+                .opacity(floats ? 1 : 0)
+        }
+    }
+}
+
+/// What a workspace's header says about its sessions: how many wait for
+/// an answer, or how many work when none waits.
+struct SidebarNeed: Equatable {
+    let count: Int
+    let asking: Bool
+
+    init?(asking: Int, running: Int) {
+        guard asking > 0 || running > 0 else { return nil }
+        count = asking > 0 ? asking : running
+        self.asking = asking > 0
     }
 }
 
@@ -515,6 +570,7 @@ private struct WorkspaceGroupTitle: View {
     let collapsed: Bool
     let count: Int
     let disabled: Bool
+    var need: SidebarNeed?
     let toggle: () -> Void
     @State private var hovering = false
     @Environment(\.floatingPanels) private var floats
@@ -525,6 +581,15 @@ private struct WorkspaceGroupTitle: View {
             Text(title)
                 .font(.dm(floats ? 12 : 11, weight: .semibold))
                 .foregroundStyle(floats ? Color.dmRowText : Color.dmMuted)
+            if floats, let need {
+                Text(verbatim: "\(need.count)")
+                    .font(.dm(10.5, weight: .bold))
+                    .foregroundStyle(Color.dmCaution)
+                    .padding(.horizontal, m.pt(6))
+                    .frame(height: m.pt(16))
+                    .background(Color.dmAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
+                    .help(need.asking ? "\(need.count) waiting for you" : "\(need.count) running")
+            }
             if collapsed {
                 Text(verbatim: WorkspaceCollapse.countLabel(count))
                     .font(.dm(11))

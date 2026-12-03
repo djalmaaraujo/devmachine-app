@@ -135,7 +135,7 @@ struct StackTitleHeader: View {
     var body: some View {
         DMSection(
             padding: EdgeInsets(top: 10, leading: 14, bottom: 10, trailing: 14),
-            label: { DMSectionLabel(text: title.uppercased()) },
+            label: { DMSectionLabel(text: title.uppercased(), panelTitle: true) },
             trailing: { StackHeaderControls(alwaysShown: true) })
     }
 }
