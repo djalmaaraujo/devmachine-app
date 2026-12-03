@@ -532,7 +532,8 @@ struct WorkspacesWidgetView: View {
                 }
             ),
             leadingOnTitleLine: true,
-            tone: state?.tone
+            tone: state?.tone,
+            working: shown.leading == .spinner
         )
         // With floating panels a workspace's sessions hang from a line
         // under its tile.

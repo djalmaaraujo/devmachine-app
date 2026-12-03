@@ -11,8 +11,48 @@ struct DMRowBackground: View {
     /// The edge of a row that says something on its own, such as a session
     /// whose agent works or waits: drawn only with floating panels.
     var tone: Color?
+    /// A quiet light crossing the row and its bottom edge, for something
+    /// at work. Still with Reduce Motion.
+    var working = false
     @Environment(\.dmMetrics) private var m
     @Environment(\.floatingPanels) private var floats
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// Where a light that crosses once every `period` seconds is at
+    /// `time`: 0 before the leading edge, 1 past the trailing one.
+    static func phase(at time: TimeInterval, period: TimeInterval) -> Double {
+        guard period > 0 else { return 0 }
+        return time.truncatingRemainder(dividingBy: period) / period
+    }
+
+    @ViewBuilder
+    private func workingLight(_ shape: RoundedRectangle) -> some View {
+        if working, floats, !reduceMotion {
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { context in
+                let time = context.date.timeIntervalSinceReferenceDate
+                GeometryReader { proxy in
+                    let sweep = Self.phase(at: time, period: 2.2)
+                    let scan = Self.phase(at: time, period: 1.6)
+                    let eased = scan * scan * (3 - 2 * scan)
+                    let sweepWidth = proxy.size.width * 0.9
+                    let scanWidth = proxy.size.width / 2
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(
+                            colors: [.clear, Color.dmInfo.opacity(0.08), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: sweepWidth)
+                            .offset(x: proxy.size.width * (1.4 - 2.6 * sweep))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        LinearGradient(
+                            colors: [.clear, Color.dmInfo.opacity(0.4), .clear], startPoint: .leading, endPoint: .trailing)
+                            .frame(width: scanWidth, height: m.pt(1.5))
+                            .offset(x: proxy.size.width * (-0.5 + 1.5 * eased))
+                    }
+                }
+            }
+            .clipShape(shape)
+            .allowsHitTesting(false)
+        }
+    }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: style)
@@ -20,6 +60,7 @@ struct DMRowBackground: View {
         shape
             .fill(selected ? selectedColor : (hovering ? Color.dmHover : (toned ? Color.dmBand : .clear)))
             // With floating panels a selected row carries a hairline edge too.
+            .overlay { workingLight(shape) }
             .overlay {
                 shape.strokeBorder(toned ? (tone ?? .dmDivider) : Color.dmDivider, lineWidth: 1)
                     .opacity(floats && (selected || toned) ? 1 : 0)
@@ -88,6 +129,8 @@ struct DMRow: View {
     var leadingOnTitleLine = false
     /// See `DMRowBackground.tone`.
     var tone: Color?
+    /// See `DMRowBackground.working`.
+    var working = false
     @Environment(\.dmMetrics) private var m
     @State private var hovering = false
 
@@ -131,7 +174,7 @@ struct DMRow: View {
         .padding(.leading, contentLeading.map { m.pt($0) } ?? m.row.horizontal)
         .padding(.trailing, m.row.horizontal)
         .padding(.vertical, m.row.vertical)
-        .background(DMRowBackground(selected: selected, hovering: hovering, tone: tone))
+        .background(DMRowBackground(selected: selected, hovering: hovering, tone: tone, working: working))
         .padding(.horizontal, m.pt(outerHorizontalPadding))
         .contentShape(Rectangle())
         // Hover on the whole row shape, not on the background: children (text,
