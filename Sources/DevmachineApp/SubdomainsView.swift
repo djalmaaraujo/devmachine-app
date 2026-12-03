@@ -265,12 +265,9 @@ struct SubdomainsView: View {
                     }
                 }
                 VStack(spacing: 0) {
-                    sitesTableHeader
-                    ScrollView {
-                        LazyVStack(spacing: 0) {
-                            ForEach(Array(searchedRows.enumerated()), id: \.element.id) { index, row in
-                                DMTableRow(index: index) { siteRow(row) }
-                            }
+                    table(header: sitesTableHeader) {
+                        ForEach(Array(searchedRows.enumerated()), id: \.element.id) { index, row in
+                            DMTableRow(index: index) { siteRow(row) }
                         }
                     }
                     footer(showing: searchedRows.count, of: visibleRows.count)
@@ -278,6 +275,31 @@ struct SubdomainsView: View {
                 .padding(.horizontal, m.pt(Self.tableInset))
             }
             .transition(.opacity)
+        }
+    }
+
+    /// A table's header and rows. While panels float they sit on one card
+    /// that is as tall as its rows and scrolls with them.
+    @ViewBuilder
+    private func table<Header: View, Rows: View>(header: Header, @ViewBuilder rows: () -> Rows) -> some View {
+        if floats {
+            ScrollView {
+                VStack(spacing: 0) {
+                    header
+                    LazyVStack(spacing: m.pt(1)) { rows() }
+                }
+                .padding(m.space.xs)
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+                    shape.fill(Color.dmSidebarBg)
+                        .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+                }
+            }
+        } else {
+            header
+            ScrollView {
+                LazyVStack(spacing: 0) { rows() }
+            }
         }
     }
 
@@ -389,8 +411,8 @@ struct SubdomainsView: View {
                     .font(.dm(11))
                     .foregroundStyle(Color.dmMuted)
                 Text(row.site.host)
-                    .font(.dm(12))
-                    .foregroundStyle(Color.dmRowText)
+                    .font(.dm(floats ? 13 : 12, weight: floats ? .medium : .regular))
+                    .foregroundStyle(floats ? Color.dmLink : Color.dmRowText)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .demoClickTarget("site:\(row.site.host)")
@@ -416,6 +438,7 @@ struct SubdomainsView: View {
         }
         .padding(.horizontal, m.pt(Self.cellInset))
         .padding(.vertical, m.pt(Self.cellVertical))
+        .frame(minHeight: floats ? m.pt(44) : nil)
         .contentShape(Rectangle())
     }
 
@@ -516,12 +539,9 @@ struct SubdomainsView: View {
             DMStatusView(kind: .empty(systemImage: "server.rack", text: "No records for this zone"))
         } else {
             VStack(spacing: 0) {
-                dnsTableHeader
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(Array(searched.enumerated()), id: \.element.id) { index, record in
-                            DMTableRow(index: index) { dnsRow(record) }
-                        }
+                table(header: dnsTableHeader) {
+                    ForEach(Array(searched.enumerated()), id: \.element.id) { index, record in
+                        DMTableRow(index: index) { dnsRow(record) }
                     }
                 }
                 footer(showing: searched.count, of: records.count)
