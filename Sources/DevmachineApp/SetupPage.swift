@@ -94,6 +94,7 @@ private enum LaunchChoiceTag: Hashable {
 
 struct SetupPage: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var settingsStore: SettingsStore
     @EnvironmentObject var wallpapers: WallpaperStore
@@ -506,7 +507,16 @@ struct SetupPage: View {
             Text(verbatim: title)
                 .font(.dm(13, weight: .semibold))
                 .foregroundStyle(Color.dmInk)
+            // With floating panels each group of settings sits on a card.
             content()
+                .padding(floats ? m.space.xl : 0)
+                .frame(maxWidth: floats ? .infinity : nil, alignment: .leading)
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+                    shape.fill(Color.dmSidebarBg)
+                        .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+                        .opacity(floats ? 1 : 0)
+                }
         }
     }
 

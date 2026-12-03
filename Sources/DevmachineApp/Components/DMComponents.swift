@@ -9,10 +9,42 @@ struct DMRowBackground: View {
     var style: RoundedCornerStyle = .circular
     var selectedColor: Color = .dmSelection
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
-        RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: style)
+        let shape = RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: style)
+        shape
             .fill(selected ? selectedColor : (hovering ? Color.dmHover : .clear))
+            // With floating panels a selected row carries a hairline edge too.
+            .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1).opacity(selected && floats ? 1 : 0) }
+    }
+}
+
+/// A small square with a name's first letter, tinted by the name, so a
+/// list of workspaces can be told apart at a glance.
+struct DMInitialTile: View {
+    let name: String
+    @Environment(\.dmMetrics) private var m
+
+    /// The tints a tile takes, in the order a name picks from.
+    static var tints: [Color] {
+        [Color.dmInfo, Color.dmSuccess, Color.dmWarning, Color.dmSpecial, Color.dmCaution, Color.dmLink, Color.dmDanger]
+    }
+
+    /// The same name always gets the same tint.
+    static func tintIndex(for name: String, count: Int) -> Int {
+        guard count > 0 else { return 0 }
+        return name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) % 9973 } % count
+    }
+
+    var body: some View {
+        let tint = Self.tints[Self.tintIndex(for: name, count: Self.tints.count)]
+        Text(verbatim: String(name.prefix(1)).uppercased())
+            .font(.dm(10, weight: .bold))
+            .foregroundStyle(Color.dmInk.opacity(0.9))
+            .frame(width: m.size(DMHitSize.compact).width, height: m.size(DMHitSize.compact).height)
+            .background(tint.opacity(0.28), in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 

@@ -517,12 +517,14 @@ private struct WorkspaceGroupTitle: View {
     let disabled: Bool
     let toggle: () -> Void
     @State private var hovering = false
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
-        HStack(spacing: m.space.xs) {
+        HStack(spacing: floats ? m.space.sm : m.space.xs) {
+            if floats { DMInitialTile(name: title) }
             Text(title)
-                .font(.dm(11, weight: .semibold))
-                .foregroundStyle(Color.dmMuted)
+                .font(.dm(floats ? 12 : 11, weight: .semibold))
+                .foregroundStyle(floats ? Color.dmRowText : Color.dmMuted)
             if collapsed {
                 Text(verbatim: WorkspaceCollapse.countLabel(count))
                     .font(.dm(11))
