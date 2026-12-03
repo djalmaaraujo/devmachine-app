@@ -1,0 +1,21 @@
+Sources/DevmachineApp/SetupPage.swift
+  s_18f1c106805a76::t_41d2e4df507803 350-359,452,454-563,579-586,610,617-622,1479-1481,1483-1489,1491-1499,1501-1504
+Sources/DevmachineApp/ThemeSettingsView.swift
+  s_18f1c106805a76::t_18312ef3aa84e2 10,15-18,39-45,89-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "46c6f047e669ab017d0a40f935490c27829b19f9",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
