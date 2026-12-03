@@ -1,0 +1,50 @@
+Sources/DevmachineApp/DemoDashboard.swift
+  s_18f1c106805a76::t_7ccd25749fe6a9 1-385
+  s_18f1c106805a76::t_d617773d19e140 386-393
+Sources/DevmachineApp/DemoSiteWalk.swift
+  s_18f1c106805a76::t_9bf2b559f3d874 7,18-22,86,100-102,119,129,314,350-351,448,613-620,847-850,853,862
+Sources/DevmachineApp/DemoSiteWalkDashboard.swift
+  s_18f1c106805a76::t_a65e8db05a88a2 1-156
+Sources/DevmachineApp/Focus/FocusStore.swift
+  s_18f1c106805a76::t_bec31ca5cafbf3 159-165
+Sources/DevmachineApp/PRStore.swift
+  s_18f1c106805a76::t_fc38fd08f698f5 65-67
+Sources/DevmachineApp/Widgets/ControlWidgetViews.swift
+  s_18f1c106805a76::t_0aefce4e1e3618 173
+Sources/DevmachineApp/Widgets/HomeBoardController.swift
+  s_18f1c106805a76::t_d6b51b0d991a80 31-34,62
+Sources/DevmachineApp/Widgets/HomeCanvasView.swift
+  s_18f1c106805a76::t_ad7766a80e6a3c 118
+Sources/DevmachineApp/Widgets/HomePageDots.swift
+  s_18f1c106805a76::t_ad8da71b433b37 168
+Sources/DevmachineApp/Widgets/WidgetApprovalCard.swift
+  s_18f1c106805a76::t_1451b6c3214414 49-56,191
+Sources/DevmachineApp/Widgets/WidgetSourceController.swift
+  s_18f1c106805a76::t_40b693cb25cb9f 32-41,66-67,114-122,124,127-139
+Tests/DevmachineAppTests/DemoDashboardTests.swift
+  s_18f1c106805a76::t_b500e0f51531bb 1-330
+Tests/DevmachineAppTests/DemoSiteWalkTests.swift
+  s_18f1c106805a76::t_4505423c80fbf0 14,19,28-29,32-33,64,67,126,138-163
+docs/claude/home.md
+  s_18f1c106805a76::t_103bb6f584d446 288-290
+docs/claude/testing.md
+  s_18f1c106805a76::t_9b180b80bd6a6b 39,71-86
+scripts/site_demo_videos.sh
+  s_18f1c106805a76::t_8b300c388e3cc2 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9dd763d9f48d2fa6c8982748ac75df3350ec6e45",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
