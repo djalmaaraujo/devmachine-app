@@ -1,0 +1,31 @@
+Resources/Fonts/OFL.txt
+  s_18f1c106805a76::t_d6e209557bfe88 1-93
+Sources/DevmachineApp/DMFont.swift
+  s_18f1c106805a76::t_98de3e7faa040e 1-2,13-16,21-67,74-77
+Sources/DevmachineApp/DevmachineApp.swift
+  s_18f1c106805a76::t_c8931c5ee7e00d 152
+Sources/DevmachineApp/SettingsStore.swift
+  s_18f1c106805a76::t_9e85df5d86b652 133
+Sources/DevmachineApp/SetupPage.swift
+  s_18f1c106805a76::t_9ab914c1581ee2 424-428,550-560,562-564,566-570
+docs/claude/ui.md
+  s_18f1c106805a76::t_3c82750b58bce5 410-412
+scripts/package_app.sh
+  s_18f1c106805a76::t_e45e101fde53f4 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e480d732e76bdcd9db5f106775ac57782ab8e2fa",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
