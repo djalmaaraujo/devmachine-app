@@ -1,0 +1,36 @@
+Sources/DevmachineApp/Components/DMDialogShell.swift
+  s_18f1c106805a76::t_afabd710d1ffea 1-413
+  s_18f1c106805a76::t_662b8c0f9133a2 414-438
+Sources/DevmachineApp/AddSubdomainSheet.swift
+  s_18f1c106805a76::t_eff24a66a64ccd 128,167-181,183,185-187,189-199,201-205,207-212,215-219,221-255,258-268,270-272,274-275,277-281,285-291,294-301,303-307,315
+Sources/DevmachineApp/CustomCommandSheet.swift
+  s_18f1c106805a76::t_64c27bf808c06d 8,20-79
+Sources/DevmachineApp/EndSession.swift
+  s_18f1c106805a76::t_b371539f585753 99,105-123
+Sources/DevmachineApp/HostKeyViews.swift
+  s_18f1c106805a76::t_4ac1fe8add9551 100,113,121-299
+Sources/DevmachineApp/Scheduled/ScheduledTaskSheet.swift
+  s_18f1c106805a76::t_9e55a6b4cbf857 8,65-66,95,103-104,364,370-374,397-398
+Sources/DevmachineApp/SessionShareViews.swift
+  s_18f1c106805a76::t_18c3e3cc160b4c 67,87-94,96-132,213,219-274
+Sources/DevmachineApp/ShortcutsSheet.swift
+  s_18f1c106805a76::t_fb8e498774870a 5,66-133
+Sources/DevmachineApp/WorktreeRemovalSheet.swift
+  s_18f1c106805a76::t_bc7a792beb6446 86,96-121,240-248,424,432-434,436-454,459,464-467,470-471,480-520
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "96474d47a19c0963916305766408f7c3a357e285",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
