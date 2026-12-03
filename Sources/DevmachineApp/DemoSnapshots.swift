@@ -511,6 +511,14 @@ enum DemoSnapshots {
         var settings = environment.settingsStore.settings ?? .empty
         settings.terminalOpacity = 1
         if let scale = uiScale() { settings.uiFontScale = scale }
+        // `DEVMACHINE_DEMO_FLOATING=1` draws the walk with floating panels, and
+        // `DEVMACHINE_DEMO_THEME=<file.yml>` in a theme file that is not built in.
+        let demo = ProcessInfo.processInfo.environment
+        if demo["DEVMACHINE_DEMO_FLOATING"] == "1" { settings.floatingPanels = true }
+        if let path = demo["DEVMACHINE_DEMO_THEME"], let text = try? String(contentsOfFile: path, encoding: .utf8),
+           let theme = try? ThemeReader.read(yaml: text, package: "demo") {
+            ThemeRuntime.shared.apply(theme)
+        }
         environment.settingsStore.settings = settings
         environment.model.settings = settings
 

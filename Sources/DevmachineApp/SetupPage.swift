@@ -133,6 +133,7 @@ struct SetupPage: View {
             showsAttention: form.showsAttention,
             harnessIconStyle: form.harnessIconStyle,
             showsSessionTabs: form.showsSessionTabs,
+            floatingPanels: form.floatingPanels,
             hiddenWorkspaces: form.hiddenWorkspaces,
             autoConnectWorkspaces: settingsStore.settings?.autoConnectWorkspaces ?? [],
             enabledHarnesses: form.enabledHarnesses,
@@ -418,6 +419,7 @@ struct SetupPage: View {
     private var appearanceBlock: some View {
         VStack(alignment: .leading, spacing: m.pt(28)) {
             subsection("Theme") { ThemeSettingsView(selected: $form.appTheme, store: ThemeStore.shared) }
+            subsection("Panels") { floatingPanelsToggle }
             wallpaperBlock
             subsection("Home") { homeLayoutBlock }
             subsection("Sidebar and Context tab") { stackResetBlock(DefaultStackBoard.surfaces, hint: StackBoardCopy.resetHint) }
@@ -955,6 +957,20 @@ struct SetupPage: View {
         }
     }
 
+    private var floatingPanelsToggle: some View {
+        VStack(alignment: .leading, spacing: m.space.sm) {
+            Toggle(isOn: $form.floatingPanels) {
+                Text(verbatim: "Draw the sidebar, the centre and the context panel as separate panels")
+                    .font(.dm(12))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
+            }
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            note("Each column becomes a rounded panel with a thin edge, and the window's own "
+                + "colour shows between them. Off, the columns stay joined edge to edge.")
+        }
+    }
+
     private var sessionTabsToggle: some View {
         VStack(alignment: .leading, spacing: m.space.sm) {
             settingsHeading("Tabs")
@@ -1394,6 +1410,7 @@ struct SetupPage: View {
             form.showsAttention = current.showsAttention
             form.harnessIconStyle = current.harnessIconStyle
             form.showsSessionTabs = current.showsSessionTabs
+            form.floatingPanels = current.floatingPanels
             form.linkOpening = current.linkOpening
             form.hiddenWorkspaces = current.hiddenWorkspaces
             form.operatorProgram = current.operatorProgram

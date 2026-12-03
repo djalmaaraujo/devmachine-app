@@ -15,9 +15,10 @@ struct ChatsView: View {
         HStack(spacing: 0) {
             if !model.sidebarCollapsed {
                 ChatsSidebar(store: store, rename: beginRename, delete: { deleting = $0 })
+                    .dmWindowPanel(Color.dmSidebarBg, edges: [.leading, .vertical])
                     .modifier(SidebarUnderTitlebar())
                     .frame(width: m.pt(model.sidebarWidth))
-                Color.dmSidebarBg.frame(width: m.pt(6))
+                DMWindowPanelGap()
             }
             Group {
                 if let id = store.selectedID {
@@ -28,9 +29,9 @@ struct ChatsView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.dmContentBg.ignoresSafeArea())
+            .dmWindowPanelBackdrop(Color.dmContentBg, edges: model.sidebarCollapsed ? .all : [.trailing, .vertical])
         }
-        .background(Color.dmSidebarBg)
+        .background(DMWindowFill())
         .task { await store.refresh() }
         .alert("Rename chat", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Title", text: $newTitle)

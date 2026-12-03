@@ -76,7 +76,8 @@ struct ContentView: View {
         .toolbarBackground(.hidden, for: .windowToolbar)
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { titlebarHeight = $0 }
         .coordinateSpace(.named(Self.windowSpace))
-        .background(Color.dmSidebarBg)
+        .background(windowFill)
+        .environment(\.floatingPanels, floats)
         .overlay {
             if model.showFileSearch, let target = model.commandTarget(for: model.selection) {
                 ZStack(alignment: .top) {
@@ -278,6 +279,7 @@ struct ContentView: View {
             SidebarView()
                 .frame(width: model.sidebarCollapsed ? 0 : m.pt(model.sidebarWidth))
                 .clipped()
+                .dmWindowPanel(Color.dmSidebarBg, edges: model.sidebarCollapsed ? [] : [.leading, .vertical])
                 .modifier(SidebarUnderTitlebar())
             if !model.sidebarCollapsed {
                 sidebarDivider
@@ -287,6 +289,8 @@ struct ContentView: View {
             } trailing: {
                 DocumentPane()
             }
+            .dmWindowPanel(Color.dmContentBg, edges: centerEdges)
+            .modifier(FloatingUnderTitlebar())
             .onChange(of: showsDocumentPane) { _, shown in
                 if !shown { split.paneClosed() }
             }
@@ -295,6 +299,18 @@ struct ContentView: View {
                 contextArea
             }
         }
+    }
+
+    private var floats: Bool { settingsStore.settings?.floatingPanels ?? false }
+
+    private var windowFill: Color { floats ? Color.dmWindowBg : Color.dmSidebarBg }
+
+    /// The sides of the centre that meet the window's edge.
+    private var centerEdges: Edge.Set {
+        var edges: Edge.Set = .vertical
+        if model.sidebarCollapsed { edges.insert(.leading) }
+        if !model.showsContextPanel { edges.insert(.trailing) }
+        return edges
     }
 
     // A real 6pt drag column (layout element, not an overlay): an overlay spilled
@@ -350,6 +366,7 @@ struct ContentView: View {
     private var contextArea: some View {
         if model.contextCollapsed {
             ContextCollapsedStrip()
+                .dmWindowPanel(Color.dmSidebarBg, edges: [.trailing, .vertical])
                 .modifier(SidebarUnderTitlebar())
         } else {
             ResizeHandle(
@@ -363,6 +380,7 @@ struct ContentView: View {
             .modifier(SidebarUnderTitlebar())
             ContextPanel(store: model.context)
                 .frame(width: m.pt(model.contextWidth))
+                .dmWindowPanel(Color.dmSidebarBg, edges: [.trailing, .vertical])
                 .modifier(SidebarUnderTitlebar())
         }
     }

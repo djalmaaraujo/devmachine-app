@@ -186,3 +186,13 @@ struct SidebarUnderTitlebar: ViewModifier {
         content.ignoresSafeArea(edges: .top)
     }
 }
+
+/// A floating centre panel reaches the window's top edge as the sidebars
+/// do; joined, the centre keeps the title bar's band above its pages.
+struct FloatingUnderTitlebar: ViewModifier {
+    @Environment(\.floatingPanels) private var floats
+
+    func body(content: Content) -> some View {
+        content.ignoresSafeArea(edges: floats ? .top : [])
+    }
+}

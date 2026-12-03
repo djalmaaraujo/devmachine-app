@@ -113,6 +113,10 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// A strip above the terminal with the sessions opened and the files
     /// looked at this run. Off by default: the centre stays as it was.
     public var showsSessionTabs: Bool
+    /// The sidebar, the centre and the context panel drawn as separate
+    /// rounded panels with the window's own colour between them. Off by
+    /// default: the columns stay joined, as they always were.
+    public var floatingPanels: Bool
     /// Workspaces left out of the sidebar, by ssh alias. A list of what to
     /// hide, not of what to show: a workspace added to `~/.ssh/config` later
     /// appears on its own, which is what you want from a machine that gains
@@ -193,6 +197,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         showsAttention: Bool = true,
         harnessIconStyle: HarnessIconStyle = .color,
         showsSessionTabs: Bool = false,
+        floatingPanels: Bool = false,
         hiddenWorkspaces: [String] = [],
         autoConnectWorkspaces: [String] = [],
         workspaceAliases: [String: String] = [:],
@@ -227,6 +232,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.showsAttention = showsAttention
         self.harnessIconStyle = harnessIconStyle
         self.showsSessionTabs = showsSessionTabs
+        self.floatingPanels = floatingPanels
         self.hiddenWorkspaces = hiddenWorkspaces
         self.autoConnectWorkspaces = autoConnectWorkspaces
         self.workspaceAliases = workspaceAliases
@@ -252,7 +258,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case opsRepoPath, hostAlias, publicIP, baseDomain, sshAgentSocket, wallpaper, theme
         case terminalOpacity, terminalFontSize, uiFontScale, keptTerminals, debugLogging, remoteTerminalMode
-        case copyOnSelect, showsHarnessIcons, harnessIconStyle, showsSessionTabs
+        case copyOnSelect, showsHarnessIcons, harnessIconStyle, showsSessionTabs, floatingPanels
         case showsBusySpinner, showsBranch, showsSessionAge, showsAttention
         case hiddenWorkspaces, autoConnectWorkspaces, workspaceAliases, enabledHarnesses, localSessionProgram, remoteSessionProgram
         case workspaceSessionPrograms, newSessionProgram, linkOpening
@@ -293,6 +299,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         showsAttention = try values.decodeIfPresent(Bool.self, forKey: .showsAttention) ?? true
         harnessIconStyle = (try? values.decodeIfPresent(HarnessIconStyle.self, forKey: .harnessIconStyle)) ?? .color
         showsSessionTabs = try values.decodeIfPresent(Bool.self, forKey: .showsSessionTabs) ?? false
+        floatingPanels = try values.decodeIfPresent(Bool.self, forKey: .floatingPanels) ?? false
         linkOpening = (try? values.decodeIfPresent(LinkOpening.self, forKey: .linkOpening)) ?? .defaultBrowser
         operatorProgram = try? values.decodeIfPresent(SessionLaunchChoice.self, forKey: .operatorProgram)
         operatorSessionEnabled = (try? values.decodeIfPresent(Bool.self, forKey: .operatorSessionEnabled)) ?? true
@@ -359,6 +366,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try values.encode(showsAttention, forKey: .showsAttention)
         try values.encode(harnessIconStyle, forKey: .harnessIconStyle)
         try values.encode(showsSessionTabs, forKey: .showsSessionTabs)
+        try values.encode(floatingPanels, forKey: .floatingPanels)
         try values.encode(hiddenWorkspaces, forKey: .hiddenWorkspaces)
         try values.encode(autoConnectWorkspaces, forKey: .autoConnectWorkspaces)
         try values.encode(workspaceAliases, forKey: .workspaceAliases)

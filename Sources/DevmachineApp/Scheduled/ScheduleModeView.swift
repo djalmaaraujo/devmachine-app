@@ -11,15 +11,16 @@ struct ScheduleModeView: View {
         HStack(spacing: 0) {
             if !model.sidebarCollapsed {
                 ScheduleSidebar()
+                    .dmWindowPanel(Color.dmSidebarBg, edges: [.leading, .vertical])
                     .modifier(SidebarUnderTitlebar())
                     .frame(width: m.pt(model.sidebarWidth))
-                Color.dmSidebarBg.frame(width: m.pt(6))
+                DMWindowPanelGap()
             }
             ScheduledView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.dmContentBg.ignoresSafeArea())
+                .dmWindowPanelBackdrop(Color.dmContentBg, edges: model.sidebarCollapsed ? .all : [.trailing, .vertical])
         }
-        .background(Color.dmSidebarBg)
+        .background(DMWindowFill())
     }
 }
 
