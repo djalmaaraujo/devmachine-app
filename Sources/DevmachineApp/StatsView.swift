@@ -15,6 +15,7 @@ private func memSize(_ bytes: Int64) -> String {
 
 struct StatsView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @Environment(\.dmOpenCLIUpdate) private var openCLIUpdate
     @EnvironmentObject var store: StatsStore
     @EnvironmentObject var model: AppModel
@@ -44,8 +45,8 @@ struct StatsView: View {
     private var header: some View {
         HStack(spacing: m.space.md) {
             Text("Stats")
-                .font(.dm(13, weight: .semibold))
-                .foregroundStyle(Color.dmRowText)
+                .font(.dm(floats ? 22 : 13, weight: floats ? .bold : .semibold))
+                .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
 
             Spacer()
 
@@ -64,7 +65,9 @@ struct StatsView: View {
             DMIconButton(systemImage: "arrow.clockwise", size: DMMetrics.baseFontSize, tint: nil) { refresh() }
                 .help("Refresh")
         }
-        .padding(m.pt(10))
+        .padding(.horizontal, m.pt(floats ? 16 : 10))
+        .padding(.top, m.pt(floats ? 18 : 10))
+        .padding(.bottom, m.pt(10))
     }
 
     private static let timeFormatter: DateFormatter = {
@@ -158,15 +161,45 @@ struct StatsView: View {
 
     private func snapshotView(_ snapshot: StatsSnapshot) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: m.space.xl) {
-                bubblesRow(snapshot)
-                memorySection(snapshot)
-                diskSection(snapshot)
-                containersSection(snapshot)
-                usersSection(snapshot)
+            if floats {
+                // On floating panels each reading sits on a card, two to a row.
+                VStack(alignment: .leading, spacing: m.space.lg) {
+                    bubblesRow(snapshot)
+                    VStack(alignment: .leading, spacing: m.space.lg) {
+                        HStack(alignment: .top, spacing: m.space.lg) {
+                            card(memorySection(snapshot))
+                            card(diskSection(snapshot))
+                        }
+                        HStack(alignment: .top, spacing: m.space.lg) {
+                            card(containersSection(snapshot))
+                            card(usersSection(snapshot))
+                        }
+                    }
+                    .padding(.horizontal, m.space.xl)
+                }
+                .padding(.bottom, m.space.xl)
+            } else {
+                VStack(alignment: .leading, spacing: m.space.xl) {
+                    bubblesRow(snapshot)
+                    memorySection(snapshot)
+                    diskSection(snapshot)
+                    containersSection(snapshot)
+                    usersSection(snapshot)
+                }
+                .padding(.bottom, m.space.xl)
             }
-            .padding(.bottom, m.space.xl)
         }
+    }
+
+    private func card(_ content: some View) -> some View {
+        content
+            .padding(.bottom, m.space.lg)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+                shape.fill(Color.dmSidebarBg)
+                    .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+            }
     }
 
     private func bubblesRow(_ snapshot: StatsSnapshot) -> some View {
@@ -343,6 +376,39 @@ struct StatsView: View {
         if users.isEmpty {
             calmLine("No memory by user reported.")
         } else {
+            if floats {
+                let most = max(users.map(\.rssBytes).max() ?? 1, 1)
+                VStack(alignment: .leading, spacing: m.space.xs) {
+                    ForEach(users, id: \.user) { user in
+                        HStack(spacing: m.space.md) {
+                            Text(verbatim: user.user)
+                                .font(.dm(12))
+                                .foregroundStyle(Color.dmRowText)
+                                .lineLimit(1)
+                                .frame(width: m.pt(120), alignment: .leading)
+                            GeometryReader { proxy in
+                                Capsule()
+                                    .fill(Color.dmInk.opacity(0.06))
+                                    .overlay(alignment: .leading) {
+                                        Capsule()
+                                            .fill(LinearGradient(
+                                                colors: [Color.dmInfo, Color.dmLink], startPoint: .leading, endPoint: .trailing))
+                                            .frame(width: proxy.size.width * CGFloat(user.rssBytes) / CGFloat(most))
+                                    }
+                            }
+                            .frame(height: m.pt(6))
+                            Text(verbatim: "\(gb(user.rssBytes)) GB")
+                                .font(.dm(12, weight: .medium))
+                                .monospacedDigit()
+                                .foregroundStyle(Color.dmMuted)
+                                .frame(width: m.pt(64), alignment: .trailing)
+                        }
+                        .frame(height: m.pt(24))
+                    }
+                }
+                .padding(.horizontal, m.space.sm)
+                .padding(.top, m.space.sm)
+            } else {
             VStack(alignment: .leading, spacing: 1) {
                 ForEach(users, id: \.user) { user in
                     DMRow(
@@ -357,6 +423,7 @@ struct StatsView: View {
                         )
                     )
                 }
+            }
             }
         }
     }
