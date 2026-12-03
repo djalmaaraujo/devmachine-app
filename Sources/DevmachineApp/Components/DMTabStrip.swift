@@ -15,20 +15,26 @@ struct DMTabStrip<Tab: Hashable>: View {
     var spacing: CGFloat = 6
     var grouped = false
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
+    @Namespace private var thumb
 
     var body: some View {
+        // With floating panels every strip is one segmented control whose
+        // mark slides to the tab that was picked.
+        let boxed = grouped || floats
         HStack(spacing: 0) {
             buttons
-                .padding(grouped ? m.pt(3) : 0)
+                .padding(boxed ? m.pt(3) : 0)
                 .background {
-                    if grouped {
-                        RoundedRectangle(cornerRadius: m.pt(cornerRadius + 3), style: .continuous)
-                            .fill(Color.dmHover)
+                    if boxed {
+                        let shape = RoundedRectangle(cornerRadius: m.pt(cornerRadius + 3), style: .continuous)
+                        shape.fill(Color.dmHover)
+                            .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1).opacity(floats ? 1 : 0) }
                     }
                 }
             Spacer(minLength: 0)
         }
-        .animation(.easeInOut(duration: 0.15), value: selection)
+        .animation(floats ? .spring(response: 0.32, dampingFraction: 0.82) : .easeInOut(duration: 0.15), value: selection)
     }
 
     private var buttons: some View {
@@ -41,7 +47,8 @@ struct DMTabStrip<Tab: Hashable>: View {
                     fontSize: fontSize,
                     horizontalPadding: horizontalPadding,
                     verticalPadding: verticalPadding,
-                    cornerRadius: cornerRadius
+                    cornerRadius: cornerRadius,
+                    thumb: floats ? thumb : nil
                 ) {
                     selection = tab
                 }
@@ -59,6 +66,7 @@ private struct DMTabButton: View {
     let horizontalPadding: CGFloat
     let verticalPadding: CGFloat
     let cornerRadius: CGFloat
+    var thumb: Namespace.ID?
     let action: () -> Void
     @Environment(\.dmMetrics) private var m
     @State private var hovering = false
@@ -70,10 +78,20 @@ private struct DMTabButton: View {
                 .foregroundStyle(selected ? Color.dmRowText : Color.dmMuted)
                 .padding(.vertical, m.pt(verticalPadding))
                 .padding(.horizontal, m.pt(horizontalPadding))
-                .background(
-                    RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: .continuous)
-                        .fill(backgroundFill)
-                )
+                .background {
+                    let shape = RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: .continuous)
+                    if let thumb {
+                        shape.fill(hovering && !selected ? Color.dmInk.opacity(0.05) : Color.clear)
+                        if selected {
+                            shape.fill(Color.dmRaised)
+                                .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+                                .matchedGeometryEffect(id: "thumb", in: thumb)
+                        }
+                    } else {
+                        shape.fill(backgroundFill)
+                    }
+                }
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .focusEffectDisabled()
