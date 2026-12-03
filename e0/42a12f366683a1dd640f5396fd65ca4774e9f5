@@ -1,0 +1,19 @@
+Sources/DevmachineApp/SubdomainsView.swift
+  s_18f1c106805a76::t_b8c2f094748436 268-270,281-305,414-415,441,542-544
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e042a12f366683a1dd640f5396fd65ca4774e9f5",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
