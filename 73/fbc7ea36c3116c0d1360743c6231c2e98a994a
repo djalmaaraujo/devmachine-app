@@ -1,0 +1,19 @@
+Sources/DevmachineApp/Widgets/Stack/ContextSectionWidgets.swift
+  s_18f1c106805a76::t_4dac7ee0878094 24-105,117-118,122-127,129-135,137-140,152-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "73fbc7ea36c3116c0d1360743c6231c2e98a994a",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
