@@ -81,6 +81,10 @@ struct CenterTabStrip: View {
                 .padding(.leading, m.space.xs)
             Spacer(minLength: 0)
             if floats, let item = model.selection {
+                if case let .session(alias, name) = item {
+                    SessionConnection(kind: .remote(alias: alias, session: name))
+                        .padding(.trailing, m.space.md)
+                }
                 SessionHeadActions(item: item)
             }
         }
@@ -135,8 +139,15 @@ struct CenterTabStrip: View {
 private struct SessionHead: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dmMetrics) private var m
+    @ObservedObject private var transports = RemoteTransportStore.shared
     let item: SidebarItem
     let icon: HarnessIcon?
+
+    /// The machine the session runs on, known once its pane has connected.
+    private var machine: String? {
+        guard case let .session(alias, name) = item else { return nil }
+        return transports.panes[.remote(alias: alias, session: name)]?.machine
+    }
 
     private var alias: String {
         switch item {
@@ -187,6 +198,10 @@ private struct SessionHead: View {
                     .lineLimit(1)
                 HStack(spacing: m.space.sm) {
                     Text(verbatim: workspace)
+                    if let machine, !machine.isEmpty, machine != workspace {
+                        Image(systemName: "chevron.right").font(.dm(8, weight: .bold)).opacity(0.6)
+                        Text(verbatim: machine)
+                    }
                     if let branch, !branch.isEmpty {
                         Image(systemName: "chevron.right").font(.dm(8, weight: .bold)).opacity(0.6)
                         Text(verbatim: branch)
@@ -220,6 +235,35 @@ private struct SessionHeadActions: View {
             DMIconButton(systemImage: "xmark", size: 12, hitSize: DMHitSize.header) { model.askToEndSession(item) }
                 .dmHelp("End session")
                 .accessibilityLabel("End session")
+        }
+    }
+}
+
+/// How the session on screen is connected: "mosh" or "ssh" beside a dot.
+/// Nothing while the pane is still connecting.
+private struct SessionConnection: View {
+    @ObservedObject private var store = RemoteTransportStore.shared
+    @Environment(\.dmMetrics) private var m
+    let kind: TerminalKind
+
+    var body: some View {
+        if let pane = store.panes[kind], let transport = pane.transport {
+            let tint = transport == .mosh ? Color.dmSuccess : Color.dmMuted
+            HStack(spacing: m.space.sm) {
+                Circle()
+                    .fill(tint)
+                    .frame(width: m.pt(6), height: m.pt(6))
+                    .background { Circle().fill(tint.opacity(0.2)).padding(-m.pt(3)) }
+                Text(verbatim: transport.rawValue)
+                    .font(.dm(11.5, weight: .semibold))
+                    .foregroundStyle(tint)
+            }
+            .padding(.horizontal, m.pt(10))
+            .frame(height: m.pt(26))
+            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: m.radius.row, style: .continuous))
+            .help(Text(verbatim: pane.badgeHelp))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: pane.badgeHelp))
         }
     }
 }
