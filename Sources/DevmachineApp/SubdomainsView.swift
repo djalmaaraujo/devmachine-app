@@ -22,6 +22,7 @@ private struct LogsRequest: Identifiable {
 }
 
 struct SubdomainsView: View {
+    @Environment(\.floatingPanels) private var floats
     @Environment(\.dmMetrics) private var m
     @EnvironmentObject var store: CaddyStore
     @EnvironmentObject var model: AppModel
@@ -99,8 +100,8 @@ struct SubdomainsView: View {
     private var header: some View {
         HStack(spacing: m.pt(10)) {
             Text("Publish")
-                .font(.dm(13, weight: .semibold))
-                .foregroundStyle(Color.dmRowText)
+                .font(.dm(floats ? 26 : 13, weight: floats ? .bold : .semibold))
+                .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
 
             DMSearchField(prompt: "Search published apps", text: $searchText)
                 .frame(maxWidth: m.pt(240))

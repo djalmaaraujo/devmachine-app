@@ -4,6 +4,7 @@ import DevmachineCore
 /// The Scheduled page: every workspace's scheduled tasks, the next to run
 /// first, with a task's runs and output beside the list.
 struct ScheduledView: View {
+    @Environment(\.floatingPanels) private var floats
     @Environment(\.dmMetrics) private var m
     @ObservedObject private var store = ScheduledStore.shared
     @EnvironmentObject private var model: AppModel
@@ -57,8 +58,8 @@ struct ScheduledView: View {
     private var header: some View {
         HStack(spacing: m.pt(10)) {
             Text("Scheduled")
-                .font(.dm(13, weight: .semibold))
-                .foregroundStyle(Color.dmRowText)
+                .font(.dm(floats ? 26 : 13, weight: floats ? .bold : .semibold))
+                .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
             DMSearchField(prompt: "Search tasks", text: $searchText)
                 .frame(maxWidth: m.pt(240))
                 .padding(.horizontal, m.space.md)

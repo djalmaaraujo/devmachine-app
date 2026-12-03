@@ -45,7 +45,7 @@ struct StatsView: View {
     private var header: some View {
         HStack(spacing: m.space.md) {
             Text("Stats")
-                .font(.dm(floats ? 22 : 13, weight: floats ? .bold : .semibold))
+                .font(.dm(floats ? 26 : 13, weight: floats ? .bold : .semibold))
                 .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
 
             Spacer()
