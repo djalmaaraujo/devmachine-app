@@ -1,0 +1,21 @@
+Sources/DevmachineApp/CenterTabStrip.swift
+  s_18f1c106805a76::t_8c7f88c80aef7f 84-87,142,146-151,201-204,241-269
+Sources/DevmachineApp/Widgets/Stack/PublishPortWidgetView.swift
+  s_18f1c106805a76::t_2ba1b11373eaf8 7,16-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa9c8cb71d76cad153a415f392505ae2c7b0dc03",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
