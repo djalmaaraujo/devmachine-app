@@ -1,0 +1,21 @@
+Sources/DevmachineApp/Components/DMWindowPanel.swift
+  s_18f1c106805a76::t_c051e283c1e742 82
+Sources/DevmachineApp/Widgets/Stack/StackBoardView.swift
+  s_18f1c106805a76::t_de0925de454415 8-9,12-35,99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a05d5375f9f4ea702369813013c7781fd4b63e27",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "unknown"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
