@@ -1,0 +1,27 @@
+Sources/DevmachineApp/Components/DMMotion.swift
+  s_18f1c106805a76::t_de0c184bb75e68 1-61
+Sources/DevmachineApp/Components/DMSettingsParts.swift
+  s_18f1c106805a76::t_de70ad426db889 41
+Sources/DevmachineApp/MachineStatsCard.swift
+  s_18f1c106805a76::t_3bef1b4ebeb0b1 54
+Sources/DevmachineApp/StatsView.swift
+  s_18f1c106805a76::t_1b3c0c5dc987fd 203
+Sources/DevmachineApp/Widgets/Stack/StackBoardView.swift
+  s_18f1c106805a76::t_4b18f4b1225fd0 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "10c0fa6f1c1ff90605310fb4ab0b45cb0b89c6cd",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
