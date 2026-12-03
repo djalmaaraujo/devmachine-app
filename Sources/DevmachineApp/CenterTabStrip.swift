@@ -13,6 +13,10 @@ struct CenterTabStrip: View {
     @Environment(\.dmMetrics) private var m
     @Environment(\.collapsedSidebarButtonFrame) private var toggleFrame
     @Environment(\.titleLine) private var titleLine
+    @Environment(\.floatingPanels) private var floats
+
+    /// The row with the session's name over it, in points at 100%.
+    static let headedRowHeight: CGFloat = 56
 
     /// The tab row, in points at 100%.
     static let rowHeight: CGFloat = 34
@@ -47,13 +51,28 @@ struct CenterTabStrip: View {
         }
     }
 
-    private var row: CGFloat { m.pt(Self.rowHeight) }
+    private var row: CGFloat { m.pt(floats ? Self.headedRowHeight : Self.rowHeight) }
     private var strip: CGFloat { Self.stripHeight(toggle: toggleFrame, titleLine: titleLine, row: row) }
 
     var body: some View {
         HStack(spacing: m.space.xxs) {
-            ForEach(model.visibleTabs, id: \.self) { tab in
-                chip(tab)
+            // With floating panels the strip is the session's header: what
+            // is open, where it runs, then its tabs in one group.
+            if floats, let item = model.selection {
+                SessionHead(item: item, icon: harnessIcon(for: item))
+                    .padding(.trailing, m.space.xl)
+            }
+            HStack(spacing: m.space.xxs) {
+                ForEach(model.visibleTabs, id: \.self) { tab in
+                    chip(tab)
+                }
+            }
+            .padding(floats ? m.pt(3) : 0)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: m.radius.pill, style: .continuous)
+                shape.fill(Color.dmBand)
+                    .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+                    .opacity(floats && !model.visibleTabs.isEmpty ? 1 : 0)
             }
             DMIconButton(systemImage: "plus", size: 11, hitSize: DMHitSize.compact) { model.requestQuickSession() }
                 .dmHelp("New session (⌘N)")
@@ -61,12 +80,16 @@ struct CenterTabStrip: View {
                 .titlebarClick { model.requestQuickSession() }
                 .padding(.leading, m.space.xs)
             Spacer(minLength: 0)
+            if floats, let item = model.selection {
+                SessionHeadActions(item: item)
+            }
         }
+        .padding(.horizontal, floats ? m.space.lg : 0)
         .frame(height: row)
         .padding(.leading, Self.leadingInset(toggle: toggleFrame, gap: m.pt(Self.gapAfterToggle)))
         .padding(.top, Self.rowTop(row: row, strip: strip))
         .frame(maxWidth: .infinity, minHeight: strip, maxHeight: strip, alignment: .topLeading)
-        .background(Color.dmSidebarBg)
+        .background(floats ? Color.dmContentBg : Color.dmSidebarBg)
         .dmThemed()
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Open tabs")
@@ -104,5 +127,99 @@ struct CenterTabStrip: View {
     private func harnessIcon(for item: SidebarItem) -> HarnessIcon? {
         guard let id = model.harnessBadges(for: item).first?.id else { return nil }
         return HarnessIconLibrary.bundled.icon(for: id, style: settingsStore.settings?.harnessIconStyle ?? .color)
+    }
+}
+
+/// The session on screen, at the head of a floating centre panel: its
+/// agent on a tile, its name, and the workspace and branch it runs in.
+private struct SessionHead: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dmMetrics) private var m
+    let item: SidebarItem
+    let icon: HarnessIcon?
+
+    private var alias: String {
+        switch item {
+        case .localSession: return Workspace.local.alias
+        case let .session(alias, _): return alias
+        }
+    }
+
+    private var workspace: String {
+        model.sidebarWorkspaces.first { $0.alias == alias }?.name ?? alias
+    }
+
+    private var branch: String? {
+        switch item {
+        case let .localSession(name, _):
+            return model.localSessions.first { $0.handle == name }.flatMap { model.indicators(for: $0)?.branch }
+        case let .session(alias, name):
+            return model.sessions(in: alias).first { $0.name == name }?.indicators?.branch
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: m.space.lg) {
+            Group {
+                if let icon {
+                    Image(nsImage: icon.image)
+                        .renderingMode(icon.isTemplate ? .template : .original)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                } else {
+                    Image(systemName: "apple.terminal").resizable().scaledToFit()
+                }
+            }
+            .foregroundStyle(Color.dmRowText)
+            .frame(width: m.pt(18), height: m.pt(18))
+            .frame(width: m.pt(34), height: m.pt(34))
+            .background {
+                let shape = RoundedRectangle(cornerRadius: m.radius.pill, style: .continuous)
+                shape.fill(Color.dmAccent.opacity(0.12))
+                    .overlay { shape.strokeBorder(Color.dmAccent.opacity(0.25), lineWidth: 1) }
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: m.pt(1)) {
+                Text(verbatim: model.title(for: .session(item)))
+                    .font(.dm(16, weight: .bold))
+                    .foregroundStyle(Color.dmInk)
+                    .lineLimit(1)
+                HStack(spacing: m.space.sm) {
+                    Text(verbatim: workspace)
+                    if let branch, !branch.isEmpty {
+                        Image(systemName: "chevron.right").font(.dm(8, weight: .bold)).opacity(0.6)
+                        Text(verbatim: branch)
+                            .font(.dm(11.5, design: .monospaced))
+                            .foregroundStyle(Color.dmRowText)
+                    }
+                }
+                .font(.dm(12))
+                .foregroundStyle(Color.dmMuted)
+                .lineLimit(1)
+            }
+        }
+        .layoutPriority(1)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// What can be done to the session on screen, at the header's right.
+private struct SessionHeadActions: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dmMetrics) private var m
+    let item: SidebarItem
+
+    var body: some View {
+        HStack(spacing: m.space.md) {
+            if case let .session(alias, name) = item {
+                DMButton("Share", systemImage: "person.2", variant: .outline, size: .small) {
+                    model.requestShare(SessionRef(alias: alias, name: name))
+                }
+            }
+            DMIconButton(systemImage: "xmark", size: 12, hitSize: DMHitSize.header) { model.askToEndSession(item) }
+                .dmHelp("End session")
+                .accessibilityLabel("End session")
+        }
     }
 }
