@@ -302,7 +302,7 @@ struct SetupPage: View {
     private var sectionBody: some View {
         if form.section == .packages {
             VStack(alignment: .leading, spacing: m.pt(18)) {
-                sectionTitle
+                if !Self.drawsOwnHeader(.packages, floating: floats) { sectionTitle }
                 PackagesSettingsView(page: form.packagesPage ?? DemoSnapshots.packagesInitialPage)
             }
             .padding(m.space.xxl)
@@ -314,7 +314,7 @@ struct SetupPage: View {
         } else {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: m.pt(18)) {
-                    sectionTitle
+                    if !Self.drawsOwnHeader(form.section, floating: floats) { sectionTitle }
                     switch form.section {
                     case .general: generalBlock
                     case .machines: MachinesSettingsView()
@@ -364,6 +364,12 @@ struct SetupPage: View {
                 .foregroundStyle(Color.dmInk.opacity(0.5))
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// On floating panels these pages draw the header themselves, because it
+    /// carries their buttons.
+    static func drawsOwnHeader(_ section: SettingsSection, floating: Bool) -> Bool {
+        floating && [.packages].contains(section)
     }
 
     /// The Save bar shows where Save has something to write. On floating

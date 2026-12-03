@@ -14,16 +14,86 @@ struct PackageRow: View {
     let toggleSelected: () -> Void
     let toggleExpanded: () -> Void
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
+        if floats { floatingBody } else { plainBody }
+    }
+
+    private var checkbox: some View {
+        Toggle("", isOn: Binding(get: { isSelected }, set: { _ in toggleSelected() }))
+            .toggleStyle(.checkbox)
+            .labelsHidden()
+            .disabled(!systemFit.canTick && !isSelected)
+            .help(Text(verbatim: systemFit.canTick
+                ? "Select to act on several packages at once"
+                : "\(systemFit.label ?? ""): it does not run on this machine"))
+    }
+
+    /// On floating panels the row reads in columns: the checkbox, the name
+    /// over what it does, its scope, then where it is.
+    private var floatingBody: some View {
+        HStack(alignment: .center, spacing: m.pt(12)) {
+            checkbox
+                .frame(width: m.pt(22))
+            VStack(alignment: .leading, spacing: m.pt(2)) {
+                HStack(spacing: m.space.sm) {
+                    Text(verbatim: entry.name)
+                        .font(.dm(13, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(systemFit == .fits ? Color.dmInk : Color.dmMuted)
+                    DMKindLabel(text: entry.categoryTitle)
+                    if entry.isLocal { DMKindLabel(text: "local") }
+                    if let label = systemFit.label {
+                        DMPill(text: label, color: Color.dmWarning)
+                            .help(Text(verbatim: "It does not run on this machine's system, so it is not offered here."))
+                    }
+                }
+                if !entry.summary.isEmpty {
+                    Text(verbatim: entry.summary)
+                        .font(.dm(12))
+                        .foregroundStyle(Color.dmMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if !entry.credentialNames.isEmpty {
+                    HStack(spacing: m.space.xs) {
+                        Text(verbatim: "Needs \(entry.credentialNames.joined(separator: ", ")) — set with")
+                        Text(verbatim: "devmachine secrets set")
+                            .font(.dm(11, design: .monospaced))
+                    }
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmMuted)
+                }
+                if !entry.needs.isEmpty {
+                    Text(verbatim: "Brings \(entry.needs.joined(separator: ", "))")
+                        .font(.dm(11))
+                        .foregroundStyle(Color.dmMuted)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: entry.scope.prefix(1).uppercased() + entry.scope.dropFirst())
+                .font(.dm(12))
+                .foregroundStyle(Color.dmMuted)
+                .frame(width: m.pt(100), alignment: .leading)
+            FlowLayout(spacing: DMSpace.xs, rowSpacing: DMSpace.xs) {
+                ForEach(placements, id: \.target) { placement in
+                    DMPill(text: Self.pillText(placement), color: Self.color(for: placement.status))
+                }
+            }
+            .frame(width: m.pt(280), alignment: .leading)
+            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                .font(.dm(10, weight: .semibold))
+                .foregroundStyle(Color.dmMuted)
+        }
+        .padding(.horizontal, m.pt(12))
+        .padding(.vertical, m.pt(6))
+        .frame(maxWidth: .infinity, minHeight: m.pt(50), alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: toggleExpanded)
+    }
+
+    private var plainBody: some View {
         HStack(alignment: .top, spacing: m.space.md) {
-            Toggle("", isOn: Binding(get: { isSelected }, set: { _ in toggleSelected() }))
-                .toggleStyle(.checkbox)
-                .labelsHidden()
-                .disabled(!systemFit.canTick && !isSelected)
-                .help(Text(verbatim: systemFit.canTick
-                    ? "Select to act on several packages at once"
-                    : "\(systemFit.label ?? ""): it does not run on this machine"))
+            checkbox
             VStack(alignment: .leading, spacing: m.space.xs) {
                 HStack(spacing: m.space.sm) {
                     Text(verbatim: entry.name)

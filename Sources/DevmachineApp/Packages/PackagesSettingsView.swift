@@ -87,6 +87,7 @@ struct PackagesPendingAction: Identifiable {
 /// asks to sync. It owns its scrolling so the bar stays in view under the rows.
 struct PackagesSettingsView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @Environment(\.harnessSettingsFacade) private var harnessFacade
     @ObservedObject var store: PackagesStore = .shared
     @State private var page: PackagesPageState
@@ -101,6 +102,7 @@ struct PackagesSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
+            if floats { pageHeader }
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -121,6 +123,24 @@ struct PackagesSettingsView: View {
         } message: { pending in
             Text(verbatim: Self.confirmMessage(pending.batch, action: pending.action))
         }
+    }
+
+    /// On floating panels the page's header carries New package.
+    private var pageHeader: some View {
+        DMPageHeader(
+            systemImage: SettingsSection.packages.systemImage, title: SettingsSection.packages.title,
+            subtitle: SettingsSection.packages.subtitle
+        ) {
+            if let snapshot = store.snapshot { newPackageButton(snapshot, size: .regular) }
+        }
+        .padding(.bottom, m.space.md)
+    }
+
+    private func newPackageButton(_ snapshot: PackagesSnapshot, size: DMButtonSize) -> some View {
+        DMButton("New package", systemImage: "plus", variant: .outline, size: size) { choosingHarness = true }
+            .popover(isPresented: $choosingHarness, arrowEdge: .bottom) {
+                newPackagePicker(configDirectory: snapshot.configDirectory)
+            }
     }
 
     @ViewBuilder
@@ -145,10 +165,7 @@ struct PackagesSettingsView: View {
             PackagesHeader(
                 targets: snapshot.targets, page: $page, filter: $filter,
                 categories: PackageFilter.categories(in: snapshot.entries), systemLines: snapshot.systemLines)
-            DMButton("New package", systemImage: "plus", variant: .outline, size: .small) { choosingHarness = true }
-                .popover(isPresented: $choosingHarness, arrowEdge: .bottom) {
-                    newPackagePicker(configDirectory: snapshot.configDirectory)
-                }
+            if !floats { newPackageButton(snapshot, size: .small) }
         }
         pendingSyncLine(snapshot, statuses: statuses)
         if let error = store.applyError {
@@ -198,6 +215,8 @@ struct PackagesSettingsView: View {
                     }
                 }
             }
+            // With floating panels the rows sit on one card.
+            .dmSettingsTableCard()
         }
     }
 
@@ -234,12 +253,21 @@ struct PackagesSettingsView: View {
                 DMButton("Close", variant: .ghost, size: .small) { page.closeRow() }
             }
         }
-        .padding(.leading, m.pt(34))
-        .padding(.trailing, m.row.horizontal)
+        .padding(.leading, m.pt(floats ? 46 : 34))
+        .padding(.trailing, floats ? m.pt(12) : m.row.horizontal)
         .padding(.bottom, m.space.md)
     }
 
+    @ViewBuilder
     private func bulkBar(_ snapshot: PackagesSnapshot, statuses: [PackageTarget: [String: PackageStatus]]) -> some View {
+        if floats {
+            floatingBulkBar(snapshot, statuses: statuses)
+        } else {
+            plainBulkBar(snapshot, statuses: statuses)
+        }
+    }
+
+    private func plainBulkBar(_ snapshot: PackagesSnapshot, statuses: [PackageTarget: [String: PackageStatus]]) -> some View {
         let names = page.selection.sorted()
         return VStack(alignment: .leading, spacing: m.space.md) {
             HStack(spacing: m.space.md) {
@@ -264,23 +292,71 @@ struct PackagesSettingsView: View {
         .dmSurface(Color.dmBand, radius: DMRadius.panel)
     }
 
+    /// The selection bar on floating panels: a raised card under the rows
+    /// with the count on the left and Clear, Remove, Install on the right;
+    /// where they go is picked under it.
+    private func floatingBulkBar(
+        _ snapshot: PackagesSnapshot, statuses: [PackageTarget: [String: PackageStatus]]
+    ) -> some View {
+        let names = page.selection.sorted()
+        let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+        return VStack(alignment: .leading, spacing: m.pt(10)) {
+            HStack(spacing: m.space.md) {
+                Text(verbatim: String(names.count))
+                    .font(.dm(12.5, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.dmInk)
+                Text(verbatim: "selected")
+                    .font(.dm(12.5))
+                    .foregroundStyle(Color.dmMuted)
+                Text(verbatim: names.joined(separator: ", "))
+                    .font(.dm(11.5, design: .monospaced))
+                    .foregroundStyle(Color.dmMuted)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: m.space.md)
+                DMButton("Clear", variant: .ghost, size: .small) { page.clearSelection() }
+                actionButtons(
+                    packages: names, destinations: page.bulkDestinations, snapshot: snapshot, fromRow: false,
+                    primaryLast: true)
+            }
+            PackageDestinationChips(
+                targets: snapshot.targets,
+                installed: Self.installedTargets(of: names, among: snapshot.targets, statuses: statuses),
+                chosen: $page.bulkDestinations)
+        }
+        .padding(.vertical, m.pt(10))
+        .padding(.leading, m.pt(16))
+        .padding(.trailing, m.pt(12))
+        .background {
+            shape.fill(Color.dmRaised)
+                .overlay { shape.strokeBorder(Color.dmStroke, lineWidth: 1) }
+                .shadow(color: Color.dmShade.opacity(0.5), radius: m.pt(16), y: m.pt(10))
+        }
+    }
+
     @ViewBuilder
     private func actionButtons(
-        packages: [String], destinations: Set<PackageTarget>, snapshot: PackagesSnapshot, fromRow: Bool
+        packages: [String], destinations: Set<PackageTarget>, snapshot: PackagesSnapshot, fromRow: Bool,
+        primaryLast: Bool = false
     ) -> some View {
         let chosen = snapshot.targets.filter { destinations.contains($0) }
         let install = Self.plan(packages, on: chosen, .install, snapshot: snapshot)
         let remove = Self.plan(packages, on: chosen, .remove, snapshot: snapshot)
-        DMButton(Self.buttonTitle(.install, batch: install), systemImage: "arrow.down.circle", variant: .primary,
-                 size: .small, isLoading: store.applying) {
+        let installButton = DMButton(
+            Self.buttonTitle(.install, batch: install), systemImage: "arrow.down.circle", variant: .primary,
+            size: .small, isLoading: store.applying
+        ) {
             pending = PackagesPendingAction(action: .install, batch: install, fromRow: fromRow)
         }
         .disabled(install.isEmpty || store.applying)
+        if !primaryLast { installButton }
         DMButton(Self.buttonTitle(.remove, batch: remove), systemImage: "minus.circle", variant: .dangerOutline,
                  size: .small) {
             pending = PackagesPendingAction(action: .remove, batch: remove, fromRow: fromRow)
         }
         .disabled(remove.isEmpty || store.applying)
+        if primaryLast { installButton }
     }
 
     @ViewBuilder
@@ -441,6 +517,7 @@ struct PackagesHeader: View {
     /// "Ubuntu 24.04 · x86_64" per machine, shown beside its name.
     var systemLines: [String: String] = [:]
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.space.md) {
@@ -457,7 +534,10 @@ struct PackagesHeader: View {
                 DMSearchField(prompt: "Search packages", text: $filter.query)
                     .padding(.horizontal, m.row.horizontal)
                     .padding(.vertical, m.space.sm)
+                    // On floating panels the search keeps one width and the row's free space trails it.
+                    .frame(width: floats ? m.pt(320) : nil)
                     .dmSurface(Color.dmSelection, radius: DMRadius.row)
+                if floats { Spacer(minLength: 0) }
             }
             FlowLayout(spacing: DMSpace.xs, rowSpacing: DMSpace.xs) {
                 ForEach(categories, id: \.self) { category in
