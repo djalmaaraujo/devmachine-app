@@ -347,8 +347,16 @@ struct SetupPage: View {
     private var sectionTitle: some View {
         if floats {
             DMPageHeader(
-                systemImage: form.section.systemImage, title: form.section.title, subtitle: form.section.subtitle)
-                .padding(.bottom, m.space.md)
+                systemImage: form.section.systemImage, title: form.section.title, subtitle: form.section.subtitle
+            ) {
+                if form.section == .appearance {
+                    DMButton("Reload", systemImage: "arrow.clockwise", variant: .outline) {
+                        ThemeStore.shared.reloadSoon()
+                    }
+                    .help("Read the themes your packages carry again.")
+                }
+            }
+            .padding(.bottom, m.space.md)
         } else {
             plainSectionTitle
         }
@@ -441,7 +449,118 @@ struct SetupPage: View {
         }
     }
 
+    @ViewBuilder
     private var appearanceBlock: some View {
+        if floats { floatingAppearanceBlock } else { plainAppearanceBlock }
+    }
+
+    /// On floating panels: the themes as a grid of their own cards, then one
+    /// titled card per group with each setting a row.
+    private var floatingAppearanceBlock: some View {
+        VStack(alignment: .leading, spacing: m.pt(22)) {
+            DMSettingsGroup("Theme", carded: false) {
+                ThemeSettingsView(selected: $form.appTheme, store: ThemeStore.shared)
+            }
+            DMSettingsGroup("Text") {
+                sliderRow(
+                    "App font size", hint: "Every size in the app scales with it; the terminal keeps its own.",
+                    value: $form.uiFontScale, range: Appearance.uiFontScaleRange, step: 0.05,
+                    reading: "\(Int((form.uiFontScale * 100).rounded()))%", showsLetters: true,
+                    onRelease: { [form, settingsStore] in settingsStore.preview(uiFontScale: form.uiFontScale) })
+            }
+            DMSettingsGroup("Panels") {
+                DMSettingSwitchRow(
+                    "Draw the sidebar, the centre and the context panel as separate panels",
+                    hint: "Each column becomes a rounded panel with a thin edge, and the window's own "
+                        + "colour shows between them. Off, the columns stay joined edge to edge.",
+                    isOn: $form.floatingPanels)
+            }
+            DMSettingsGroup("Home background") { backgroundChoices }
+            DMSettingsGroup("Home") { homeLayoutBlock }
+            DMSettingsGroup("Sidebar and Context tab") {
+                stackResetBlock(DefaultStackBoard.surfaces, hint: StackBoardCopy.resetHint)
+            }
+            DMSettingsGroup("Menu bar") {
+                stackResetBlock(DefaultStackBoard.menubarSurfaces, hint: StackBoardCopy.menubarResetHint)
+            }
+            DMSettingsGroup("Terminal") {
+                sliderRow(
+                    "Terminal transparency", value: $form.terminalOpacity, range: Appearance.terminalOpacityRange,
+                    reading: "\(Int(((1 - form.terminalOpacity) * 100).rounded()))%")
+                sliderRow(
+                    "Terminal font size", value: $form.terminalFontSize, range: Appearance.terminalFontSizeRange,
+                    step: 1, reading: "\(Int(form.terminalFontSize.rounded())) pt")
+                sliderRow(
+                    "Sessions kept connected",
+                    hint: "A session you are not looking at stays connected, so switching back to it is instant. "
+                        + "Each one costs a client process and its scrollback. Past this many, the one left alone "
+                        + "the longest is disconnected; the session on the other side keeps running and reconnects "
+                        + "when you return. Keep it above your number of workspaces.",
+                    value: Binding(
+                        get: { Double(form.keptTerminals) },
+                        set: { form.keptTerminals = Appearance.clampKeptTerminals(Int($0.rounded())) }),
+                    range: Appearance.keptTerminalsSliderRange, step: 1, reading: "\(form.keptTerminals)")
+                DMSettingSwitchRow(
+                    "Copy on select",
+                    hint: "Text you select with the mouse goes to the clipboard when you let go, in every session. "
+                        + "\u{2318}C copies it too. A click clears the selection, a double-click selects a word "
+                        + "and a triple-click a line.",
+                    isOn: $form.copyOnSelect)
+                DMSettingRow(
+                    "Remote terminals",
+                    hint: "mosh keeps a session through sleep, a new Wi-Fi and a slow link. It needs mosh-server "
+                        + "on the machine and UDP 60000\u{2013}61000 open to this Mac. Automatic tries it and "
+                        + "switches a pane to ssh within five seconds when nothing comes back, then uses ssh for "
+                        + "that machine for 30 minutes. A change applies to panes opened after it."
+                ) {
+                    Picker("", selection: $form.remoteTerminalMode) {
+                        ForEach(RemoteTerminalMode.allCases, id: \.self) { mode in
+                            Text(verbatim: mode.title).tag(mode)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: m.pt(260))
+                }
+                DMSettingSwitchRow(
+                    "Show open sessions and files as tabs",
+                    hint: "A strip above the terminal lists the sessions you opened in the selected workspace and "
+                        + "the files you looked at. Closing a tab (its ×, or ⌘W) only takes it off the strip; the "
+                        + "session keeps running. ⇧⌘W ends the session.",
+                    isOn: $form.showsSessionTabs)
+            }
+        }
+    }
+
+    /// A slider as a floating settings row: its name and note on the left,
+    /// the slider and what it reads on the right.
+    private func sliderRow(
+        _ title: String, hint: String? = nil, value: Binding<Double>, range: ClosedRange<Double>,
+        step: Double = 0.01, reading: String, showsLetters: Bool = false, onRelease: @escaping () -> Void = {}
+    ) -> some View {
+        DMSettingRow(title, hint: hint) {
+            HStack(spacing: m.space.md) {
+                if showsLetters {
+                    Text(verbatim: "A").font(.dm(11)).foregroundStyle(Color.dmMuted)
+                }
+                Slider(value: value, in: range, step: step) { editing in
+                    if !editing { onRelease() }
+                }
+                .tint(Color.dmAccent)
+                .frame(width: m.pt(220))
+                if showsLetters {
+                    Text(verbatim: "A").font(.dm(16)).foregroundStyle(Color.dmMuted)
+                }
+                Text(verbatim: reading)
+                    .font(.dm(12))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.dmMuted)
+                    .frame(width: m.pt(44), alignment: .trailing)
+            }
+        }
+    }
+
+    private var plainAppearanceBlock: some View {
         VStack(alignment: .leading, spacing: m.pt(28)) {
             subsection("Theme") { ThemeSettingsView(selected: $form.appTheme, store: ThemeStore.shared) }
             subsection("Panels") { floatingPanelsToggle }
@@ -457,8 +576,14 @@ struct SetupPage: View {
 
     private var homeLayoutBlock: some View {
         VStack(alignment: .leading, spacing: m.space.md) {
-            note(HomeBoardCopy.resetHint)
-            DMButton("Reset Home layout", variant: .dangerOutline, size: .small) { confirmsHomeReset = true }
+            if floats {
+                DMSettingRow("Home layout", hint: HomeBoardCopy.resetHint) {
+                    DMButton("Reset Home layout", variant: .dangerOutline, size: .small) { confirmsHomeReset = true }
+                }
+            } else {
+                note(HomeBoardCopy.resetHint)
+                DMButton("Reset Home layout", variant: .dangerOutline, size: .small) { confirmsHomeReset = true }
+            }
             if let homeResetError {
                 DMErrorStateView(state: DMErrorState(title: "Could not reset Home", message: homeResetError))
             }
@@ -482,13 +607,18 @@ struct SetupPage: View {
 
     private func stackResetBlock(_ surfaces: [String], hint: String) -> some View {
         VStack(alignment: .leading, spacing: m.space.md) {
-            note(hint)
-            HStack(spacing: m.space.md) {
+            let buttons = HStack(spacing: m.space.md) {
                 ForEach(surfaces, id: \.self) { surface in
                     DMButton(StackBoardCopy.resetTitle(surface), variant: .dangerOutline, size: .small) {
                         confirmsStackReset = surface
                     }
                 }
+            }
+            if floats {
+                DMSettingRow("Layout", hint: hint) { buttons }
+            } else {
+                note(hint)
+                buttons
             }
             ForEach(surfaces, id: \.self) { surface in
                 if let error = stackResetErrors[surface] {
@@ -1346,25 +1476,32 @@ struct SetupPage: View {
             Text(verbatim: "Background")
                 .font(.dm(11, weight: .semibold))
                 .foregroundStyle(Color.dmInk.opacity(0.7))
-            LazyVGrid(columns: Self.kindColumns(m), alignment: .leading, spacing: m.space.md) {
-                ForEach(WallpaperKind.allCases, id: \.self) { kindCard($0) }
-            }
-
-            switch WallpaperKind(form.wallpaper) {
-            case .photo:
-                subheading("Photo")
-                photoOptions
-            case .gradient:
-                subheading("Gradient")
-                pictureGrid { ForEach(WallpaperGradient.all) { gradientCell($0) } }
-            case .networkMapLarge, .networkMapCompact:
-                EmptyView()
-            }
-
-            credit
-                .font(.dm(11))
-                .foregroundStyle(Color.dmInk.opacity(0.5))
+            backgroundChoices
         }
+    }
+
+    /// What sits behind Home: the kinds, then the photos or gradients of the
+    /// picked kind, and whose picture it is.
+    @ViewBuilder
+    private var backgroundChoices: some View {
+        LazyVGrid(columns: Self.kindColumns(m), alignment: .leading, spacing: m.space.md) {
+            ForEach(WallpaperKind.allCases, id: \.self) { kindCard($0) }
+        }
+
+        switch WallpaperKind(form.wallpaper) {
+        case .photo:
+            subheading("Photo")
+            photoOptions
+        case .gradient:
+            subheading("Gradient")
+            pictureGrid { ForEach(WallpaperGradient.all) { gradientCell($0) } }
+        case .networkMapLarge, .networkMapCompact:
+            EmptyView()
+        }
+
+        credit
+            .font(.dm(11))
+            .foregroundStyle(Color.dmInk.opacity(0.5))
     }
 
     /// Wide enough that a 150-point picture keeps a landscape shape, never

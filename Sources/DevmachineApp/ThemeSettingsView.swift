@@ -7,11 +7,15 @@ struct ThemeSettingsView: View {
     @Binding var selected: String
     @ObservedObject var store: ThemeStore
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @State private var showsProblems = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
-            LazyVGrid(columns: Self.columns(m), alignment: .leading, spacing: m.space.md) {
+            LazyVGrid(
+                columns: floats ? Self.floatingColumns(m) : Self.columns(m), alignment: .leading,
+                spacing: floats ? m.pt(12) : m.space.md
+            ) {
                 ForEach(store.themes) { theme in
                     DMPictureChoice(
                         title: theme.title, detail: Self.detail(of: theme), selected: selected == theme.id,
@@ -32,8 +36,13 @@ struct ThemeSettingsView: View {
                     .foregroundStyle(Color.dmMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: m.space.md)
-                DMButton("Reload", variant: .ghost, size: .small, isLoading: store.isReading) {
-                    store.reloadSoon()
+                // On floating panels Reload sits in the page's header.
+                if !floats {
+                    DMButton("Reload", variant: .ghost, size: .small, isLoading: store.isReading) {
+                        store.reloadSoon()
+                    }
+                } else if store.isReading {
+                    ProgressView().controlSize(.small)
                 }
             }
             if !store.problems.isEmpty { problems }
@@ -75,6 +84,11 @@ struct ThemeSettingsView: View {
 
     static func columns(_ m: DMMetrics) -> [GridItem] {
         [GridItem(.adaptive(minimum: m.pt(170), maximum: m.pt(260)), spacing: m.space.md, alignment: .top)]
+    }
+
+    /// Four themes to a row, each as wide as the next.
+    static func floatingColumns(_ m: DMMetrics) -> [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: m.pt(12), alignment: .top), count: 4)
     }
 
     static let sourceHint =
