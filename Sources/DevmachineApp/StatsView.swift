@@ -200,6 +200,7 @@ struct StatsView: View {
                 shape.fill(Color.dmSidebarBg)
                     .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
             }
+            .dmRise()
     }
 
     private func bubblesRow(_ snapshot: StatsSnapshot) -> some View {

@@ -51,6 +51,7 @@ struct MachineStatsCard: View {
             .frame(width: m.pt(Self.width), alignment: .leading)
             .contentShape(RoundedRectangle(cornerRadius: m.radius.panel))
             .dmGlass(radius: DMRadius.panel, stroke: Color.dmInk.opacity(0.15))
+            .dmHoverLift()
         }
         .buttonStyle(.plain)
         .help(state?.errorText ?? "Open \(machine.name) in Stats")

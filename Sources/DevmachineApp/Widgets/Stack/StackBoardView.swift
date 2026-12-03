@@ -97,6 +97,7 @@ struct StackBoardView: View {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
                     row(entry, index: index)
                         .modifier(StackCard(enabled: style.cards))
+                        .dmRise(order: index, enabled: style.cards)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[entry.id] = $0 }
                         .offset(y: drag?.id == entry.id ? drag?.translation ?? 0 : 0)
                         .zIndex(drag?.id == entry.id ? 1 : 0)

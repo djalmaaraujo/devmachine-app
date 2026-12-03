@@ -38,6 +38,7 @@ private struct SettingsCard: ViewModifier {
                     .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
                     .opacity(floats ? 1 : 0)
             }
+            .dmRise()
     }
 }
 
