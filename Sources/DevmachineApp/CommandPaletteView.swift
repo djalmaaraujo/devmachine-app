@@ -3,6 +3,7 @@ import DevmachineCore
 
 struct CommandPaletteView: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     @EnvironmentObject var model: AppModel
     @EnvironmentObject private var stats: StatsStore
     @EnvironmentObject private var caddy: CaddyStore
@@ -75,18 +76,21 @@ struct CommandPaletteView: View {
         VStack(spacing: 0) {
             DMSearchField(
                 prompt: "Search sessions, pages and actions…", text: $query, focus: $focused,
-                fontSize: 15, iconSize: 13, spacing: 10, iconColor: .secondary)
+                fontSize: floats ? 16 : 15, iconSize: floats ? 14 : 13, spacing: 10, iconColor: .secondary
+            ) {
+                if floats { DMKeyCap(key: "esc") }
+            }
             .onSubmit { run(flat) }
             .padding(.horizontal, m.space.xl)
-            .padding(.vertical, m.pt(14))
+            .padding(.vertical, m.pt(floats ? 16 : 14))
 
-            Divider()
+            if floats { DMHairline() } else { Divider() }
 
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: m.space.xxs) {
                         ForEach(sections) { section in
-                            DMSectionLabel(text: section.category.title.uppercased())
+                            sectionLabel(section.category.title)
                                 .padding(.horizontal, m.pt(10))
                                 .padding(.top, m.space.md)
                                 .padding(.bottom, m.space.xxs)
@@ -105,10 +109,12 @@ struct CommandPaletteView: View {
                     if new < flat.count { withAnimation { proxy.scrollTo(flat[new].id) } }
                 }
             }
+            if floats {
+                DMPaletteFooter(hints: [("↑ ↓", "move"), ("↵", "open"), ("esc", "close")]) { EmptyView() }
+            }
         }
         .frame(width: m.card.palette)
-        .dmGlass(radius: DMRadius.panel)
-        .shadow(radius: m.pt(30), y: m.pt(12))
+        .dmPaletteSurface()
         .task { await chats.refresh() }
         .onAppear {
             focused = true
@@ -122,16 +128,36 @@ struct CommandPaletteView: View {
         .onKeyPress(.escape) { model.showCommandPalette = false; return .handled }
     }
 
+    @ViewBuilder
+    private func sectionLabel(_ title: String) -> some View {
+        if floats {
+            DMDialogGroupLabel(text: title)
+        } else {
+            DMSectionLabel(text: title.uppercased())
+        }
+    }
+
+    /// A command drawn with a plain symbol. A coding agent's mark and a
+    /// session's state keep their own colours, so their tile stays quiet.
+    private func hasPlainIcon(_ command: PaletteCommand) -> Bool {
+        command.harness == nil && command.category != .session && !command.action.opensSession
+    }
+
     private func row(_ command: PaletteCommand, selected: Bool) -> some View {
-        HStack(spacing: m.pt(10)) {
-            icon(command)
-                .frame(width: m.pt(18))
+        let lit = selected && hasPlainIcon(command)
+        return HStack(spacing: m.pt(10)) {
+            if floats {
+                DMPaletteIconTile(selected: lit) { icon(command, tint: lit ? .dmOnAccent : .dmMuted) }
+            } else {
+                icon(command)
+                    .frame(width: m.pt(18))
+            }
             Text(verbatim: command.title)
                 .font(.dm(13, weight: .medium))
-                .foregroundStyle(Color.dmRowText)
+                .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
                 .lineLimit(1)
             Text(verbatim: command.subtitle)
-                .font(.dm(11))
+                .font(.dm(floats ? 12 : 11))
                 .foregroundStyle(Color.dmMuted)
                 .lineLimit(1)
             Spacer(minLength: m.space.md)
@@ -139,18 +165,28 @@ struct CommandPaletteView: View {
                 DMPill(text: badge, color: Color.dmAccent)
             }
             if let shortcut = command.shortcut {
-                DMKeyCap(key: shortcut)
+                if floats {
+                    HStack(spacing: m.pt(3)) {
+                        ForEach(Array(shortcut.enumerated()), id: \.offset) { _, key in
+                            DMKeyCap(key: String(key))
+                        }
+                    }
+                } else {
+                    DMKeyCap(key: shortcut)
+                }
             }
         }
         .padding(.horizontal, m.pt(10))
-        .padding(.vertical, m.pt(7))
+        .padding(.vertical, m.pt(floats ? 6 : 7))
         .background(
-            DMRowBackground(selected: selected, cornerRadius: DMRadius.control, selectedColor: .dmActive))
+            DMRowBackground(
+                selected: selected, cornerRadius: floats ? DMRadius.tile : DMRadius.control,
+                selectedColor: floats ? Color.dmAccent.opacity(0.1) : .dmActive))
         .contentShape(Rectangle())
     }
 
     @ViewBuilder
-    private func icon(_ command: PaletteCommand) -> some View {
+    private func icon(_ command: PaletteCommand, tint: Color = .dmMuted) -> some View {
         if let harness = command.harness {
             ChatHarnessGlyph(harness: harness, size: 13)
         } else if command.category == .session || command.action.opensSession {
@@ -170,7 +206,7 @@ struct CommandPaletteView: View {
         } else {
             Image(systemName: command.systemImage)
                 .font(.dm(12))
-                .foregroundStyle(Color.dmMuted)
+                .foregroundStyle(tint)
         }
     }
 

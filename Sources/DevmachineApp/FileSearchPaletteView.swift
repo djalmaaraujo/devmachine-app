@@ -7,6 +7,7 @@ import DevmachineCore
 /// waiting for input.
 struct FileSearchPaletteView: View {
     @Environment(\.dmMetrics) private var m
+    @DMFloatingLook private var floats
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: FileSearchStore
     @EnvironmentObject var viewerStore: FileViewerStore
@@ -19,13 +20,18 @@ struct FileSearchPaletteView: View {
     var body: some View {
         VStack(spacing: 0) {
             field
-            Divider()
+            if floats { DMHairline() } else { Divider() }
             content
-            footer
+            if floats {
+                DMPaletteFooter(hints: [("↵", "type in session"), ("⇧ ↵", "open file")]) {
+                    Text(verbatim: "\(store.fileCount) files")
+                }
+            } else {
+                footer
+            }
         }
         .frame(width: m.pt(620))
-        .dmGlass(radius: DMRadius.panel)
-        .shadow(radius: m.pt(30), y: m.pt(12))
+        .dmPaletteSurface()
         .onAppear {
             focused = true
             index = 0
@@ -51,13 +57,14 @@ struct FileSearchPaletteView: View {
     private var field: some View {
         DMSearchField(
             prompt: "Find a file in this session…", text: $store.query, focus: $focused,
-            fontSize: 15, iconSize: 13, spacing: 10, iconColor: .secondary
+            fontSize: floats ? 16 : 15, iconSize: floats ? 14 : 13, spacing: 10, iconColor: .secondary
         ) {
             if store.isLoading { ProgressView().controlSize(.small) }
+            if floats { DMKeyCap(key: "esc") }
         }
         .onSubmit(typeSelected)
         .padding(.horizontal, m.space.xl)
-        .padding(.vertical, m.pt(14))
+        .padding(.vertical, m.pt(floats ? 16 : 14))
     }
 
     @ViewBuilder
@@ -102,7 +109,12 @@ struct FileSearchPaletteView: View {
 
     private func row(i: Int, hit: FileSearch.Hit) -> some View {
         let parts = FileSearchRow.split(path: hit.path, matches: hit.matches)
-        return HStack(spacing: m.space.md) {
+        return HStack(spacing: floats ? m.pt(10) : m.space.md) {
+            if floats {
+                DMPaletteIconTile(selected: i == index) {
+                    Image(systemName: "doc.text").font(.dm(12))
+                }
+            }
             highlighted(parts.name, weight: .medium, base: .primary)
             highlighted(parts.folder, weight: .regular, base: .secondary)
             Spacer(minLength: m.space.xs)
@@ -113,10 +125,11 @@ struct FileSearchPaletteView: View {
             }
         }
         .padding(.horizontal, m.pt(10))
-        .padding(.vertical, m.pt(7))
+        .padding(.vertical, m.pt(floats ? 6 : 7))
         .background(
             DMRowBackground(
-                selected: i == index, cornerRadius: DMRadius.control, selectedColor: .dmActive))
+                selected: i == index, cornerRadius: floats ? DMRadius.tile : DMRadius.control,
+                selectedColor: floats ? Color.dmAccent.opacity(0.1) : .dmActive))
         .contentShape(Rectangle())
         .onTapGesture { index = i; typeSelected() }
         .contextMenu {
@@ -135,7 +148,7 @@ struct FileSearchPaletteView: View {
             text + Text(verbatim: run.text)
                 .foregroundStyle(run.matched ? AnyShapeStyle(Color.dmAccent) : AnyShapeStyle(base))
         }
-        .font(.dm(weight == .medium ? 13 : 11, weight: weight))
+        .font(.dm(weight == .medium ? 13 : (floats ? 12 : 11), weight: weight))
         .lineLimit(1)
         .truncationMode(.head)
     }
