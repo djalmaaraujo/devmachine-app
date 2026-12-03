@@ -1,0 +1,23 @@
+Sources/DevmachineApp/Focus/FocusBoard.swift
+  s_18f1c106805a76::t_d78c82bd2d2b09 1-400
+Sources/DevmachineApp/Focus/FocusPage.swift
+  s_18f1c106805a76::t_3b8d3785bd89a8 9,13,18-21,27-41,63,81-86
+Tests/DevmachineAppTests/FocusBoardRenderTests.swift
+  s_18f1c106805a76::t_d17f2f09bc9f4d 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bf72d434a490bdb6e8b3e1fb124beba22f57198a",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
