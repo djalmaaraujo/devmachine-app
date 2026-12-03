@@ -39,6 +39,28 @@ final class SetupPageTests: XCTestCase {
         XCTAssertFalse(SetupPage.showsFooter(for: .machines, floating: true))
         XCTAssertFalse(SetupPage.showsFooter(for: .shares, floating: true))
         XCTAssertTrue(SetupPage.showsFooter(for: .general, floating: true))
+        XCTAssertTrue(SetupPage.showsFooter(for: .harnesses, floating: true), "its choices wait for Save")
+        XCTAssertTrue(SetupPage.showsFooter(for: .appearance, floating: true), "the theme and sizes wait for Save")
+    }
+
+    func testOnFloatingPanelsThePagesWithButtonsDrawTheirOwnHeader() {
+        for section in [SettingsSection.machines, .packages, .shares] {
+            XCTAssertTrue(SetupPage.drawsOwnHeader(section, floating: true), section.rawValue)
+            XCTAssertFalse(SetupPage.drawsOwnHeader(section, floating: false), section.rawValue)
+        }
+        XCTAssertFalse(SetupPage.drawsOwnHeader(.general, floating: true))
+        XCTAssertFalse(SetupPage.drawsOwnHeader(.appearance, floating: true), "the page puts Reload in the shared header")
+    }
+
+    func testAFloatingAgentRowSaysWhatTheSwitchDoesAndWhereTheAgentRuns() {
+        let claude = facade.harnesses.first { $0.id == .claude }!
+        XCTAssertEqual(
+            SetupPage.harnessHint(claude, canTurnOn: true, note: nil),
+            "Make \(claude.shortTitle) available for session defaults and new workspaces.")
+        XCTAssertEqual(
+            SetupPage.harnessHint(claude, canTurnOn: true, note: "Not on this Mac"),
+            "Make \(claude.shortTitle) available for session defaults and new workspaces. Not on this Mac.")
+        XCTAssertTrue(SetupPage.harnessHint(claude, canTurnOn: false, note: nil).hasPrefix("Recognized in sessions."))
     }
 
     private let facade = HarnessSettingsFacade(
