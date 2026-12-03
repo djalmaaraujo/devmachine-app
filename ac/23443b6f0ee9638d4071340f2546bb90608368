@@ -1,0 +1,23 @@
+Sources/DevmachineApp/Components/DMJobCard.swift
+  s_18f1c106805a76::t_0828076d0e4e00 7,10-25,58,71-72,81,107,109,112,116,133-135
+Sources/DevmachineApp/Components/MachineJobToast.swift
+  s_18f1c106805a76::t_411fd5c8176507 22,60-61,139
+Sources/DevmachineApp/Updates/UpdateViews.swift
+  s_18f1c106805a76::t_50b75009980259 224,236,239,255,378,388,391,464,468-546,612-616,622-628,635-640,684,686-692,701,703-710
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ac23443b6f0ee9638d4071340f2546bb90608368",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
