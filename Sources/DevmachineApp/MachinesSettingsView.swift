@@ -6,6 +6,7 @@ import DevmachineCore
 /// machine wizard.
 struct MachinesSettingsView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var caddy: CaddyStore
     @ObservedObject var store: MachinesStore = .shared
@@ -17,12 +18,23 @@ struct MachinesSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.space.lg) {
-            HStack {
-                Text(verbatim: summary)
-                    .font(.dm(11))
-                    .foregroundStyle(Color.dmInk.opacity(0.5))
-                Spacer()
-                DMButton("Add a machine", systemImage: "plus", size: .small) { model.showPage(.addMachine) }
+            if floats {
+                // On floating panels the page's header carries Add a machine.
+                DMPageHeader(
+                    systemImage: SettingsSection.machines.systemImage, title: SettingsSection.machines.title,
+                    subtitle: SettingsSection.machines.subtitle
+                ) {
+                    DMButton("Add a machine", systemImage: "plus") { model.showPage(.addMachine) }
+                }
+                .padding(.bottom, m.space.md)
+            } else {
+                HStack {
+                    Text(verbatim: summary)
+                        .font(.dm(11))
+                        .foregroundStyle(Color.dmInk.opacity(0.5))
+                    Spacer()
+                    DMButton("Add a machine", systemImage: "plus", size: .small) { model.showPage(.addMachine) }
+                }
             }
             content
             if let error = store.removalError {
@@ -91,19 +103,34 @@ struct MachinesSettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 ScrollViewReader { proxy in
-                    VStack(alignment: .leading, spacing: m.space.md) {
-                        NetworkMapView(map: map, selected: selected) { name in
-                            selected = name
-                            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(name, anchor: .top) }
-                        }
-                        .padding(.vertical, m.space.sm)
-                        .dmSurface(Color.dmBand, radius: DMRadius.panel)
+                    VStack(alignment: .leading, spacing: floats ? m.pt(14) : m.space.md) {
+                        mapCard(
+                            NetworkMapView(map: map, selected: selected) { name in
+                                selected = name
+                                withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo(name, anchor: .top) }
+                            }
+                            .padding(.vertical, m.space.sm))
                         ForEach(store.machines) { machine in
                             row(machine).id(machine.name)
                         }
                     }
                 }
             }
+        }
+    }
+
+    /// The map's own surface: a settings card while panels float.
+    @ViewBuilder
+    private func mapCard(_ map: some View) -> some View {
+        if floats {
+            let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+            map.background {
+                shape.fill(Color.dmSidebarBg)
+                    .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+            }
+            .clipShape(shape)
+        } else {
+            map.dmSurface(Color.dmBand, radius: DMRadius.panel)
         }
     }
 

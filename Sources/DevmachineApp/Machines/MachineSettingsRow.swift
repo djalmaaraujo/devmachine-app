@@ -17,6 +17,7 @@ struct MachineSettingsRow: View {
     }
 
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     let machine: ConfiguredMachine
     let selected: Bool
     let sites: [MachineSites.Entry]
@@ -29,6 +30,70 @@ struct MachineSettingsRow: View {
     @State private var editingLocation = false
 
     var body: some View {
+        if floats { floatingBody } else { plainBody }
+    }
+
+    /// On floating panels a machine is a detail card: its name large with
+    /// the actions beside it, then what it is as keys and values.
+    private var floatingBody: some View {
+        VStack(alignment: .leading, spacing: m.pt(14)) {
+            floatingHeader
+            VStack(alignment: .leading, spacing: m.pt(9)) {
+                if !machine.isSelf {
+                    HStack(alignment: .firstTextBaseline, spacing: m.pt(14)) {
+                        label("Address")
+                        Text(verbatim: Self.address(machine))
+                            .font(.dm(12.5, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Color.dmInk)
+                            .textSelection(.enabled)
+                    }
+                }
+                systemLine
+                locationLine
+                line("Workspaces", machine.workspaces)
+                sitesLine
+                HStack(alignment: .firstTextBaseline, spacing: m.space.sm) {
+                    line("Packages", machine.packages)
+                    DMButton("Packages on this machine", systemImage: "arrow.right", variant: .link, size: .small,
+                             action: handlers.packages)
+                }
+            }
+            if let panel = details.open[machine.name] {
+                MachinePanelView(panel: panel, machine: machine, details: details)
+            }
+        }
+        .padding(.vertical, m.pt(16))
+        .padding(.horizontal, m.pt(18))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            let shape = RoundedRectangle(cornerRadius: m.radius.panel, style: .continuous)
+            shape.fill(Color.dmSidebarBg)
+                .overlay {
+                    shape.strokeBorder(selected ? Color.dmAccent : Color.dmDivider, lineWidth: 1)
+                }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: handlers.select)
+    }
+
+    private var floatingHeader: some View {
+        HStack(spacing: m.pt(10)) {
+            Image(systemName: machine.isSelf ? "laptopcomputer" : "server.rack")
+                .font(.dm(13))
+                .foregroundStyle(Color.dmMuted)
+                .frame(width: m.pt(30), height: m.pt(30))
+                .background(Color.dmHover, in: RoundedRectangle(cornerRadius: m.radius.control, style: .continuous))
+                .accessibilityHidden(true)
+            Text(verbatim: machine.name)
+                .font(.dm(18, weight: .semibold))
+                .foregroundStyle(selected ? Color.dmAccent : Color.dmInk)
+            kindLabels
+            Spacer(minLength: m.space.md)
+            actionButtons
+        }
+    }
+
+    private var plainBody: some View {
         VStack(alignment: .leading, spacing: m.space.sm) {
             header
             if !machine.isSelf {
@@ -69,12 +134,24 @@ struct MachineSettingsRow: View {
             Text(verbatim: machine.name)
                 .font(.dm(13, weight: .semibold))
                 .foregroundStyle(Color.dmInk.opacity(0.95))
-            if machine.isSelf { DMKindLabel(text: "THIS MAC") }
-            if machine.isLocalVM { DMKindLabel(text: "LIMA VM") }
-            if CaddyDetection.hasCaddy(installedPackageNames: Set(machine.packages)), !machine.isSelf {
-                DMKindLabel(text: "CADDY")
-            }
+            kindLabels
             Spacer(minLength: m.space.md)
+            actionButtons
+        }
+    }
+
+    @ViewBuilder
+    private var kindLabels: some View {
+        if machine.isSelf { DMKindLabel(text: "THIS MAC") }
+        if machine.isLocalVM { DMKindLabel(text: "LIMA VM") }
+        if CaddyDetection.hasCaddy(installedPackageNames: Set(machine.packages)), !machine.isSelf {
+            DMKindLabel(text: "CADDY")
+        }
+    }
+
+    @ViewBuilder
+    private var actionButtons: some View {
+        Group {
             panelButton(.check, systemImage: "stethoscope")
             DMButton("Sync", systemImage: "arrow.triangle.2.circlepath", variant: .ghost, size: .small,
                      action: handlers.sync)
@@ -92,7 +169,7 @@ struct MachineSettingsRow: View {
 
     private func panelButton(_ panel: MachineDetailsStore.Panel, systemImage: String) -> some View {
         DMButton(panel.title, systemImage: systemImage,
-                 variant: details.open[machine.name] == panel ? .outline : .ghost, size: .small) {
+                 variant: floats || details.open[machine.name] == panel ? .outline : .ghost, size: .small) {
             Task { await details.toggle(panel, machine: machine.name, isSelf: machine.isSelf) }
         }
     }
@@ -134,8 +211,8 @@ struct MachineSettingsRow: View {
             HStack(alignment: .firstTextBaseline, spacing: m.space.sm) {
                 label("System")
                 Text(verbatim: system)
-                    .font(.dm(11.5))
-                    .foregroundStyle(Color.dmInk.opacity(0.85))
+                    .font(.dm(floats ? 12.5 : 11.5, weight: floats ? .medium : .regular))
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmInk.opacity(0.85))
                     .textSelection(.enabled)
             }
         }
@@ -172,9 +249,9 @@ struct MachineSettingsRow: View {
         HStack(alignment: .firstTextBaseline, spacing: m.space.sm) {
             label(title)
             if values.isEmpty {
-                Text(verbatim: "none")
-                    .font(.dm(11))
-                    .foregroundStyle(Color.dmInk.opacity(0.35))
+                Text(verbatim: floats ? "None" : "none")
+                    .font(.dm(floats ? 12 : 11))
+                    .foregroundStyle(floats ? Color.dmMuted : Color.dmInk.opacity(0.35))
             } else {
                 FlowLayout(spacing: DMSpace.xs, rowSpacing: DMSpace.xs) {
                     ForEach(values, id: \.self) { DMKindLabel(text: $0) }
@@ -185,9 +262,9 @@ struct MachineSettingsRow: View {
 
     private func label(_ title: String) -> some View {
         Text(verbatim: title)
-            .font(.dm(11))
-            .foregroundStyle(Color.dmInk.opacity(0.45))
-            .frame(width: m.pt(78), alignment: .leading)
+            .font(.dm(floats ? 12.5 : 11))
+            .foregroundStyle(floats ? Color.dmMuted : Color.dmInk.opacity(0.45))
+            .frame(width: m.pt(floats ? 110 : 78), alignment: .leading)
     }
 
     static func address(_ machine: ConfiguredMachine) -> String {
@@ -258,6 +335,7 @@ struct MachineLocationEditor: View {
 /// Credentials (`credentials list`), with Run again and a close.
 struct MachinePanelView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     let panel: MachineDetailsStore.Panel
     let machine: ConfiguredMachine
     @ObservedObject var details: MachineDetailsStore
@@ -266,8 +344,8 @@ struct MachinePanelView: View {
         VStack(alignment: .leading, spacing: m.space.sm) {
             HStack(spacing: m.space.sm) {
                 Text(verbatim: title)
-                    .font(.dm(11, weight: .semibold))
-                    .foregroundStyle(Color.dmRowText)
+                    .font(floats ? .dm(12.5, design: .monospaced) : .dm(11, weight: .semibold))
+                    .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
                 Spacer()
                 DMButton("Run again", systemImage: "arrow.clockwise", variant: .ghost, size: .small) {
                     Task { await details.read(panel, machine: machine.name, isSelf: machine.isSelf) }
@@ -278,9 +356,10 @@ struct MachinePanelView: View {
             }
             content
         }
-        .padding(m.space.md)
+        .padding(.vertical, floats ? m.pt(12) : m.space.md)
+        .padding(.horizontal, floats ? m.pt(14) : m.space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .dmSurface(Color.dmBand, radius: DMRadius.control)
+        .dmSurface(floats ? Color.dmContentBg : Color.dmBand, radius: floats ? DMRadius.tile : DMRadius.control)
     }
 
     private var title: String {
@@ -330,11 +409,14 @@ struct MachinePanelView: View {
                     HStack(alignment: .firstTextBaseline, spacing: m.space.sm) {
                         Image(systemName: check.status.systemImage)
                             .foregroundStyle(check.status.color)
+                            .frame(width: floats ? m.pt(20) : nil, alignment: .leading)
                         Text(verbatim: check.name)
-                            .font(.dm(11.5, weight: .medium))
-                            .foregroundStyle(Color.dmRowText)
+                            .font(.dm(floats ? 12.5 : 11.5, weight: floats ? .semibold : .medium))
+                            .foregroundStyle(floats ? Color.dmInk : Color.dmRowText)
+                            // On floating panels the details start on one line down the block.
+                            .frame(width: floats ? m.pt(140) : nil, alignment: .leading)
                         Text(verbatim: check.detail)
-                            .font(.dm(11))
+                            .font(.dm(floats ? 12.5 : 11))
                             .foregroundStyle(Color.dmMuted)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
