@@ -33,9 +33,39 @@ struct ChatChip: View {
     var open = false
     var height: CGFloat = 24
     var fontSize: CGFloat = 11.5
+    /// With floating panels, a dot in this colour stands in for the glyph.
+    var dot: Color?
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
+        if floats { floating } else { joined }
+    }
+
+    /// One flat fill and no edge, a little taller.
+    private var floating: some View {
+        let size = max(fontSize, 12)
+        return HStack(spacing: m.pt(6)) {
+            if let harness { ChatHarnessGlyph(harness: harness, size: size + 3) }
+            if let dot {
+                Circle().fill(dot).frame(width: m.pt(6), height: m.pt(6))
+            } else if let systemImage {
+                Image(systemName: systemImage).font(.dm(size - 1)).foregroundStyle(Color.dmMuted)
+            }
+            Text(verbatim: title).font(.dm(size, weight: .medium)).foregroundStyle(tint).lineLimit(1)
+            if menu {
+                Image(systemName: "chevron.down").font(.dm(size - 4, weight: .bold)).foregroundStyle(Color.dmMuted)
+            }
+        }
+        .padding(.leading, m.pt(menu ? 10 : 9))
+        .padding(.trailing, m.pt(menu ? 8 : 9))
+        .frame(height: m.pt(max(height, 26)))
+        .background(
+            open && menu ? Color.dmInk.opacity(0.16) : Color.dmActive,
+            in: RoundedRectangle(cornerRadius: m.radius.control, style: .continuous))
+    }
+
+    private var joined: some View {
         HStack(spacing: m.pt(5)) {
             if let harness { ChatHarnessGlyph(harness: harness, size: fontSize + 0.5) }
             if let systemImage {
@@ -60,12 +90,19 @@ struct ChatMCPChip: View {
     var height: CGFloat = 24
     var fontSize: CGFloat = 11.5
     let toggle: () -> Void
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         Button(action: toggle) {
-            ChatChip(
-                systemImage: "puzzlepiece.extension", title: isOn ? "MCP on" : "MCP off",
-                tint: isOn ? Color.dmAccent : .dmMuted, open: isOn, height: height, fontSize: fontSize)
+            if floats {
+                ChatChip(
+                    title: isOn ? "MCP on" : "MCP off", tint: isOn ? Color.dmInk : .dmMuted, height: height,
+                    fontSize: fontSize, dot: isOn ? Color.dmSuccess : Color.dmMuted.opacity(0.6))
+            } else {
+                ChatChip(
+                    systemImage: "puzzlepiece.extension", title: isOn ? "MCP on" : "MCP off",
+                    tint: isOn ? Color.dmAccent : .dmMuted, open: isOn, height: height, fontSize: fontSize)
+            }
         }
         .buttonStyle(.plain)
         .dmHelp("Load this workspace's MCP servers (slower start)")
@@ -80,11 +117,12 @@ struct ChatMCPChip: View {
 struct ChatReadOnlyLabel: View {
     var fontSize: CGFloat = 10.5
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
-        HStack(spacing: m.pt(4)) {
-            Image(systemName: "eye").font(.dm(fontSize - 1))
-            Text(verbatim: "Read only").font(.dm(fontSize))
+        HStack(spacing: m.pt(floats ? 5 : 4)) {
+            Image(systemName: "eye").font(.dm(floats ? 12 : fontSize - 1))
+            Text(verbatim: "Read only").font(.dm(floats ? 12 : fontSize))
         }
         .foregroundStyle(Color.dmMuted)
         .dmHelp("Chats can read files and run read-only commands. They never edit files.")
@@ -119,15 +157,29 @@ struct ChatSendButton: View {
     var tint: Color = Color.dmAccent
     let action: () -> Void
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: stops ? "stop.fill" : "arrow.up")
-                .font(.dm(size * (stops ? 0.38 : 0.48), weight: .bold))
-                .foregroundStyle(stops ? Color.dmInk : (enabled ? Color.dmOnAccent : Color.dmInk.opacity(0.5)))
-                .frame(width: m.pt(size), height: m.pt(size))
-                .background(stops ? Color.dmInk.opacity(0.14) : (enabled ? tint : Color.dmInk.opacity(0.1)), in: Circle())
-                .contentShape(Circle())
+            if floats {
+                // A rounded square that grows a little once there is something to send.
+                let shape = RoundedRectangle(cornerRadius: m.pt(size * 0.29), style: .continuous)
+                Image(systemName: stops ? "stop.fill" : "arrow.up")
+                    .font(.dm(size * (stops ? 0.38 : 0.5), weight: .bold))
+                    .foregroundStyle(stops ? Color.dmInk : (enabled ? Color.dmOnAccent : Color.dmMuted.opacity(0.7)))
+                    .frame(width: m.pt(size), height: m.pt(size))
+                    .background(stops ? Color.dmInk.opacity(0.14) : (enabled ? tint : Color.dmActive), in: shape)
+                    .contentShape(shape)
+                    .scaleEffect(enabled && !stops ? 1.06 : 1)
+                    .animation(.spring(response: 0.3, dampingFraction: 0.7), value: enabled)
+            } else {
+                Image(systemName: stops ? "stop.fill" : "arrow.up")
+                    .font(.dm(size * (stops ? 0.38 : 0.48), weight: .bold))
+                    .foregroundStyle(stops ? Color.dmInk : (enabled ? Color.dmOnAccent : Color.dmInk.opacity(0.5)))
+                    .frame(width: m.pt(size), height: m.pt(size))
+                    .background(stops ? Color.dmInk.opacity(0.14) : (enabled ? tint : Color.dmInk.opacity(0.1)), in: Circle())
+                    .contentShape(Circle())
+            }
         }
         .buttonStyle(.plain)
         .disabled(!enabled && !stops)
@@ -168,9 +220,77 @@ struct ChatMenuCard: View {
     var width: CGFloat = 240
     var highlighted: String?
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @State private var hovered: String?
 
     var body: some View {
+        if floats { floating } else { joined }
+    }
+
+    /// Taller rows, the check at the end in the accent colour, and a quiet
+    /// fill under the pointer.
+    private var floating: some View {
+        let shape = RoundedRectangle(cornerRadius: m.radius.toast, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(items) { item in
+                switch item.kind {
+                case .separator:
+                    Rectangle().fill(Color.dmDivider).frame(height: 1)
+                        .padding(.vertical, m.pt(4)).padding(.horizontal, m.pt(6))
+                case .header:
+                    DMSectionLabel(text: item.title.uppercased())
+                        .padding(.horizontal, m.pt(9)).padding(.top, m.pt(6)).padding(.bottom, m.pt(2))
+                case .item:
+                    floatingRow(item)
+                }
+            }
+        }
+        .padding(m.pt(5))
+        .frame(width: m.pt(width))
+        .background(Color.dmRaised, in: shape)
+        .overlay(shape.strokeBorder(Color.dmStroke, lineWidth: 1))
+        .shadow(color: Color.dmShade.opacity(0.6), radius: m.pt(20), y: m.pt(12))
+    }
+
+    private func floatingRow(_ item: ChatMenuItem) -> some View {
+        let pointer = hovered ?? (DemoMode.isActive ? highlighted : nil)
+        let lit = !item.disabled && pointer == item.id
+        return HStack(spacing: m.pt(9)) {
+            Group {
+                if let harness = item.harness {
+                    ChatHarnessGlyph(harness: harness, size: 16)
+                } else if let systemImage = item.systemImage {
+                    Image(systemName: systemImage).font(.dm(12)).foregroundStyle(Color.dmMuted)
+                }
+            }
+            .frame(width: m.pt(18))
+            Text(verbatim: item.title).font(.dm(12.5)).lineLimit(1)
+            Spacer(minLength: m.pt(8))
+            if let detail = item.detail {
+                Text(verbatim: detail).font(.dm(11)).foregroundStyle(Color.dmMuted).lineLimit(1)
+            }
+            if let shortcut = item.shortcut {
+                Text(verbatim: shortcut).font(.dm(11)).foregroundStyle(Color.dmMuted)
+            }
+            if item.checked {
+                Image(systemName: "checkmark").font(.dm(11, weight: .bold)).foregroundStyle(Color.dmAccent)
+            }
+        }
+        .foregroundStyle(item.disabled ? Color.dmMuted : Color.dmInk)
+        .padding(.horizontal, m.pt(9))
+        .frame(height: m.pt(34))
+        .background(
+            lit ? Color.dmActive : Color.clear, in: RoundedRectangle(cornerRadius: m.radius.control, style: .continuous))
+        .contentShape(Rectangle())
+        .onHover { hovered = $0 ? item.id : (hovered == item.id ? nil : hovered) }
+        .onTapGesture { if !item.disabled { item.action?() } }
+        .demoClickTarget("menu:" + item.id)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.accessibilityTitle)
+        .accessibilityAddTraits(item.checked ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var joined: some View {
         VStack(alignment: .leading, spacing: m.pt(1)) {
             ForEach(items) { item in
                 switch item.kind {

@@ -8,6 +8,9 @@ struct ChatComposer: View {
     @Binding var text: String
     var placeholder = "Reply…"
     var minHeight: CGFloat = 46
+    /// The composer of a new chat, which is the page's centre: with floating
+    /// panels it stands taller and on a raised card, while a reply's sits low.
+    var hero = false
     let harness: HarnessID
     let place: ChatPlace
     var locked = false
@@ -20,6 +23,7 @@ struct ChatComposer: View {
     let send: () -> Void
     var stop: () -> Void = {}
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @FocusState private var focused: Bool
 
     private var canSend: Bool {
@@ -27,16 +31,19 @@ struct ChatComposer: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: m.pt(10)) {
+        VStack(alignment: .leading, spacing: m.pt(floats ? (hero ? 4 : 8) : 10)) {
             TextField(placeholder, text: $text, axis: .vertical)
                 .textFieldStyle(.plain)
-                .font(.dm(13.5))
+                .font(.dm(floats ? 14 : 13.5))
                 .foregroundStyle(Color.dmInk.opacity(0.92))
                 .lineLimit(1...12)
                 .focused($focused)
                 .accessibilityLabel(placeholder.trimmingCharacters(in: CharacterSet(charactersIn: "…")))
                 .accessibilityHint("Return sends, Shift-Return starts a new line, Escape stops an answer")
-                .frame(maxWidth: .infinity, minHeight: m.pt(minHeight), alignment: .topLeading)
+                .frame(
+                    maxWidth: .infinity, minHeight: m.pt(floats ? (hero ? 52 : 20) : minHeight), alignment: .topLeading)
+                .padding(.horizontal, floats ? m.pt(4) : 0)
+                .padding(.vertical, floats ? m.pt(2) : 0)
                 .onKeyPress(.return, phases: .down) { press in
                     if press.modifiers.contains(.shift) || press.modifiers.contains(.option) {
                         text += "\n"
@@ -64,16 +71,52 @@ struct ChatComposer: View {
                     .padding(.leading, m.pt(4))
                     .demoClickTarget("chat:readonly")
                 Spacer()
-                ChatSendButton(enabled: canSend, stops: streaming) {
-                    if streaming { stop() } else if canSend { send() }
+                if floats, streaming {
+                    DMButton("Stop", variant: .outline, size: .small, action: stop)
+                        .dmHelp("Stop (Esc)")
+                    DMKeyCap(key: "esc").accessibilityHidden(true)
+                } else {
+                    ChatSendButton(size: floats ? 28 : 26, enabled: canSend, stops: streaming) {
+                        if streaming { stop() } else if canSend { send() }
+                    }
+                    .dmHelp(streaming ? "Stop (Esc)" : "Send (Return)")
                 }
-                .dmHelp(streaming ? "Stop (Esc)" : "Send (Return)")
             }
         }
-        .padding(m.pt(14))
-        .dmSurface(Color.dmRaised, radius: DMRadius.card, style: .continuous)
-        .shadow(color: Color.dmShade.opacity(0.25), radius: m.pt(12), y: m.pt(4))
+        .padding(.horizontal, m.pt(floats ? (hero ? 14 : 12) : 14))
+        .padding(.top, m.pt(floats ? (hero ? 14 : 10) : 14))
+        .padding(.bottom, m.pt(floats ? 10 : 14))
+        .modifier(ChatComposerCard(hero: hero, focused: focused))
         .onAppear { if !DemoMode.isActive { focused = true } }
+    }
+}
+
+/// What the composer sits on. With floating panels a new chat's is raised
+/// and lit at the edge while it has the keyboard; a reply's is low and quiet.
+private struct ChatComposerCard: ViewModifier {
+    let hero: Bool
+    let focused: Bool
+    @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
+
+    func body(content: Content) -> some View {
+        if floats {
+            // Between a card's corner and a bubble's for the new chat.
+            let radius = hero ? (m.radius.card + m.radius.bubble) / 2 : m.radius.card
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+            let edge = focused ? Color.dmAccent.opacity(0.45) : (hero ? Color.dmStroke : Color.dmDivider)
+            content
+                .background {
+                    shape.fill(hero ? Color.dmRaised : Color.dmSidebarBg)
+                        .overlay { shape.strokeBorder(edge, lineWidth: 1) }
+                        .shadow(color: Color.dmShade.opacity(hero ? 0.6 : 0), radius: m.pt(24), y: m.pt(16))
+                        .animation(.easeOut(duration: 0.25), value: focused)
+                }
+        } else {
+            content
+                .dmSurface(Color.dmRaised, radius: DMRadius.card, style: .continuous)
+                .shadow(color: Color.dmShade.opacity(0.25), radius: m.pt(12), y: m.pt(4))
+        }
     }
 }
 

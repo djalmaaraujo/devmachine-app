@@ -9,18 +9,35 @@ struct ChatUserBubble: View {
     var fontSize: CGFloat = 13.5
     var leadingSpace: CGFloat = 120
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         HStack {
             Spacer(minLength: m.pt(leadingSpace))
-            Text(verbatim: text)
-                .font(.dm(fontSize))
-                .foregroundStyle(Color.dmInk.opacity(0.95))
-                .textSelection(.enabled)
-                .padding(.horizontal, m.pt(fontSize > 12.5 ? 14 : 10))
-                .padding(.vertical, m.pt(fontSize > 12.5 ? 10 : 6))
-                .dmSurface(Color.dmInk.opacity(0.08), radius: fontSize > 12.5 ? DMRadius.card : DMRadius.toast,
-                           style: .continuous)
+            if floats {
+                // No edge, and the corner by the speaker is the tight one.
+                let radius = fontSize > 12.5 ? m.radius.card : m.radius.toast
+                Text(verbatim: text)
+                    .font(.dm(fontSize))
+                    .foregroundStyle(Color.dmInk)
+                    .textSelection(.enabled)
+                    .padding(.horizontal, m.pt(fontSize > 12.5 ? 14 : 10))
+                    .padding(.vertical, m.pt(fontSize > 12.5 ? 10 : 6))
+                    .background(
+                        Color.dmInk.opacity(0.07),
+                        in: UnevenRoundedRectangle(
+                            topLeadingRadius: radius, bottomLeadingRadius: radius, bottomTrailingRadius: m.pt(4),
+                            topTrailingRadius: radius, style: .continuous))
+            } else {
+                Text(verbatim: text)
+                    .font(.dm(fontSize))
+                    .foregroundStyle(Color.dmInk.opacity(0.95))
+                    .textSelection(.enabled)
+                    .padding(.horizontal, m.pt(fontSize > 12.5 ? 14 : 10))
+                    .padding(.vertical, m.pt(fontSize > 12.5 ? 10 : 6))
+                    .dmSurface(Color.dmInk.opacity(0.08), radius: fontSize > 12.5 ? DMRadius.card : DMRadius.toast,
+                               style: .continuous)
+            }
         }
     }
 }
@@ -28,6 +45,7 @@ struct ChatUserBubble: View {
 struct ChatToolLine: View {
     let tool: ChatTool
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     private var symbol: String {
         switch tool.name.lowercased() {
@@ -40,6 +58,33 @@ struct ChatToolLine: View {
     }
 
     var body: some View {
+        if floats { chip } else { line }
+    }
+
+    /// A chip: what the tool is in the text colour, what it was given after it.
+    private var chip: some View {
+        HStack(spacing: m.pt(6)) {
+            Image(systemName: symbol).font(.dm(11.5))
+            if tool.name.isEmpty {
+                Text(verbatim: tool.line).lineLimit(1).truncationMode(.middle)
+            } else {
+                Text(verbatim: tool.name).fontWeight(.medium).foregroundStyle(Color.dmRowText)
+                if !tool.summary.isEmpty {
+                    Text(verbatim: tool.summary).lineLimit(1).truncationMode(.middle)
+                }
+            }
+        }
+        .font(.dm(12))
+        .foregroundStyle(Color.dmMuted)
+        .padding(.horizontal, m.pt(10))
+        .frame(height: m.pt(26))
+        .background(Color.dmInk.opacity(0.04), in: RoundedRectangle(cornerRadius: m.radius.control, style: .continuous))
+        .dmHelp(tool.line)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tool.line)
+    }
+
+    private var line: some View {
         HStack(spacing: m.pt(7)) {
             Image(systemName: symbol).font(.dm(10.5))
             Text(verbatim: tool.line).font(.dm(11.5, design: .monospaced)).lineLimit(1).truncationMode(.middle)
@@ -58,20 +103,24 @@ struct ChatToolLine: View {
 struct ChatDeniedLine: View {
     let tool: ChatTool
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     static func text(_ tool: ChatTool) -> String {
         "Blocked: \(tool.name.isEmpty ? "a tool" : tool.name) needs approval"
     }
 
     var body: some View {
-        HStack(spacing: m.pt(7)) {
-            Image(systemName: "lock.fill").font(.dm(10))
-            Text(verbatim: Self.text(tool)).font(.dm(11.5, design: .monospaced)).lineLimit(1)
+        HStack(spacing: m.pt(floats ? 6 : 7)) {
+            Image(systemName: "lock.fill").font(.dm(floats ? 11 : 10))
+            Text(verbatim: Self.text(tool)).font(floats ? .dm(12) : .dm(11.5, design: .monospaced)).lineLimit(1)
         }
-        .foregroundStyle(Color.dmWarning.opacity(0.85))
-        .padding(.horizontal, m.pt(9))
-        .padding(.vertical, m.pt(5))
-        .background(Color.dmWarning.opacity(0.08), in: RoundedRectangle(cornerRadius: m.pt(DMRadius.row)))
+        .foregroundStyle(Color.dmWarning.opacity(floats ? 1 : 0.85))
+        .padding(.horizontal, m.pt(floats ? 10 : 9))
+        .padding(.vertical, floats ? 0 : m.pt(5))
+        .frame(height: floats ? m.pt(26) : nil)
+        .background(
+            Color.dmWarning.opacity(floats ? 0.1 : 0.08),
+            in: RoundedRectangle(cornerRadius: floats ? m.radius.control : m.pt(DMRadius.row)))
         .dmHelp(tool.summary.isEmpty ? Self.text(tool) : "\(tool.name) \(tool.summary)")
     }
 }
@@ -84,20 +133,21 @@ struct ChatAnswerView: View {
     var fontSize: CGFloat = 13.5
     /// What the CLI is doing before the answer starts, beside the cursor.
     var status: String?
+    /// The main chat's reading column, where lines get more room.
+    var relaxed = false
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     static let cursorURL = "chat-cursor:end"
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(12)) {
             if !message.tools.isEmpty || !message.denied.isEmpty {
-                VStack(alignment: .leading, spacing: m.pt(8)) {
-                    ForEach(Array(message.tools.enumerated()), id: \.offset) { _, tool in
-                        ChatToolLine(tool: tool)
-                    }
-                    ForEach(Array(message.denied.enumerated()), id: \.offset) { _, tool in
-                        ChatDeniedLine(tool: tool)
-                    }
+                if floats {
+                    // Chips side by side, on as many lines as they take.
+                    FlowLayout(spacing: DMSpace.sm, rowSpacing: DMSpace.sm) { toolLines }
+                } else {
+                    VStack(alignment: .leading, spacing: m.pt(8)) { toolLines }
                 }
             }
             if streaming, !DemoMode.isActive {
@@ -110,6 +160,16 @@ struct ChatAnswerView: View {
         }
         .onAppear { announce(shownStatus) }
         .onChange(of: shownStatus) { _, status in announce(status) }
+    }
+
+    @ViewBuilder
+    private var toolLines: some View {
+        ForEach(Array(message.tools.enumerated()), id: \.offset) { _, tool in
+            ChatToolLine(tool: tool)
+        }
+        ForEach(Array(message.denied.enumerated()), id: \.offset) { _, tool in
+            ChatDeniedLine(tool: tool)
+        }
     }
 
     private var shownStatus: String? { streaming ? status : nil }
@@ -150,7 +210,7 @@ struct ChatAnswerView: View {
 
     private func text(cursor: Bool?) -> some View {
         Markdown(ChatCursor.markdown(message.text, cursor: cursor, url: Self.cursorURL))
-            .markdownTheme(ChatMarkdown.theme(fontSize: fontSize))
+            .markdownTheme(ChatMarkdown.theme(fontSize: fontSize, relaxed: relaxed && floats))
             .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.openURL, OpenURLAction { url in
@@ -179,10 +239,11 @@ enum ChatMarkdown {
     static var inlineCode: Color { Color.dmCode }
     static var link: Color { Color.dmLink }
 
-    static func theme(fontSize: CGFloat) -> Theme {
+    /// `relaxed` opens the lines up for the main chat with floating panels.
+    static func theme(fontSize: CGFloat, relaxed: Bool = false) -> Theme {
         Theme.basic
             .text {
-                ForegroundColor(Color.dmInk.opacity(0.88))
+                ForegroundColor(relaxed ? Color.dmRowText : Color.dmInk.opacity(0.88))
                 FontSize(DMFont.size(fontSize))
             }
             .code {
@@ -200,7 +261,7 @@ enum ChatMarkdown {
             .paragraph { configuration in
                 configuration.label
                     .fixedSize(horizontal: false, vertical: true)
-                    .relativeLineSpacing(.em(0.2))
+                    .relativeLineSpacing(.em(relaxed ? 0.4 : 0.2))
                     .markdownMargin(top: .zero, bottom: .em(0.8))
             }
             .listItem { configuration in
@@ -217,6 +278,7 @@ struct ChatCodeBlock: View {
     let language: String
     let code: String
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @State private var copied = false
 
     private var trimmedCode: String { code.hasSuffix("\n") ? String(code.dropLast()) : code }
@@ -247,23 +309,28 @@ struct ChatCodeBlock: View {
                 .accessibilityLabel("Copy code")
                 .demoClickTarget("chat:copy")
             }
-            .padding(.horizontal, m.pt(12))
-            .padding(.vertical, m.pt(6))
-            .background(Color.dmInk.opacity(0.03))
+            .padding(.horizontal, m.pt(floats ? 14 : 12))
+            .padding(.top, m.pt(floats ? 10 : 6))
+            .padding(.bottom, m.pt(floats ? 0 : 6))
+            .background(Color.dmInk.opacity(floats ? 0 : 0.03))
             ScrollView(.horizontal, showsIndicators: false) {
                 CodeText(trimmedCode)
                     .highlightLanguage(HighlightLanguage(rawValue: language.lowercased()) ?? .plaintext)
                     .codeTextColors(SyntaxColors.codeText)
-                    .font(.dm(12, design: .monospaced))
-                    .lineSpacing(m.pt(3))
+                    .font(.dm(floats ? 12.5 : 12, design: .monospaced))
+                    .lineSpacing(m.pt(floats ? 5 : 3))
                     .textSelection(.enabled)
                     .fixedSize(horizontal: true, vertical: false)
-                    .padding(m.pt(12))
+                    .padding(.horizontal, m.pt(floats ? 14 : 12))
+                    .padding(.top, m.pt(floats ? 6 : 12))
+                    .padding(.bottom, m.pt(12))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(Color.dmInset, in: RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)))
-        .overlay(RoundedRectangle(cornerRadius: m.pt(DMRadius.tile)).stroke(Color.dmStroke, lineWidth: 0.5))
+        .background(Color.dmInset, in: RoundedRectangle(cornerRadius: floats ? m.radius.toast : m.pt(DMRadius.tile)))
+        .overlay(
+            RoundedRectangle(cornerRadius: floats ? m.radius.toast : m.pt(DMRadius.tile))
+                .stroke(floats ? Color.dmDivider : Color.dmStroke, lineWidth: floats ? 1 : 0.5))
     }
 }
 
@@ -275,33 +342,42 @@ struct ChatThreadView: View {
     var compact = false
     var errorCard: (ChatFailure) -> AnyView = { _ in AnyView(EmptyView()) }
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
+
+    /// The main chat reads a little larger with floating panels; a thread
+    /// in a widget or a panel keeps the size it was given.
+    private var size: CGFloat { floats && !compact && fontSize == 13.5 ? 14 : fontSize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(compact ? 10 : 22)) {
             ForEach(Array(conversation.messages.enumerated()), id: \.offset) { index, message in
                 switch message.role {
                 case .user:
-                    ChatUserBubble(text: message.text, fontSize: fontSize, leadingSpace: compact ? 30 : 120)
+                    ChatUserBubble(text: message.text, fontSize: size, leadingSpace: compact ? 30 : 120)
                 case .assistant:
                     ChatAnswerView(
                         message: message,
                         streaming: conversation.isStreaming && index == conversation.messages.count - 1,
-                        fontSize: fontSize, status: conversation.status)
+                        fontSize: size, status: conversation.status, relaxed: !compact)
                 }
             }
             if conversation.isStreaming, conversation.messages.last?.role == .user {
                 ChatAnswerView(
-                    message: ChatMessage(role: .assistant, text: ""), streaming: true, fontSize: fontSize,
-                    status: conversation.status)
+                    message: ChatMessage(role: .assistant, text: ""), streaming: true, fontSize: size,
+                    status: conversation.status, relaxed: !compact)
             }
             if let failure = conversation.failure {
                 errorCard(failure)
             } else if conversation.wasStopped {
-                HStack(spacing: m.pt(5)) {
-                    Image(systemName: "stop.circle").font(.dm(10.5))
-                    Text(verbatim: "Stopped").font(.dm(11))
+                if floats, !compact {
+                    Text(verbatim: "Stopped.").font(.dm(size)).italic().foregroundStyle(Color.dmMuted)
+                } else {
+                    HStack(spacing: m.pt(5)) {
+                        Image(systemName: "stop.circle").font(.dm(10.5))
+                        Text(verbatim: "Stopped").font(.dm(11))
+                    }
+                    .foregroundStyle(Color.dmMuted)
                 }
-                .foregroundStyle(Color.dmMuted)
             }
         }
     }
