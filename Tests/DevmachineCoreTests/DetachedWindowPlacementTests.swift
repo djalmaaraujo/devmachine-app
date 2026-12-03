@@ -38,4 +38,13 @@ final class DetachedWindowPlacementTests: XCTestCase {
         XCTAssertNil(DetachedWindowPlacement.restored(saved, displays: [big]))
         XCTAssertNil(DetachedWindowPlacement.restored(nil, displays: [big]))
     }
+
+    func testSavedFrameIsTheFirstFourNumbersOfAppKitsText() {
+        XCTAssertEqual(
+            DetachedWindowPlacement.saved("506 -1200 1920 1175 506 -1200 1920 1175 "),
+            CGRect(x: 506, y: -1200, width: 1920, height: 1175))
+        XCTAssertNil(DetachedWindowPlacement.saved(nil))
+        XCTAssertNil(DetachedWindowPlacement.saved("506 -1200"))
+        XCTAssertNil(DetachedWindowPlacement.saved("0 0 0 0 0 0 10 10"))
+    }
 }

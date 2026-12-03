@@ -69,12 +69,16 @@ final class DetachedWindows: NSObject, NSWindowDelegate {
         window.contentView = NSHostingView(rootView: content(place))
         window.delegate = self
         let displays = NSScreen.screens.map(\.visibleFrame)
-        let saved = window.setFrameUsingName(Self.name(place)) ? window.frame : nil
+        // Read by hand, not with `setFrameUsingName`: AppKit moves the window
+        // to the main display when the saved display's usable area changed,
+        // which a menu bar that comes and goes does on a second display.
+        let saved = DetachedWindowPlacement.saved(
+            Self.defaults?.string(forKey: "NSWindow Frame \(Self.name(place))"))
+        window.setFrameAutosaveName(Self.name(place))
         window.setFrame(
             DetachedWindowPlacement.restored(saved, displays: displays)
                 ?? DetachedWindowPlacement.first(displays: displays, main: Self.mainWindow?.screen?.visibleFrame),
             display: true)
-        window.setFrameAutosaveName(Self.name(place))
         windows[place] = window
         window.makeKeyAndOrderFront(nil)
         if Self.defaults?.bool(forKey: Self.fullScreenKey(place)) == true { window.toggleFullScreen(nil) }

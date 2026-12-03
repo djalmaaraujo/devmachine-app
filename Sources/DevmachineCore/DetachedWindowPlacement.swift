@@ -20,6 +20,14 @@ public enum DetachedWindowPlacement {
         return displays[(current + 1) % displays.count]
     }
 
+    /// The window's frame in the text AppKit saves for a window: its first
+    /// four numbers. The display's frame that follows is left unread.
+    public static func saved(_ text: String?) -> CGRect? {
+        let numbers = (text ?? "").split(separator: " ").prefix(4).compactMap { Double($0) }
+        guard numbers.count == 4, numbers[2] > 0, numbers[3] > 0 else { return nil }
+        return CGRect(x: numbers[0], y: numbers[1], width: numbers[2], height: numbers[3])
+    }
+
     public static func restored(_ saved: CGRect?, displays: [CGRect]) -> CGRect? {
         guard let saved else { return nil }
         let shows = displays.contains {
