@@ -79,7 +79,7 @@ struct DMWindowPanelGap: View {
     @Environment(\.dmMetrics) private var m
 
     var body: some View {
-        (floats ? Color.dmWindowBg : Color.dmSidebarBg).frame(width: m.pt(6))
+        (floats ? Color.dmWindowBg : Color.dmSidebarBg).frame(width: m.pt(ResizeHandle.width))
     }
 }
 

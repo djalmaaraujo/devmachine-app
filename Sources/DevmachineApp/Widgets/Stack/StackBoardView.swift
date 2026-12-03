@@ -5,9 +5,34 @@ import HarnessUsageKit
 
 struct StackStyle {
     let indicators: ScrollIndicatorVisibility
+    /// Each widget on a card of its own while the window's panels float.
+    var cards = false
 
     static var sidebar: StackStyle { StackStyle(indicators: .hidden) }
-    static var contextSidebar: StackStyle { StackStyle(indicators: .automatic) }
+    static var contextSidebar: StackStyle { StackStyle(indicators: .automatic, cards: true) }
+}
+
+/// A card behind one widget of a stack, drawn inside the row's own bounds:
+/// the row keeps its size, so dragging and measuring are as before. A row
+/// with nothing to show gets no card.
+private struct StackCard: ViewModifier {
+    let enabled: Bool
+    @Environment(\.floatingPanels) private var floats
+    @Environment(\.dmMetrics) private var m
+
+    func body(content: Content) -> some View {
+        content.background {
+            GeometryReader { proxy in
+                let shape = RoundedRectangle(cornerRadius: m.radius.toast, style: .continuous)
+                shape.fill(Color.dmContentBg)
+                    .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+                    .padding(.horizontal, m.pt(8))
+                    .padding(.vertical, m.pt(3))
+                    .opacity(enabled && floats && proxy.size.height > m.pt(12) ? 1 : 0)
+            }
+            .allowsHitTesting(false)
+        }
+    }
 }
 
 /// The whole catalog, not just its release, for the reason `HomeJobsTrigger`
@@ -71,6 +96,7 @@ struct StackBoardView: View {
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bannerHeight = $0 }
                 ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
                     row(entry, index: index)
+                        .modifier(StackCard(enabled: style.cards))
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[entry.id] = $0 }
                         .offset(y: drag?.id == entry.id ? drag?.translation ?? 0 : 0)
                         .zIndex(drag?.id == entry.id ? 1 : 0)
