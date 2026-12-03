@@ -202,6 +202,7 @@ struct StackBoardView: View {
             }
         }
         .environment(\.stackWidgetChrome, chrome)
+        .environment(\.dmSectionTile, style.cards ? DMSectionTile.forWidget(type: entry.type) : nil)
         .environment(\.stackFillHeight, fillHeight(excluding: entry.id))
         .onHover { inside in
             if inside {

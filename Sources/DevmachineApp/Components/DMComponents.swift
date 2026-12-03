@@ -302,11 +302,65 @@ struct DMSectionLabel: View {
         return text.prefix(1) + text.dropFirst().lowercased()
     }
 
+    @Environment(\.dmSectionTile) private var tile
+    @Environment(\.dmMetrics) private var m
+
     var body: some View {
-        Text(floats ? Self.sentence(text) : text)
-            .font(.dm(floats ? (panelTitle ? 15 : 12.5) : 10, weight: floats && !panelTitle ? .semibold : .bold))
-            .kerning(floats ? 0 : 0.5)
-            .foregroundStyle(floats ? Color.dmInk : Color.dmMuted)
+        HStack(spacing: m.space.md) {
+            if floats, let tile { DMSectionTileView(tile: tile) }
+            Text(floats ? Self.sentence(text) : text)
+                .font(.dm(floats ? (panelTitle ? 15 : 12.5) : 10, weight: floats && !panelTitle ? .semibold : .bold))
+                .kerning(floats ? 0 : 0.5)
+                .foregroundStyle(floats ? Color.dmInk : Color.dmMuted)
+        }
+    }
+}
+
+/// The small tinted icon before a card's title in a floating context panel.
+struct DMSectionTile: Equatable {
+    let systemImage: String
+    let tint: Color
+
+    /// The tile of one of the app's own context widgets; nil for the rest,
+    /// which keep a bare title.
+    static func forWidget(type: String) -> DMSectionTile? {
+        switch type.split(separator: "/").last.map(String.init) ?? type {
+        case "shortcuts": return DMSectionTile(systemImage: "bolt.fill", tint: .dmAccent)
+        case "pull-requests": return DMSectionTile(systemImage: "arrow.triangle.pull", tint: .dmSuccess)
+        case "ask": return DMSectionTile(systemImage: "text.bubble", tint: .dmLink)
+        case "links": return DMSectionTile(systemImage: "link", tint: .dmSpecial)
+        case "monitors": return DMSectionTile(systemImage: "eye", tint: .dmInfo)
+        case "shells": return DMSectionTile(systemImage: "terminal", tint: .dmInfo)
+        case "sub-agents": return DMSectionTile(systemImage: "person.2", tint: .dmInfo)
+        case "todo": return DMSectionTile(systemImage: "checklist", tint: .dmCaution)
+        default: return nil
+        }
+    }
+}
+
+private struct DMSectionTileKey: EnvironmentKey {
+    static var defaultValue: DMSectionTile? { nil }
+}
+
+extension EnvironmentValues {
+    var dmSectionTile: DMSectionTile? {
+        get { self[DMSectionTileKey.self] }
+        set { self[DMSectionTileKey.self] = newValue }
+    }
+}
+
+private struct DMSectionTileView: View {
+    let tile: DMSectionTile
+    @Environment(\.dmMetrics) private var m
+
+    var body: some View {
+        let side = m.pt(22)
+        Image(systemName: tile.systemImage)
+            .font(.dm(11, weight: .semibold))
+            .foregroundStyle(tile.tint)
+            .frame(width: side, height: side)
+            .background(tile.tint.opacity(0.13), in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 
