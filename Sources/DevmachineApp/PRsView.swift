@@ -41,9 +41,7 @@ struct PRsView: View {
             if store.isLoading && !store.showsSkeleton {
                 ProgressView().controlSize(.small)
             }
-            ownerPicker
-                .frame(maxWidth: m.pt(150))
-            favoriteButton
+            PROwnerPicker(width: 150)
             DMIconButton(systemImage: "arrow.clockwise", tint: nil) { store.refresh() }
                 .help("Refresh")
         }
@@ -52,14 +50,9 @@ struct PRsView: View {
         .padding(.bottom, m.space.md)
     }
 
-    private var canFavorite: Bool { store.selectedOwner != allOwnersSentinel }
-
     private var header: some View {
         HStack(spacing: m.space.md) {
-            ownerPicker
-                .frame(maxWidth: m.pt(190))
-
-            favoriteButton
+            PROwnerPicker(width: 190)
 
             Spacer()
 
@@ -70,34 +63,6 @@ struct PRsView: View {
                 .help("Refresh")
         }
         .padding(m.pt(10))
-    }
-
-    private var ownerPicker: some View {
-        Picker("", selection: Binding(
-            get: { store.selectedOwner },
-            set: { store.select($0) }
-        )) {
-            ForEach(store.orderedOwners, id: \.self) { owner in
-                Text(ownerLabel(owner)).tag(owner)
-            }
-        }
-        .labelsHidden()
-    }
-
-    private var favoriteButton: some View {
-        DMIconButton(
-            systemImage: store.isFavorite(store.selectedOwner) ? "star.fill" : "star",
-            tint: store.isFavorite(store.selectedOwner) ? Color.dmCaution : .secondary
-        ) {
-            store.toggleFavorite(store.selectedOwner)
-        }
-        .disabled(!canFavorite)
-        .help(store.isFavorite(store.selectedOwner) ? "Unfavorite" : "Favorite — pins it to the top")
-    }
-
-    private func ownerLabel(_ owner: String) -> String {
-        if owner == allOwnersSentinel { return "All orgs" }
-        return store.isFavorite(owner) ? "★ \(owner)" : owner
     }
 
     @ViewBuilder
@@ -133,9 +98,49 @@ struct PRsView: View {
     }
 }
 
+/// Whose pull requests the list holds, and the star that pins an owner to
+/// the top of that choice. `width` is the most the picker takes, in points
+/// at 100%.
+struct PROwnerPicker: View {
+    let width: CGFloat
+    @EnvironmentObject private var store: PRStore
+    @Environment(\.dmMetrics) private var m
+
+    private var canFavorite: Bool { store.selectedOwner != allOwnersSentinel }
+
+    var body: some View {
+        HStack(spacing: m.space.md) {
+            Picker("", selection: Binding(
+                get: { store.selectedOwner },
+                set: { store.select($0) }
+            )) {
+                ForEach(store.orderedOwners, id: \.self) { owner in
+                    Text(ownerLabel(owner)).tag(owner)
+                }
+            }
+            .labelsHidden()
+            .frame(maxWidth: m.pt(width))
+
+            DMIconButton(
+                systemImage: store.isFavorite(store.selectedOwner) ? "star.fill" : "star",
+                tint: store.isFavorite(store.selectedOwner) ? Color.dmCaution : .secondary
+            ) {
+                store.toggleFavorite(store.selectedOwner)
+            }
+            .disabled(!canFavorite)
+            .help(store.isFavorite(store.selectedOwner) ? "Unfavorite" : "Favorite — pins it to the top")
+        }
+    }
+
+    private func ownerLabel(_ owner: String) -> String {
+        if owner == allOwnersSentinel { return "All orgs" }
+        return store.isFavorite(owner) ? "★ \(owner)" : owner
+    }
+}
+
 /// The pull request list before its first answer: rows in `PRRowView`'s
 /// sizes, as many as the panel holds.
-private struct PRListSkeleton: View {
+struct PRListSkeleton: View {
     @Environment(\.dmMetrics) private var m
     var body: some View {
         DMSkeleton {

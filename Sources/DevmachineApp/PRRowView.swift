@@ -34,6 +34,32 @@ extension CIState {
     }
 }
 
+/// A pull request's checks as one mark at the end of its row, on floating
+/// panels: passed, failed, running, or nothing when it has none.
+struct PRCheckMark: View {
+    let ci: CIState
+    @Environment(\.dmMetrics) private var m
+
+    var body: some View {
+        Group {
+            switch ci {
+            case .success:
+                Image(systemName: "checkmark").foregroundStyle(Color.dmSuccess)
+            case .failure:
+                Image(systemName: "xmark").foregroundStyle(Color.dmDanger)
+            case .pending:
+                ProgressView().controlSize(.small).scaleEffect(0.7)
+            case .none:
+                Color.clear
+            }
+        }
+        .font(.dm(12, weight: .heavy))
+        .frame(width: m.pt(18), height: m.pt(18))
+        .help(ci.help)
+        .accessibilityLabel(ci.help)
+    }
+}
+
 struct PRRowView: View {
     @Environment(\.dmMetrics) private var m
     @Environment(\.floatingPanels) private var floats
@@ -71,7 +97,7 @@ struct PRRowView: View {
                         .foregroundStyle(Color.dmMuted)
                     }
                     Spacer(minLength: 0)
-                    checkMark
+                    PRCheckMark(ci: pr.ci)
                 }
                 .padding(m.pt(10))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -85,26 +111,6 @@ struct PRRowView: View {
             .animation(.easeOut(duration: 0.15), value: hovering)
             .help(pr.rowState.help)
         }
-    }
-
-    @ViewBuilder
-    private var checkMark: some View {
-        Group {
-            switch pr.ci {
-            case .success:
-                Image(systemName: "checkmark").foregroundStyle(Color.dmSuccess)
-            case .failure:
-                Image(systemName: "xmark").foregroundStyle(Color.dmDanger)
-            case .pending:
-                ProgressView().controlSize(.small).scaleEffect(0.7)
-            case .none:
-                Color.clear
-            }
-        }
-        .font(.dm(12, weight: .heavy))
-        .frame(width: m.pt(18), height: m.pt(18))
-        .help(pr.ci.help)
-        .accessibilityLabel(pr.ci.help)
     }
 
     private var joined: some View {
