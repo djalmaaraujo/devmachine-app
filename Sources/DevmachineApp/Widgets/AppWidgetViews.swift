@@ -174,6 +174,7 @@ struct MachinesWidgetView: View {
     @EnvironmentObject private var stats: StatsStore
     @ObservedObject private var readiness = MachineReadinessStore.shared
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @State private var attentionHeight: CGFloat = 0
 
     private var machines: [StatsMachine] { MachinesFilter.shown(stats.machines, chosen: chosen) }
@@ -201,6 +202,8 @@ struct MachinesWidgetView: View {
 
     private func openStats(_ machine: String) {
         stats.select(machine)
+        // Floating panels open Stats on every machine; this card asked for one.
+        if floats { stats.detailRequest = machine }
         model.showPage(.stats)
     }
 }

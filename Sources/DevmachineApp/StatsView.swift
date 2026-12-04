@@ -19,12 +19,14 @@ struct StatsView: View {
     @Environment(\.dmOpenCLIUpdate) private var openCLIUpdate
     @EnvironmentObject var store: StatsStore
     @EnvironmentObject var model: AppModel
+    /// Set by the overview of every machine, which this page was opened from.
+    var back: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             // A single machine reads without tabs: there is nothing to pick.
-            if store.showsSwitcher {
+            if store.showsSwitcher || back != nil {
                 machineSwitcher
             }
             content
@@ -79,8 +81,14 @@ struct StatsView: View {
 
     private var machineSwitcher: some View {
         HStack(spacing: m.space.sm) {
-            ForEach(store.machines) { machine in
-                machineTab(machine)
+            if let back {
+                DMButton("All machines", systemImage: "chevron.left", variant: .outline, size: .small, action: back)
+                    .padding(.trailing, m.space.sm)
+            }
+            if store.showsSwitcher {
+                ForEach(store.machines) { machine in
+                    machineTab(machine)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -378,35 +386,7 @@ struct StatsView: View {
             calmLine("No memory by user reported.")
         } else {
             if floats {
-                let most = max(users.map(\.rssBytes).max() ?? 1, 1)
-                VStack(alignment: .leading, spacing: m.space.xs) {
-                    ForEach(users, id: \.user) { user in
-                        HStack(spacing: m.space.md) {
-                            Text(verbatim: user.user)
-                                .font(.dm(12))
-                                .foregroundStyle(Color.dmRowText)
-                                .lineLimit(1)
-                                .frame(width: m.pt(120), alignment: .leading)
-                            GeometryReader { proxy in
-                                Capsule()
-                                    .fill(Color.dmInk.opacity(0.06))
-                                    .overlay(alignment: .leading) {
-                                        Capsule()
-                                            .fill(LinearGradient(
-                                                colors: [Color.dmInfo, Color.dmLink], startPoint: .leading, endPoint: .trailing))
-                                            .frame(width: proxy.size.width * CGFloat(user.rssBytes) / CGFloat(most))
-                                    }
-                            }
-                            .frame(height: m.pt(6))
-                            Text(verbatim: "\(gb(user.rssBytes)) GB")
-                                .font(.dm(12, weight: .medium))
-                                .monospacedDigit()
-                                .foregroundStyle(Color.dmMuted)
-                                .frame(width: m.pt(64), alignment: .trailing)
-                        }
-                        .frame(height: m.pt(24))
-                    }
-                }
+                StatsUserBars(users: users)
                 .padding(.horizontal, m.space.sm)
                 .padding(.top, m.space.sm)
             } else {

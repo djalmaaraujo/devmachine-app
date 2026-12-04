@@ -410,6 +410,14 @@ enum DemoSnapshots {
         Screen(id: "file-transfer-failed", fileName: "52-file-transfer-failed.png", settleNanoseconds: 200_000_000),
     ]
 
+    /// The floating walk (`DEVMACHINE_DEMO_WALK=floating`, with
+    /// `DEVMACHINE_DEMO_FLOATING=1`): the pages only floating panels draw,
+    /// kept out of the website's set.
+    static let floatingScreens: [Screen] = [
+        Screen(id: "stats", fileName: "60-stats-overview.png", settleNanoseconds: 700_000_000),
+        Screen(id: "stats-machine", fileName: "62-stats-machine.png", settleNanoseconds: 700_000_000),
+    ]
+
     /// The sizing walk (`DEVMACHINE_DEMO_WALK=sizing`): the screens a text
     /// size change touches most, run once per `DEVMACHINE_DEMO_UI_SCALE`.
     static let sizingScreens: [Screen] = [
@@ -474,6 +482,7 @@ enum DemoSnapshots {
         case "file-viewer": return fileViewerScreens
         case "file-transfer": return fileTransferScreens
         case "sizing": return sizingScreens
+        case "floating": return floatingScreens
         case "preview-browser": return previewBrowserScreens
         case "machine-ready": return machineReadyScreens
         case "publish-via": return publishViaScreens
@@ -784,6 +793,9 @@ enum DemoSnapshots {
             subdomainsInitialTab = .provider("cloudflare")
             model.showPage(.subdomains)
         case "stats":
+            model.showPage(.stats)
+        case "stats-machine":
+            environment.statsStore.detailRequest = DemoData.statsMachines.first?.name
             model.showPage(.stats)
         case "settings-health":
             // `DEVMACHINE_DEMO_SETTINGS=machines` draws another settings page in this frame.

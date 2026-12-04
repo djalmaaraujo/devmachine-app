@@ -412,6 +412,7 @@ struct ContentView: View {
 private struct PageHost: View {
     @EnvironmentObject var settingsStore: SettingsStore
     @ObservedObject private var detachedPlaces = DetachedPlaces.shared
+    @Environment(\.floatingPanels) private var floats
     let page: AppPage
 
     var body: some View {
@@ -420,7 +421,9 @@ private struct PageHost: View {
         // `.general` while the website's screenshot walk owns the window.
         case .setup:
             SetupPage(form: settingsStore.settingsPageDraft(initialSection: DemoSnapshots.setupInitialSection))
-        case .stats: StatsView()
+        // Floating panels open Stats on every machine at once.
+        case .stats:
+            if floats { StatsOverview() } else { StatsView() }
         case .focus:
             if detachedPlaces.isDetached(.focus) {
                 DetachedPlaceholder(place: .focus)

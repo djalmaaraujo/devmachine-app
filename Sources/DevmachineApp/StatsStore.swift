@@ -61,6 +61,9 @@ final class StatsStore: ObservableObject {
     @Published private(set) var machines: [StatsMachine] = []
     @Published private(set) var selectedMachine: String?
     @Published private(set) var states: [String: MachineStatsState] = [:]
+    /// A machine the Stats overview should open on instead of its cards:
+    /// set by whoever sends the person to one machine, cleared by the page.
+    @Published var detailRequest: String?
     /// True once there is a machine list to show, from the cache or the CLI.
     @Published private(set) var hasLoadedMachines = false
     /// True once the CLI answered (or failed to answer) the machine list.
