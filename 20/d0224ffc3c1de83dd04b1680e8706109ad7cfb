@@ -1,0 +1,35 @@
+Sources/DevmachineApp/SettingsPageDraft.swift
+  s_18f1c106805a76::t_a85560985e5fec 24-25,28
+Sources/DevmachineApp/SetupPage.swift
+  s_18f1c106805a76::t_5f068148e214b6 1498-1500,1516,1532,1542,1561-1571,1579-1584,1586-1590,1600,1605-1652,1710-1711,1719,1740
+Sources/DevmachineApp/WallpaperBackground.swift
+  s_18f1c106805a76::t_f77958143c0bec 6,113-115,309-355,384-390
+Sources/DevmachineCore/WallpaperLibrary.swift
+  s_18f1c106805a76::t_90c9bdf986f4cf 111-113,116,120,136-140,160-162,170,179,186-189,191-192,201-202
+Tests/DevmachineAppTests/SetupPageTests.swift
+  s_18f1c106805a76::t_55457f2cf8d4ff 194-196,224
+Tests/DevmachineAppTests/WallpaperStoreTests.swift
+  s_18f1c106805a76::t_e407898bcd4db0 387-438,443
+Tests/DevmachineCoreTests/AppSettingsTests.swift
+  s_18f1c106805a76::t_fabf0ee3aba3f0 209-227
+Tests/DevmachineCoreTests/WallpaperLibraryTests.swift
+  s_18f1c106805a76::t_e4137f57674008 149,208-219,233-253,256-258
+docs/claude/machines.md
+  s_18f1c106805a76::t_691968647a33c4 247-248
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "20d0224ffc3c1de83dd04b1680e8706109ad7cfb",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
