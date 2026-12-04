@@ -1,0 +1,23 @@
+Sources/DevmachineApp/ContentView.swift
+  s_18f1c106805a76::t_f575525f75fbe0 524,535,542-544
+Sources/DevmachineApp/FloatingTerminalCard.swift
+  s_18f1c106805a76::t_562482efbf0846 8-10,23-47,52-56
+docs/claude/terminals.md
+  s_18f1c106805a76::t_b10f71c8f496df 291-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d8c6ebb66cfba1d82117bf2a16f430841f1dcc0d",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
