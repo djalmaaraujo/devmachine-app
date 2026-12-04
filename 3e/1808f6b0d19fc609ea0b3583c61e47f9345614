@@ -1,0 +1,34 @@
+Sources/DevmachineApp/Scheduled/ScheduleWeekView.swift
+  s_18f1c106805a76::t_ce59057d196f03 1-186
+  s_18f1c106805a76::t_00879bd286c8f8 187
+Sources/DevmachineCore/Scheduled/ScheduleWeek.swift
+  s_18f1c106805a76::t_9afaa1b876579d 1-155
+Tests/DevmachineCoreTests/ScheduleWeekTests.swift
+  s_18f1c106805a76::t_c2b5de2d79f1c8 1-203
+Sources/DevmachineApp/Scheduled/ScheduledDetailTiles.swift
+  s_18f1c106805a76::t_275cdd062c6e16 1-102
+Sources/DevmachineApp/Scheduled/ScheduledDetailView.swift
+  s_18f1c106805a76::t_0a2967a208acd4 7,21-24,41-59,78-79,85
+Sources/DevmachineApp/Scheduled/ScheduledView.swift
+  s_18f1c106805a76::t_25116684c50660 103-107
+Tests/DevmachineAppTests/ScheduledStoreTests.swift
+  s_18f1c106805a76::t_4967b88e61876d 2,218-253
+docs/claude/machines.md
+  s_18f1c106805a76::t_93bad05a69424a 463-471
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3e1808f6b0d19fc609ea0b3583c61e47f9345614",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
