@@ -14,9 +14,11 @@ struct PreviewSidebarTab: View {
     @ObservedObject private var tunnels = TunnelManager.shared
     @State private var address = ""
     @FocusState private var fieldFocused: Bool
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if floats { header }
             field
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -37,6 +39,34 @@ struct PreviewSidebarTab: View {
 
     private var parsed: PreviewInput? { PreviewInput.parse(address) }
 
+    private var placeName: String {
+        switch place {
+        case .thisMac: return "this Mac"
+        case let .workspace(name): return name
+        }
+    }
+
+    /// Whose previews these are, with the one Refresh for the whole tab.
+    private var header: some View {
+        HStack(spacing: m.space.xs) {
+            (Text(verbatim: "Previews for ").foregroundStyle(Color.dmMuted)
+                + Text(verbatim: placeName).foregroundStyle(Color.dmInk).fontWeight(.semibold))
+                .font(.dm(12.5))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: m.space.xs)
+            DMAgeLabel(
+                since: targets.refreshedAt[place.key],
+                staleAfter: CachePolicy.standard.ttl(for: .ports),
+                isRefreshing: targets.isRefreshing(place))
+            DMIconButton(systemImage: "arrow.clockwise", size: 11, hitSize: DMHitSize.regular) { load(force: true) }
+                .help("Look again")
+        }
+        .padding(.leading, m.pt(18))
+        .padding(.trailing, m.space.lg)
+        .padding(.top, m.space.md)
+    }
+
     private var field: some View {
         VStack(alignment: .leading, spacing: m.pt(5)) {
             HStack(spacing: m.space.sm) {
@@ -55,7 +85,7 @@ struct PreviewSidebarTab: View {
             }
         }
         .padding(.horizontal, m.pt(14))
-        .padding(.top, m.pt(10))
+        .padding(.top, floats ? m.space.sm : m.pt(10))
         .padding(.bottom, m.space.xs)
     }
 
@@ -73,21 +103,90 @@ struct PreviewSidebarTab: View {
             let sites = list.filter { $0.siteURL != nil }
             let ports = list.filter { $0.siteURL == nil }
             if !sites.isEmpty {
-                section("SITES", count: sites.count) {
-                    ForEach(sites) { targetRow($0) }
+                section(
+                    floats ? "PUBLISHED" : "SITES", count: sites.count,
+                    tile: DMSectionTile(systemImage: "globe", tint: .dmSuccess)
+                ) {
+                    if floats {
+                        VStack(alignment: .leading, spacing: m.space.lg) {
+                            ForEach(Array(sites.enumerated()), id: \.element.id) { index, site in
+                                publishedSite(site, showsPage: index < SiteThumbnail.limit)
+                            }
+                        }
+                    } else {
+                        ForEach(sites) { targetRow($0) }
+                    }
                 }
             }
-            section(place == .thisMac ? "LISTENING ON THIS MAC" : "DEV SERVERS", count: ports.count, refreshes: true) {
+            section(
+                floats ? "LISTENING" : place == .thisMac ? "LISTENING ON THIS MAC" : "DEV SERVERS",
+                count: ports.count, refreshes: true,
+                tile: DMSectionTile(systemImage: "dot.radiowaves.left.and.right", tint: .dmInfo)
+            ) {
                 if ports.isEmpty {
                     Text(verbatim: "Nothing is listening yet. Start a dev server, or type its port above.")
                         .font(.dm(11.5))
                         .foregroundStyle(Color.dmMuted)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.vertical, m.space.xs)
+                } else if floats {
+                    ForEach(ports) { port in
+                        PreviewPortRow(
+                            target: port, hasTunnel: hasTunnel(port),
+                            open: { open(port, inverted: NSEvent.modifierFlags.contains(.option)) },
+                            openInApp: { open(port, forced: .inApp) },
+                            openInBrowser: { open(port, forced: .defaultBrowser) })
+                    }
                 } else {
                     ForEach(ports) { targetRow($0) }
                 }
+                if floats, case let .workspace(name) = place {
+                    DMButton("Publish a port…", systemImage: "square.and.arrow.up", variant: .ghost, size: .small) {
+                        model.requestPublish(workspace: name)
+                    }
+                    .padding(.top, m.space.xs)
+                }
             }
+        }
+    }
+
+    /// One published site on the card: the page as it looks now, its
+    /// address, and the two places it opens in.
+    private func publishedSite(_ target: PreviewTarget, showsPage: Bool) -> some View {
+        VStack(alignment: .leading, spacing: m.space.md) {
+            if showsPage, let url = target.siteURL {
+                SiteThumbnail(url: url, host: target.title)
+                    .frame(height: m.pt(150))
+                    .onTapGesture { open(target, inverted: NSEvent.modifierFlags.contains(.option)) }
+            }
+            HStack(spacing: m.space.sm) {
+                Image(systemName: "lock.fill")
+                    .font(.dm(9))
+                    .foregroundStyle(Color.dmSuccess)
+                    .accessibilityHidden(true)
+                Text(verbatim: target.title)
+                    .font(.dm(12))
+                    .foregroundStyle(Color.dmLink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Spacer(minLength: m.space.xs)
+                if !target.label.isEmpty { DMKindLabel(text: target.label) }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { open(target, inverted: NSEvent.modifierFlags.contains(.option)) }
+            HStack(spacing: m.space.xs) {
+                DMButton("Open beside", systemImage: "rectangle.split.2x1", variant: .outline, size: .small) {
+                    open(target, forced: .inApp)
+                }
+                DMButton("Browser", systemImage: "arrow.up.forward.square", variant: .ghost, size: .small) {
+                    open(target, forced: .defaultBrowser)
+                }
+                Spacer(minLength: 0)
+            }
+        }
+        .contextMenu {
+            Button("Open in Devmachine") { open(target, forced: .inApp) }
+            Button("Open in Default Browser") { open(target, forced: .defaultBrowser) }
         }
     }
 
@@ -95,7 +194,10 @@ struct PreviewSidebarTab: View {
     private var tunnelsSection: some View {
         let open = tunnels.openTunnels.filter { place == .workspace($0.key.workspace) }
         if !open.isEmpty {
-            section("TUNNELS", count: open.count) {
+            section(
+                "TUNNELS", count: open.count,
+                tile: DMSectionTile(systemImage: "arrow.left.arrow.right", tint: .dmSpecial)
+            ) {
                 ForEach(open) { tunnel in
                     HStack(spacing: m.space.md) {
                         Image(systemName: tunnel.state == .open ? "arrow.left.arrow.right" : "hourglass")
@@ -117,24 +219,28 @@ struct PreviewSidebarTab: View {
     }
 
     private var hint: some View {
-        let other = (model.settings?.linkOpening ?? .defaultBrowser).opposite
-        return Text(verbatim: "⌥-click opens in \(other == .inApp ? "Devmachine" : "the default browser").")
-            .font(.dm(10.5))
+        let preference = model.settings?.linkOpening ?? .defaultBrowser
+        return Text(verbatim: PreviewHint.text(preference: preference, detailed: floats))
+            .font(.dm(floats ? 11 : 10.5))
             .foregroundStyle(Color.dmMuted)
-            .padding(.horizontal, m.pt(14))
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, floats ? m.pt(18) : m.pt(14))
             .padding(.vertical, m.space.lg)
     }
 
+    /// A titled group of rows; on its own card, with its tile, while panels
+    /// float. The header then holds the tab's one Refresh, so a card has none.
     private func section<Content: View>(
-        _ title: String, count: Int, refreshes: Bool = false, @ViewBuilder content: @escaping () -> Content
+        _ title: String, count: Int, refreshes: Bool = false, tile: DMSectionTile,
+        @ViewBuilder content: @escaping () -> Content
     ) -> some View {
         DMSection(
-            contentSpacing: 6,
-            padding: EdgeInsets(top: 12, leading: 14, bottom: 8, trailing: 14),
+            contentSpacing: floats ? DMSpace.md : 6,
+            padding: floats ? DMSectionInset.panel : EdgeInsets(top: 12, leading: 14, bottom: 8, trailing: 14),
             label: { DMSectionLabel(text: title) },
             trailing: {
                 HStack(spacing: m.space.sm) {
-                    if refreshes {
+                    if refreshes, !floats {
                         DMAgeLabel(
                             since: targets.refreshedAt[place.key],
                             staleAfter: CachePolicy.standard.ttl(for: .ports),
@@ -146,6 +252,8 @@ struct PreviewSidebarTab: View {
                 }
             },
             content: { VStack(alignment: .leading, spacing: 0) { content() } })
+            .environment(\.dmSectionTile, tile)
+            .dmContextCard()
     }
 
     private func targetRow(_ target: PreviewTarget) -> some View {
@@ -225,5 +333,76 @@ struct PreviewSidebarTab: View {
         guard model.pendingPreviewField else { return }
         model.pendingPreviewField = false
         DispatchQueue.main.async { fieldFocused = true }
+    }
+}
+
+/// The line under the lists that says where a click opens.
+enum PreviewHint {
+    static func text(preference: LinkOpening, detailed: Bool) -> String {
+        let other = preference.opposite
+        guard detailed else {
+            return "⌥-click opens in \(other == .inApp ? "Devmachine" : "the default browser")."
+        }
+        return "A click opens \(place(preference)); ⌥-click opens \(place(other)), once."
+    }
+
+    private static func place(_ opening: LinkOpening) -> String {
+        opening == .inApp ? "beside the terminal" : "in your default browser"
+    }
+}
+
+/// A listening port on the floating card: the port, what answers on it, and
+/// the two places it opens in.
+private struct PreviewPortRow: View {
+    let target: PreviewTarget
+    let hasTunnel: Bool
+    let open: () -> Void
+    let openInApp: () -> Void
+    let openInBrowser: () -> Void
+    @Environment(\.dmMetrics) private var m
+    @State private var hovering = false
+
+    private var port: String {
+        if case let .port(port) = target.kind { return ":\(port)" }
+        return target.title
+    }
+
+    var body: some View {
+        HStack(spacing: m.space.md) {
+            Text(verbatim: port)
+                .font(.dm(12.5, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Color.dmInk)
+                .frame(minWidth: m.pt(48), alignment: .leading)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: target.label.isEmpty ? "dev server" : target.label)
+                    .font(.dm(12))
+                    .foregroundStyle(Color.dmRowText)
+                    .lineLimit(1)
+                if hasTunnel {
+                    Text(verbatim: "tunnel open")
+                        .font(.dm(10.5))
+                        .foregroundStyle(Color.dmSuccess)
+                }
+            }
+            Spacer(minLength: m.space.xs)
+            DMIconButton(systemImage: "rectangle.split.2x1", size: 12, hitSize: DMHitSize.strip, action: openInApp)
+                .help("Open beside the terminal")
+                .accessibilityLabel("Open beside the terminal")
+            DMIconButton(systemImage: "arrow.up.forward.square", size: 12, hitSize: DMHitSize.strip, action: openInBrowser)
+                .help("Open in the default browser")
+                .accessibilityLabel("Open in the default browser")
+        }
+        .padding(.vertical, m.space.sm)
+        .padding(.horizontal, m.space.sm)
+        .background(
+            hovering ? Color.dmHover : Color.clear, in: RoundedRectangle(cornerRadius: m.radius.tile, style: .continuous))
+        .padding(.horizontal, -m.space.xs)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture(perform: open)
+        .contextMenu {
+            Button("Open in Devmachine", action: openInApp)
+            Button("Open in Default Browser", action: openInBrowser)
+        }
     }
 }

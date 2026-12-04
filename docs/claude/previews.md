@@ -9,6 +9,12 @@ holds the rules that apply everywhere; this file is binding for its area.
   and the stats `ports`); a local session lists what this Mac listens on
   (`lsof`). Nothing polls it: it draws from the cache on show, reads only
   what is past its TTL, and reads everything on Refresh.
+- **With floating panels a published site shows as a live thumbnail**
+  (`SiteThumbnail`): the page itself in a small web view, for the first
+  `SiteThumbnail.limit` sites of the list. It takes no click, plays no media
+  on its own, follows only http(s), keeps its own non-persistent store apart
+  from the preview tabs', and loads once when the tab shows. The demo draws
+  its own page and a test draws none (`SiteThumbnailSource`).
 - Where a preview or a context-panel link opens is one setting
   (`AppSettings.linkOpening`, default browser); ⌥-click flips it once.
   `PreviewStore` is the only place that decides.

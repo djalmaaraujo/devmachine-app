@@ -129,6 +129,7 @@ private struct PreviewToolbar: View {
 
 private struct PreviewToolbarRow: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @Binding var address: String
     let canGoBack: Bool
     let canGoForward: Bool
@@ -154,21 +155,31 @@ private struct PreviewToolbarRow: View {
             DMButton(icon: isLoading ? "xmark" : "arrow.clockwise", label: isLoading ? "Stop" : "Reload",
                      size: .small, action: reloadOrStop)
                 .disabled(!enabled)
-            TextField("Address", text: $address)
-                .textFieldStyle(.plain)
-                .font(.dm(11.5, design: .monospaced))
-                .foregroundStyle(Color.dmRowText)
-                .lineLimit(1)
-                .padding(.horizontal, m.space.md)
-                .padding(.vertical, m.pt(5))
-                .dmSurface(Color.dmSelection, radius: DMRadius.row, style: .continuous)
-                .focused($focused)
-                .onChange(of: focused) { _, isFocused in onEditingChanged(isFocused) }
-                .onSubmit {
-                    submit()
-                    focused = false
+            // One stack either way, so the field keeps its place and its
+            // text when the setting changes.
+            HStack(spacing: m.space.sm) {
+                if floats {
+                    Image(systemName: isSecure ? "lock.fill" : "globe")
+                        .font(.dm(10))
+                        .foregroundStyle(isSecure ? Color.dmSuccess : Color.dmMuted)
+                        .accessibilityLabel(isSecure ? "Secure connection" : "Not a secure connection")
                 }
-                .disabled(!enabled)
+                TextField("Address", text: $address)
+                    .textFieldStyle(.plain)
+                    .font(.dm(11.5, design: .monospaced))
+                    .foregroundStyle(Color.dmRowText)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, floats ? m.pt(10) : m.space.md)
+            .padding(.vertical, m.pt(5))
+            .dmSurface(Color.dmSelection, radius: floats ? DMRadius.control : DMRadius.row, style: .continuous)
+            .focused($focused)
+            .onChange(of: focused) { _, isFocused in onEditingChanged(isFocused) }
+            .onSubmit {
+                submit()
+                focused = false
+            }
+            .disabled(!enabled)
             DMButton("Open in browser", systemImage: "safari", variant: .ghost, size: .small, action: openInBrowser)
                 .disabled(!canOpenInBrowser)
             DMButton(
@@ -181,6 +192,8 @@ private struct PreviewToolbarRow: View {
         .padding(.vertical, m.space.sm)
         .background(Color.dmContentBg)
     }
+
+    private var isSecure: Bool { address.lowercased().hasPrefix("https://") }
 }
 
 /// ⌘F over a page: WebKit's own find, which highlights the match and
