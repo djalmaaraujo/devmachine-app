@@ -1,0 +1,21 @@
+Sources/DevmachineCore/GitSnapshot.swift
+  s_18f1c106805a76::t_21cabf11af59e9 63-75,87-88,100,131-132,143-176,187
+Tests/DevmachineCoreTests/GitSnapshotParserTests.swift
+  s_18f1c106805a76::t_b96f6db443683f 72-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa2e28d967d5340a468856cc69f20aa871e4db98",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
