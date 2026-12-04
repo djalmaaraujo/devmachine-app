@@ -484,7 +484,11 @@ struct WorkspacesWidgetView: View {
         let settings = settingsStore.settings ?? .empty
         let reservesSlot = glyph.reservesLeadingSlot || settings.showsBusySpinner || settings.showsAttention
         let turns = SessionTurnTracker.shared
-        let state: (label: String, color: Color)? = switch shown.leading {
+        // A working agent reads idle between bursts: the floating row holds
+        // Running through the pause instead of flipping on every poll.
+        let leading: SessionRowIndicators.Leading =
+            shown.leading == .none && floats && turns.turns.running.contains(turnKey) ? .spinner : shown.leading
+        let state: (label: String, color: Color)? = switch leading {
         case .spinner: ("Running", Color.dmInfo)
         case .attention: ("Needs you", Color.dmCaution)
         case .none: turns.turns.ended.contains(turnKey) ? ("Done", Color.dmSuccess) : nil
@@ -493,7 +497,7 @@ struct WorkspacesWidgetView: View {
         return DMRow(
             leading: reservesSlot ? AnyView(
                 Group {
-                    switch shown.leading {
+                    switch leading {
                     case .spinner:
                         ProgressView()
                             .controlSize(.small)
@@ -518,7 +522,7 @@ struct WorkspacesWidgetView: View {
             ) : nil,
             title: title,
             subtitle: shown.subtitle,
-            titleColor: floats && shown.leading == .attention ? .dmInk : .dmRowText,
+            titleColor: floats && leading == .attention ? .dmInk : .dmRowText,
             selected: selected,
             contentLeading: DMRowInset.horizontal - DMRowInset.outer,
             trailing: (windows != nil || shared != nil || shown.age != nil || (floats && state != nil)) ? AnyView(
@@ -553,15 +557,15 @@ struct WorkspacesWidgetView: View {
             ),
             leadingOnTitleLine: true,
             tone: state.map { $0.color.opacity(0.3) },
-            working: shown.leading == .spinner,
+            working: leading == .spinner,
             toneFill: state.map { $0.color.opacity(0.08) },
-            pulses: shown.leading == .attention
+            pulses: leading == .attention
         )
         .onChange(of: indicators?.busy ?? false, initial: true) { _, busy in
             turns.observe(turnKey, busy: busy, selected: isOpen)
         }
         .onChange(of: isOpen) { _, open in
-            if open { turns.markSeen(turnKey) }
+            if open { turns.markSeen(turnKey) } else { turns.markLeft(turnKey) }
         }
         // With floating panels a workspace's sessions hang from a line
         // under its tile.
