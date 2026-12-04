@@ -1,0 +1,29 @@
+Sources/DevmachineApp/GitTabCards.swift
+  s_18f1c106805a76::t_32b35630b61b26 1-545
+Sources/DevmachineApp/Components/DMComponents.swift
+  s_18f1c106805a76::t_f6e992c24a18a7 352-354
+Sources/DevmachineApp/GitTab.swift
+  s_18f1c106805a76::t_17c0a6b6cda0fc 11,48-56,267-274,280,283-317,392,444-445,470
+Sources/DevmachineApp/Widgets/Stack/StackBoardView.swift
+  s_18f1c106805a76::t_756978d5c52f0b 18-19,38-43
+Tests/DevmachineAppTests/GitTabTests.swift
+  s_18f1c106805a76::t_55663faef00a88 59,61,76-93
+docs/claude/terminals.md
+  s_18f1c106805a76::t_aa3663882fe52f 154-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a8a60699bbdadeec054e9f046caa681f21b333f",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
