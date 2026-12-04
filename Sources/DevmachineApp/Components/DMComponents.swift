@@ -349,7 +349,9 @@ extension EnvironmentValues {
     }
 }
 
-private struct DMSectionTileView: View {
+/// Drawn by `DMSectionLabel`; on its own before a title that is not a
+/// section's name, such as a branch.
+struct DMSectionTileView: View {
     let tile: DMSectionTile
     @Environment(\.dmMetrics) private var m
 

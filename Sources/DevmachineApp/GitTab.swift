@@ -8,6 +8,7 @@ struct GitTab: View {
     let target: CommandTarget
     var workspace: String?
     @EnvironmentObject var model: AppModel
+    @Environment(\.floatingPanels) private var floats
 
     private static let sectionPadding = EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14)
     private static let rowHeight: CGFloat = 26
@@ -44,12 +45,16 @@ struct GitTab: View {
 
     private func content(_ snapshot: GitSnapshot) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                headBlock(snapshot)
-                if snapshot.worktrees.count > 1 || !snapshot.leftovers.isEmpty {
-                    worktreesSection(snapshot.worktrees, leftovers: snapshot.leftovers, root: snapshot.root)
+            if floats {
+                GitTabCards(store: store, snapshot: snapshot, copy: copy)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    headBlock(snapshot)
+                    if snapshot.worktrees.count > 1 || !snapshot.leftovers.isEmpty {
+                        worktreesSection(snapshot.worktrees, leftovers: snapshot.leftovers, root: snapshot.root)
+                    }
+                    historySection(snapshot)
                 }
-                historySection(snapshot)
             }
         }
     }
@@ -259,14 +264,56 @@ struct GitTab: View {
         model.flashToast(label)
     }
 
-    private func headName(_ snapshot: GitSnapshot) -> String {
+    private func headName(_ snapshot: GitSnapshot) -> String { GitTabText.headName(snapshot) }
+
+    private func changesLabel(_ count: Int) -> String { GitTabText.changes(count) }
+}
+
+/// The Git tab's words, the same on the joined panel and on the cards.
+enum GitTabText {
+    static func headName(_ snapshot: GitSnapshot) -> String {
         if let branch = snapshot.branch { return branch }
         if let detached = snapshot.detachedHead { return "detached at \(detached.prefix(7))" }
         return "no branch"
     }
 
-    private func changesLabel(_ count: Int) -> String {
+    static func changes(_ count: Int) -> String {
         count == 1 ? "1 change" : "\(count) changes"
+    }
+
+    static func commits(_ count: Int) -> String {
+        count == 1 ? "1 commit" : "\(count) commits"
+    }
+
+    static func shortRef(_ ref: String) -> String {
+        ref.count <= 16 ? ref : String(ref.prefix(15)) + "…"
+    }
+
+    static func refColor(_ ref: String) -> Color {
+        if ref.hasPrefix("tag: ") { return Color.dmCaution }
+        if ref.contains("/") { return Color.dmMuted }
+        return Color.dmLink
+    }
+
+    static func worktreeTooltip(
+        _ worktree: GitSnapshot.Worktree, isCurrent: Bool, block: WorktreeRemoval.Block?
+    ) -> String {
+        var lines = [worktree.path, isCurrent ? WorktreeDot.currentHelp : WorktreeDot.otherHelp]
+        if worktree.isPrunable {
+            lines.append(WorktreeDot.prunableHelp)
+        }
+        if worktree.isLocked {
+            lines.append("Locked" + (worktree.lockReason.map { ": \($0)" } ?? ""))
+        }
+        if let block, block != .currentWorktree {
+            lines.append(block.reason)
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    static func commitTooltip(_ commit: GitSnapshot.Commit) -> String {
+        let head = "\(commit.subject)\n\(commit.author) · \(commit.age)"
+        return commit.refs.isEmpty ? head : head + "\n" + commit.refs.joined(separator: ", ")
     }
 }
 
@@ -342,19 +389,7 @@ private struct WorktreeRow: View {
             .help(block?.reason ?? "Remove Worktree…")
     }
 
-    private var tooltip: String {
-        var lines = [worktree.path, isCurrent ? WorktreeDot.currentHelp : WorktreeDot.otherHelp]
-        if worktree.isPrunable {
-            lines.append(WorktreeDot.prunableHelp)
-        }
-        if worktree.isLocked {
-            lines.append("Locked" + (worktree.lockReason.map { ": \($0)" } ?? ""))
-        }
-        if let block, block != .currentWorktree {
-            lines.append(block.reason)
-        }
-        return lines.joined(separator: "\n")
-    }
+    private var tooltip: String { GitTabText.worktreeTooltip(worktree, isCurrent: isCurrent, block: block) }
 }
 
 /// A folder git no longer lists as a worktree, still on disk.
@@ -406,8 +441,8 @@ private struct CommitRow: View {
                 .truncationMode(.tail)
             if let badge = commit.primaryRef {
                 DMPill(
-                    text: Self.shortRef(badge),
-                    color: Self.refColor(badge),
+                    text: GitTabText.shortRef(badge),
+                    color: GitTabText.refColor(badge),
                     font: .dm(9, weight: .semibold),
                     backgroundOpacity: 0.18
                 )
@@ -432,18 +467,5 @@ private struct CommitRow: View {
         .help(tooltip)
     }
 
-    private var tooltip: String {
-        let head = "\(commit.subject)\n\(commit.author) · \(commit.age)"
-        return commit.refs.isEmpty ? head : head + "\n" + commit.refs.joined(separator: ", ")
-    }
-
-    private static func shortRef(_ ref: String) -> String {
-        ref.count <= 16 ? ref : String(ref.prefix(15)) + "…"
-    }
-
-    private static func refColor(_ ref: String) -> Color {
-        if ref.hasPrefix("tag: ") { return Color.dmCaution }
-        if ref.contains("/") { return Color.dmMuted }
-        return Color.dmLink
-    }
+    private var tooltip: String { GitTabText.commitTooltip(commit) }
 }

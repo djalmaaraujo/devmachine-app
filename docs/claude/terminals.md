@@ -151,6 +151,14 @@ holds the rules that apply everywhere; this file is binding for its area.
   session. Two commands are not portable and have a local form: `find -printf`
   is GNU only, so a local listing uses `ls -Ap1` with
   `FileTreeParser.parseNames`.
+- **The Git tab pulls, pushes and commits** (`GitSync`, `GitStore.pull/push/
+  commit`; the buttons show only with floating panels). The pull is
+  `--ff-only`, the push is never forced and asks first, and the commit sheet
+  lists every path before `git add -A`. One action at a time, never beside a
+  removal, never in demo mode, and only what the snapshot allows
+  (`GitSync.block`): a branch with no upstream is pushed from the terminal.
+  Pull and push run with `GIT_TERMINAL_PROMPT=0`, since nobody can answer a
+  password prompt there.
 - **A worktree is removed only after a read-only check** (`WorktreeRemoval`).
   The main checkout and the session's own worktree are never offered. Dirty or
   locked needs its own checkbox before `--force` / `--force --force`; a branch

@@ -15,8 +15,8 @@ struct StackStyle {
 /// A card behind one widget of a stack, drawn inside the row's own bounds:
 /// the row keeps its size, so dragging and measuring are as before. A row
 /// with nothing to show gets no card.
-private struct StackCard: ViewModifier {
-    let enabled: Bool
+struct StackCard: ViewModifier {
+    var enabled = true
     @Environment(\.floatingPanels) private var floats
     @Environment(\.dmMetrics) private var m
 
@@ -33,6 +33,12 @@ private struct StackCard: ViewModifier {
             .allowsHitTesting(false)
         }
     }
+}
+
+extension View {
+    /// The context panel's card behind a section of another tab, so Preview,
+    /// Files and Git sit on the same cards as the Context tab's widgets.
+    func dmContextCard() -> some View { modifier(StackCard()) }
 }
 
 /// The whole catalog, not just its release, for the reason `HomeJobsTrigger`

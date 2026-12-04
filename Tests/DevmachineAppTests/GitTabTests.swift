@@ -56,8 +56,9 @@ final class GitTabTests: XCTestCase {
         )
     }
 
-    private func render(_ store: GitStore) throws -> NSImage {
+    private func render(_ store: GitStore, floats: Bool = false) throws -> NSImage {
         let view = GitTab(store: store, target: .remote(alias: "acme-devmachine", session: "dash"))
+            .environment(\.floatingPanels, floats)
             .environmentObject(AppModel(store: SessionStore(runner: SilentRunner())))
             .frame(width: 300, height: 420)
         return try XCTUnwrap(ImageRenderer(content: view).nsImage)
@@ -70,6 +71,24 @@ final class GitTabTests: XCTestCase {
         XCTAssertEqual(withHistory.size.width, 300)
         XCTAssertEqual(withHistory.size.height, 420)
         XCTAssertEqual(withoutRepository.size.width, 300)
+    }
+
+    func testTheTabRendersOnFloatingCards() throws {
+        let image = try render(store(snapshot: fixture), floats: true)
+
+        XCTAssertEqual(image.size.width, 300)
+        XCTAssertEqual(image.size.height, 420)
+    }
+
+    func testTheWordsCountOneAndMany() {
+        XCTAssertEqual(GitTabText.changes(1), "1 change")
+        XCTAssertEqual(GitTabText.changes(3), "3 changes")
+        XCTAssertEqual(GitTabText.commits(1), "1 commit")
+        XCTAssertEqual(GitTabText.commits(2), "2 commits")
+        XCTAssertEqual(GitTabText.headName(fixture), "da-git-tab")
+        XCTAssertEqual(
+            GitTabText.headName(GitSnapshot(root: "/home/alice/dev/dash", detachedHead: "9f8e7d6c5b4a")),
+            "detached at 9f8e7d6")
     }
 
     func testTheContextTabStripKeepsTheHeaderHeight() throws {
