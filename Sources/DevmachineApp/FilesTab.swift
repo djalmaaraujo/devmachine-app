@@ -32,12 +32,16 @@ struct FilesTab: View {
     /// The CLI moves files as a workspace's account; a remote tree with no
     /// workspace behind it offers no transfers.
     var workspace: String?
+    /// The working tree's changes, for the letters beside the files. Read
+    /// only while panels float, so the joined panel runs no git at all.
+    @ObservedObject var git: GitStore
     @ObservedObject var transfers: FileTransferStore = .shared
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var filesStore: FilesStore
     @EnvironmentObject var viewerStore: FileViewerStore
     @EnvironmentObject var search: FileSearchStore
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.floatingPanels) private var floats
     @State private var query = ""
     @State private var rootTargeted = false
 
@@ -46,6 +50,7 @@ struct FilesTab: View {
             if let root = store.root {
                 header(root)
                 searchField
+                if floats { changesLine }
                 if let error = store.errorText {
                     message(error)
                         .padding(.horizontal, m.pt(14))
@@ -64,12 +69,18 @@ struct FilesTab: View {
         .onAppear {
             store.start(target)
             search.open(target)
+            followGit()
         }
-        .onDisappear { store.stop() }
+        .onDisappear {
+            store.stop()
+            git.stop()
+        }
         .onChange(of: target.key) { _, _ in
             store.start(target)
             search.open(target)
+            followGit()
         }
+        .onChange(of: floats) { _, _ in followGit() }
         .onChange(of: query) { _, value in search.query = value }
         .onChange(of: model.revealInTree) { _, path in
             guard let path else { return }
@@ -78,7 +89,56 @@ struct FilesTab: View {
         }
     }
 
+    private func followGit() {
+        if floats {
+            git.start(target, workspace: workspace)
+        } else {
+            git.stop()
+        }
+    }
+
+    @ViewBuilder
     private func header(_ root: String) -> some View {
+        if floats {
+            floatingHeader(root)
+        } else {
+            joinedHeader(root)
+        }
+    }
+
+    /// The folder by name and whose it is, with the tree's two buttons.
+    private func floatingHeader(_ root: String) -> some View {
+        HStack(spacing: m.space.xs) {
+            (Text(verbatim: (root as NSString).lastPathComponent)
+                .foregroundStyle(Color.dmInk).fontWeight(.semibold)
+                + Text(verbatim: " on \(workspace ?? (target.isLocal ? "this Mac" : "the machine"))")
+                .foregroundStyle(Color.dmMuted))
+                .font(.dm(12.5))
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .help(root)
+            Spacer(minLength: m.space.xs)
+            if transfers.busy.contains(root) {
+                ProgressView().controlSize(.small)
+            }
+            DMIconButton(
+                systemImage: store.hasExpandedFolders ? "chevron.up" : "chevron.down",
+                size: 11, hitSize: DMHitSize.regular
+            ) { store.toggleAll() }
+            .help(store.hasExpandedFolders ? "Collapse every folder" : "Expand the folders read so far")
+            DMIconButton(systemImage: "arrow.clockwise", size: 11, hitSize: DMHitSize.regular) {
+                store.refresh()
+                git.refresh()
+            }
+            .help("Refresh")
+        }
+        .padding(.leading, m.pt(18))
+        .padding(.trailing, m.space.lg)
+        .padding(.top, m.space.md)
+        .padding(.bottom, m.space.sm)
+    }
+
+    private func joinedHeader(_ root: String) -> some View {
         DMSection(
             headerSpacing: 6,
             padding: EdgeInsets(top: 8, leading: 14, bottom: 8, trailing: 14),
@@ -112,20 +172,63 @@ struct FilesTab: View {
             if !query.isEmpty {
                 DMIconButton(systemImage: "xmark.circle.fill", size: 10) { query = "" }
             }
-            DMIconButton(
-                systemImage: store.hasExpandedFolders
-                    ? "arrow.down.right.and.arrow.up.left"
-                    : "arrow.up.left.and.arrow.down.right",
-                size: 10, hitSize: DMHitSize.compact
-            ) { store.toggleAll() }
-            .help(store.hasExpandedFolders ? "Collapse every folder" : "Expand the folders read so far")
+            if floats {
+                if query.isEmpty { DMKeyCap(key: "⌘P").help("Find a file from anywhere") }
+            } else {
+                DMIconButton(
+                    systemImage: store.hasExpandedFolders
+                        ? "arrow.down.right.and.arrow.up.left"
+                        : "arrow.up.left.and.arrow.down.right",
+                    size: 10, hitSize: DMHitSize.compact
+                ) { store.toggleAll() }
+                .help(store.hasExpandedFolders ? "Collapse every folder" : "Expand the folders read so far")
+            }
         }
         .onSubmit { openFirstHit() }
-        .padding(.horizontal, m.space.md)
+        .padding(.horizontal, floats ? m.pt(10) : m.space.md)
         .padding(.vertical, m.pt(5))
-        .background(Color.dmHover, in: RoundedRectangle(cornerRadius: m.radius.control, style: .continuous))
-        .padding(.horizontal, m.space.md)
+        .background(
+            floats ? Color.dmBand : Color.dmHover,
+            in: RoundedRectangle(cornerRadius: m.radius.control, style: .continuous))
+        .padding(.horizontal, floats ? m.pt(14) : m.space.md)
         .padding(.bottom, m.space.sm)
+    }
+
+    /// The letter of every changed path, by the path the tree shows it under.
+    private var changes: [String: GitSnapshot.Change] {
+        guard floats, let snapshot = git.snapshot else { return [:] }
+        return FileTreeChanges.byFullPath(snapshot)
+    }
+
+    /// How much of the tree differs from the last commit, in one line.
+    @ViewBuilder
+    private var changesLine: some View {
+        if let snapshot = git.snapshot, snapshot.isDirty || snapshot.ahead > 0 {
+            // A narrow panel keeps the counts and drops the words after them.
+            ViewThatFits(in: .horizontal) {
+                changesRow(snapshot, showsState: true)
+                changesRow(snapshot, showsState: false)
+            }
+            .font(.dm(11))
+            .lineLimit(1)
+            .padding(.horizontal, m.pt(18))
+            .padding(.bottom, m.space.md)
+        }
+    }
+
+    private func changesRow(_ snapshot: GitSnapshot, showsState: Bool) -> some View {
+        HStack(spacing: m.space.md) {
+            ForEach(FileTreeChanges.counts(snapshot), id: \.text) { count in
+                Text(verbatim: count.text)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(count.tint)
+            }
+            Spacer(minLength: m.space.xs)
+            if showsState {
+                Text(verbatim: FileTreeChanges.state(snapshot))
+                    .foregroundStyle(Color.dmMuted)
+            }
+        }
     }
 
     /// What the field found. Opening a hit also points the tree at it, so the
@@ -176,7 +279,8 @@ struct FilesTab: View {
     }
 
     private var tree: some View {
-        ScrollView {
+        let changes = self.changes
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(store.visibleRows) { row in
                     if row.isPlaceholder {
@@ -187,6 +291,7 @@ struct FilesTab: View {
                             expanded: store.expanded.contains(row.path),
                             loading: store.loading.contains(row.path) || transfers.busy.contains(row.path),
                             selected: store.selected == row.path,
+                            change: changes[row.path],
                             tap: { tapped(row) },
                             copyPath: { copy(row.path, label: "Copied path") },
                             copyRelativePath: {
@@ -200,6 +305,15 @@ struct FilesTab: View {
                 }
             }
             .padding(.vertical, m.space.sm)
+            .background {
+                let shape = RoundedRectangle(cornerRadius: m.radius.toast, style: .continuous)
+                shape.fill(Color.dmContentBg)
+                    .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
+                    .opacity(floats ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .padding(.horizontal, floats ? m.space.md : 0)
+            .padding(.bottom, floats ? m.space.md : 0)
         }
         .onDrop(of: [.fileURL], isTargeted: $rootTargeted) { providers in
             guard let root = store.root else { return false }
@@ -275,8 +389,8 @@ struct FilesTab: View {
         Text("empty")
             .font(.dm(12))
             .foregroundStyle(Color.dmMuted)
-            .padding(.leading, Self.indent(row.depth) + 21)
-            .frame(maxWidth: .infinity, minHeight: m.pt(Self.rowHeight), alignment: .leading)
+            .padding(.leading, Self.indent(row.depth, roomy: floats) + 21)
+            .frame(maxWidth: .infinity, minHeight: m.pt(Self.rowHeight(roomy: floats)), alignment: .leading)
     }
 
     @ViewBuilder
@@ -330,8 +444,13 @@ struct FilesTab: View {
 
     static let rowHeight: CGFloat = 22
 
-    static func indent(_ depth: Int) -> CGFloat {
-        CGFloat(depth) * 14
+    /// Rows are taller and step further in on a floating card.
+    static func rowHeight(roomy: Bool) -> CGFloat {
+        roomy ? 28 : rowHeight
+    }
+
+    static func indent(_ depth: Int, roomy: Bool = false) -> CGFloat {
+        CGFloat(depth) * (roomy ? 16 : 14)
     }
 
     static func shortPath(_ path: String) -> String {
@@ -346,6 +465,8 @@ struct FileTreeRowView: View {
     let expanded: Bool
     let loading: Bool
     let selected: Bool
+    /// What git says about this path; drawn only on a floating card.
+    var change: GitSnapshot.Change?
     let tap: () -> Void
     let copyPath: () -> Void
     let copyRelativePath: () -> Void
@@ -354,6 +475,7 @@ struct FileTreeRowView: View {
     let transfer: Transfer
     @State private var hovering = false
     @State private var targeted = false
+    @Environment(\.floatingPanels) private var floats
 
     struct Transfer {
         let downloadTitle: String?
@@ -369,22 +491,24 @@ struct FileTreeRowView: View {
         HStack(spacing: m.pt(5)) {
             chevron
             Image(systemName: FileTreeIcon.name(for: row, expanded: expanded))
-                .font(.dm(10))
+                .font(.dm(floats ? 12 : 10))
                 .foregroundStyle(iconColor)
-                .frame(width: m.pt(12), alignment: .center)
+                .frame(width: m.pt(floats ? 16 : 12), alignment: .center)
             Text(row.name)
-                .font(.dm(12))
+                .font(.dm(floats ? 12.5 : 12))
                 .foregroundStyle(dimmed ? Color.dmMuted : Color.dmRowText)
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: m.space.xs)
             if loading {
                 ProgressView().controlSize(.small)
+            } else if floats {
+                trailing
             }
         }
-        .padding(.leading, FilesTab.indent(row.depth) + 8)
+        .padding(.leading, FilesTab.indent(row.depth, roomy: floats) + 8)
         .padding(.trailing, m.space.md)
-        .frame(maxWidth: .infinity, minHeight: m.pt(FilesTab.rowHeight), alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: m.pt(FilesTab.rowHeight(roomy: floats)), alignment: .leading)
         .background(background)
         .padding(.horizontal, m.space.sm)
         .contentShape(Rectangle())
@@ -412,6 +536,26 @@ struct FileTreeRowView: View {
         }
         .modifier(FileTreeRowTransfer(transfer: transfer, targeted: $targeted))
         .help(row.path)
+    }
+
+    /// Under the pointer, what the row's menu does most; otherwise the
+    /// letter of its change.
+    @ViewBuilder
+    private var trailing: some View {
+        if hovering {
+            DMIconButton(systemImage: "doc.on.doc", size: 11, hitSize: DMHitSize.regular, action: copyPath)
+                .help("Copy path")
+            if let download = transfer.download {
+                DMIconButton(systemImage: "arrow.down.to.line", size: 11, hitSize: DMHitSize.regular, action: download)
+                    .help(transfer.downloadTitle ?? "Download")
+            }
+        } else if let change {
+            Text(verbatim: change.rawValue)
+                .font(.dm(10.5, weight: .bold, design: .monospaced))
+                .foregroundStyle(change.tint)
+                .accessibilityLabel(change.name)
+                .help(change.name)
+        }
     }
 
     @ViewBuilder
@@ -459,5 +603,41 @@ private struct FileTreeRowTransfer: ViewModifier {
         case (nil, nil):
             content
         }
+    }
+}
+
+/// What the Files tab says about the working tree's changes.
+enum FileTreeChanges {
+    struct Count: Equatable {
+        let text: String
+        let tint: Color
+    }
+
+    /// The snapshot keys a change by its path from the repository's root;
+    /// the tree knows every row by its full path.
+    static func byFullPath(_ snapshot: GitSnapshot) -> [String: GitSnapshot.Change] {
+        Dictionary(uniqueKeysWithValues: snapshot.changes.map { (snapshot.root + "/" + $0.key, $0.value) })
+    }
+
+    /// A renamed file counts as modified and one git has never seen as
+    /// added, the way the line reads them.
+    static func counts(_ snapshot: GitSnapshot) -> [Count] {
+        let all = snapshot.changes.values
+        let groups: [(Int, String, Color)] = [
+            (all.filter { $0 == .modified || $0 == .renamed }.count, "modified", GitSnapshot.Change.modified.tint),
+            (all.filter { $0 == .added || $0 == .untracked }.count, "added", GitSnapshot.Change.added.tint),
+            (all.filter { $0 == .deleted }.count, "deleted", GitSnapshot.Change.deleted.tint),
+            (all.filter { $0 == .conflicted }.count, "in conflict", GitSnapshot.Change.conflicted.tint),
+        ]
+        let counts = groups.filter { $0.0 > 0 }.map { Count(text: "\($0.0) \($0.1)", tint: $0.2) }
+        // git counted changes whose paths could not be read one by one.
+        guard counts.isEmpty, snapshot.isDirty else { return counts }
+        return [Count(text: GitTabText.changes(snapshot.dirtyFiles), tint: GitSnapshot.Change.modified.tint)]
+    }
+
+    static func state(_ snapshot: GitSnapshot) -> String {
+        [snapshot.isDirty ? "uncommitted" : nil, snapshot.ahead > 0 ? "not pushed" : nil]
+            .compactMap { $0 }
+            .joined(separator: ", ")
     }
 }

@@ -39,6 +39,9 @@ struct ContextPanel: View {
     @EnvironmentObject var model: AppModel
     @ObservedObject var store: ContextStore
     @StateObject private var gitStore = GitStore()
+    /// The Files tab's own reader: sharing the Git tab's would let one tab's
+    /// disappearing stop the other's read as the tabs change.
+    @StateObject private var filesGitStore = GitStore()
     @ObservedObject var stacks: StackBoardController = .contextSidebar
     @StateObject private var gitContext = ContextGitStatusStore()
     @ObservedObject private var readiness = MachineReadinessStore.shared
@@ -109,7 +112,8 @@ struct ContextPanel: View {
             }
         case .files:
             if let commandTarget {
-                FilesTab(store: fileTreeStore, target: commandTarget, workspace: transferWorkspace)
+                FilesTab(
+                    store: fileTreeStore, target: commandTarget, workspace: transferWorkspace, git: filesGitStore)
             } else {
                 message("No session")
             }

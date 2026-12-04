@@ -739,7 +739,8 @@ extension DemoData {
             GitSnapshot.Commit(
                 sha: "4e1f0a2", subject: "Fix typos in the webhooks guide", author: "bob", age: "yesterday",
                 refs: ["origin/main", "main"]),
-        ])
+        ],
+        changes: ["Sources/ChargeService.swift": .modified])
 
     static let worktreeChecks: [WorktreeCheck] = [
         WorktreeCheck(

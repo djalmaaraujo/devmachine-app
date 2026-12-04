@@ -407,6 +407,13 @@ there is the reference.
   row is centred on the window buttons' line (`\.titleLine`, from
   `SidebarHeaderSpacing.line(buttons:)`), the same line as the sidebar
   toggle. The collapsed strip's icon sits on that line too.
+- **With floating panels, Preview, Files and Git sit on the Context tab's
+  cards** (`.dmContextCard()`, the stack's own `StackCard`, with a
+  `DMSectionTile` before the title). The joined panel is the old code path,
+  untouched: a new look goes behind `\.floatingPanels`.
+- **The Files tab reads git only while panels float** (the letters beside
+  the files, `FileTreeChanges`), through a `GitStore` of its own: sharing
+  the Git tab's let one tab's `onDisappear` stop the other's read.
 
 ## Interface font
 - With floating panels on, `Font.dm` draws in Geist and Geist Mono (`Resources/Fonts`, SIL Open Font License), registered by `DMFontFiles`; without the files, or with panels off, it is the system font. Never name a font family in a view.

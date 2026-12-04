@@ -1012,12 +1012,13 @@ enum DemoSnapshots {
         store.root = root
         store.children = [root: scrollingFileNames.map { FileTreeEntry(name: $0, kind: .file) }]
         let tab = FilesTab(
-            store: store, target: target, workspace: "acme",
+            store: store, target: target, workspace: "acme", git: GitStore(),
             transfers: FileTransferStore(cli: { throw DevmachineCLIError.commandFailed("demo") }))
             .environmentObject(model)
             .environmentObject(FileViewerStore(host: silent))
             .environmentObject(FileSearchStore(host: silent))
             .environmentObject(FilesStore(service: FileService(host: silent), runner: DemoFileRunner(stdout: "")))
+            .environment(\.floatingPanels, DMFont.usesGeist)
             .background(Color.dmSidebarBg)
         return standaloneView(tab, fittingSize: NSSize(width: 320, height: 420), autosize: false)
     }
@@ -1058,11 +1059,16 @@ enum DemoSnapshots {
         store.selected = root + "/relatório final.pdf"
         let transfers = FileTransferStore(cli: { throw DevmachineCLIError.commandFailed("demo") })
         transfers.busy = [root + "/assets"]
-        let tab = FilesTab(store: store, target: target, workspace: "acme", transfers: transfers)
+        let git = GitStore()
+        git.seedDemo(GitSnapshot(
+            root: root, branch: "main", upstream: "origin/main", ahead: 1, dirtyFiles: 3,
+            changes: ["README.md": .modified, "assets/logo.png": .untracked, "relatório final.pdf": .deleted]))
+        let tab = FilesTab(store: store, target: target, workspace: "acme", git: git, transfers: transfers)
             .environmentObject(model)
             .environmentObject(FileViewerStore(host: silent))
             .environmentObject(FileSearchStore(host: silent))
             .environmentObject(FilesStore(service: FileService(host: silent), runner: DemoFileRunner(stdout: "")))
+            .environment(\.floatingPanels, DMFont.usesGeist)
             .background(Color.dmSidebarBg)
         return standaloneView(tab, fittingSize: NSSize(width: 300, height: 260), autosize: false)
     }

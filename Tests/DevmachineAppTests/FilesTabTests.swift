@@ -65,6 +65,36 @@ final class FilesTabTests: XCTestCase {
         XCTAssertEqual(FilesTab.indent(3), 42)
     }
 
+    func testFloatingRowsAreTallerAndStepFurtherIn() {
+        XCTAssertEqual(FilesTab.rowHeight(roomy: false), FilesTab.rowHeight)
+        XCTAssertEqual(FilesTab.rowHeight(roomy: true), 28)
+        XCTAssertEqual(FilesTab.indent(3, roomy: true), 48)
+    }
+
+    func testAChangeIsFoundByTheFullPathTheTreeShows() {
+        let changes = FileTreeChanges.byFullPath(dirty)
+
+        XCTAssertEqual(changes[root + "/Sources/App.swift"], .renamed)
+        XCTAssertEqual(changes[root + "/README.md"], .modified)
+        XCTAssertNil(changes["README.md"])
+    }
+
+    func testTheChangesLineCountsByKindAndLeavesOutWhatIsZero() {
+        XCTAssertEqual(FileTreeChanges.counts(dirty).map(\.text), ["2 modified", "2 added", "1 deleted"])
+        XCTAssertEqual(FileTreeChanges.state(dirty), "uncommitted, not pushed")
+        XCTAssertEqual(FileTreeChanges.state(GitSnapshot(root: root, ahead: 2)), "not pushed")
+        XCTAssertEqual(FileTreeChanges.counts(GitSnapshot(root: root)), [])
+        XCTAssertEqual(FileTreeChanges.counts(GitSnapshot(root: root, dirtyFiles: 2)).map(\.text), ["2 changes"])
+    }
+
+    func testTheFloatingTabRendersWithTheChanges() async throws {
+        let tree = try await seededStore()
+        let image = try render(tree, git: gitStore(dirty), floats: true)
+
+        XCTAssertEqual(image.size.width, 300)
+        XCTAssertEqual(image.size.height, 420)
+    }
+
     // The tab's onAppear starts the store, which would wipe seeded state — so
     // the fixture starts it first and lets that resolution land.
     private func seededStore() async throws -> FileTreeStore {
@@ -89,8 +119,25 @@ final class FilesTabTests: XCTestCase {
         return store
     }
 
-    private func render(_ store: FileTreeStore) throws -> NSImage {
-        let view = FilesTab(store: store, target: .remote(alias: "acme-devmachine", session: "dash"))
+    private func gitStore(_ snapshot: GitSnapshot? = nil) -> GitStore {
+        let git = GitStore(host: HostRunner(remote: RemoteService(runner: SilentRunner())))
+        git.snapshot = snapshot
+        return git
+    }
+
+    private var dirty: GitSnapshot {
+        GitSnapshot(
+            root: root, branch: "main", upstream: "origin/main", ahead: 1, dirtyFiles: 5,
+            changes: [
+                "README.md": .modified, "Sources/App.swift": .renamed, "Sources/New.swift": .untracked,
+                "Sources/Added.swift": .added, "old.txt": .deleted,
+            ])
+    }
+
+    private func render(_ store: FileTreeStore, git: GitStore? = nil, floats: Bool = false) throws -> NSImage {
+        let view = FilesTab(
+            store: store, target: .remote(alias: "acme-devmachine", session: "dash"), git: git ?? gitStore())
+            .environment(\.floatingPanels, floats)
             .environmentObject(AppModel(store: SessionStore(runner: SilentRunner())))
             .environmentObject(FileViewerStore(highlighter: PlainHighlighter()))
             .environmentObject(FileSearchStore())
