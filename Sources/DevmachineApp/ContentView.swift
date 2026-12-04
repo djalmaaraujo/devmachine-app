@@ -36,15 +36,23 @@ struct ContentView: View {
             if model.showsOnboarding {
                 OnboardingPage(onStart: { Task { await model.completeOnboarding(saving: settingsStore) } })
             } else {
-                Group {
-                    switch model.appMode {
-                    case .chats: ChatsView(store: chats)
-                    case .schedule: ScheduleModeView()
-                    case .code: mainRow
+                HStack(spacing: 0) {
+                    // The window is rebuilt when the setting changes (its
+                    // `.id`), so this branch never moves a live terminal.
+                    if floats { AppRail() }
+                    Group {
+                        switch model.appMode {
+                        case .chats: ChatsView(store: chats)
+                        case .schedule: ScheduleModeView()
+                        case .code: mainRow
+                        }
                     }
                 }
                     .onAppear { stats.start() }
-                    .environment(\.collapsedSidebarButtonFrame, model.sidebarCollapsed ? toggleFrame : nil)
+                    // With the rail the closed sidebar's toggle sits on the
+                    // rail, outside what the centre has to keep clear.
+                    .environment(
+                        \.collapsedSidebarButtonFrame, model.sidebarCollapsed && !floats ? toggleFrame : nil)
                     .environment(
                         \.sidebarHeaderTop,
                         SidebarHeaderSpacing.top(buttons: windowButtons))
@@ -54,8 +62,10 @@ struct ContentView: View {
         }
         .overlay(alignment: .topLeading) {
             if !model.showsOnboarding, windowButtons != .zero {
+                let rail = floats ? m.pt(AppRail.width) : 0
                 let center = SidebarTogglePlacement.center(
-                    collapsed: model.sidebarCollapsed, sidebarWidth: m.pt(model.sidebarWidth), buttons: windowButtons)
+                    collapsed: model.sidebarCollapsed, sidebarWidth: rail + m.pt(model.sidebarWidth),
+                    buttons: windowButtons, railWidth: rail)
                 SidebarToggleButton()
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.windowSpace)) } action: {
                         toggleFrame = $0
@@ -81,7 +91,7 @@ struct ContentView: View {
         .overlay {
             if model.showFileSearch, let target = model.commandTarget(for: model.selection) {
                 ZStack(alignment: .top) {
-                    Color.dmShade.opacity(0.35)
+                    paletteScrim
                         .ignoresSafeArea()
                         .onTapGesture { model.showFileSearch = false }
                     FileSearchPaletteView(store: fileSearch, target: target)
@@ -92,7 +102,7 @@ struct ContentView: View {
             }
             if model.showCommandPalette {
                 ZStack(alignment: .top) {
-                    Color.dmShade.opacity(0.35)
+                    paletteScrim
                         .ignoresSafeArea()
                         .onTapGesture { model.showCommandPalette = false }
                     CommandPaletteView()
@@ -298,6 +308,16 @@ struct ContentView: View {
             if model.showsContextPanel {
                 contextArea
             }
+        }
+    }
+
+    /// What dims the window under a palette. Floating panels blur it too.
+    @ViewBuilder
+    private var paletteScrim: some View {
+        if floats {
+            Color.dmShade.opacity(0.5).background(.ultraThinMaterial.opacity(0.4))
+        } else {
+            Color.dmShade.opacity(0.35)
         }
     }
 

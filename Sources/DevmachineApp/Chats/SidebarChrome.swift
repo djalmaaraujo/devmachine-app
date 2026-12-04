@@ -25,7 +25,15 @@ enum SidebarTogglePlacement {
     static let gapAfterButtons: CGFloat = 14
     static let rightPadding: CGFloat = 12
 
-    static func center(collapsed: Bool, sidebarWidth: CGFloat, buttons: CGRect) -> CGPoint {
+    /// The space between the window buttons and the toggle parked on the rail.
+    static let railGap: CGFloat = 10
+
+    /// `railWidth` is the places rail's width, zero without one. With a rail
+    /// the closed sidebar's toggle sits on it, under the window buttons.
+    static func center(collapsed: Bool, sidebarWidth: CGFloat, buttons: CGRect, railWidth: CGFloat = 0) -> CGPoint {
+        if collapsed, railWidth > 0 {
+            return CGPoint(x: railWidth / 2, y: buttons.maxY + railGap + hit / 2)
+        }
         let x = collapsed
             ? buttons.maxX + gapAfterButtons + hit / 2
             : sidebarWidth - rightPadding - hit / 2

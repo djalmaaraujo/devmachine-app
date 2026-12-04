@@ -25,6 +25,7 @@ struct ScheduleModeView: View {
 }
 
 struct ScheduleSidebar: View {
+    @Environment(\.floatingPanels) private var floats
     @ObservedObject private var store = ScheduledStore.shared
     @EnvironmentObject private var model: AppModel
     @Environment(\.dmMetrics) private var m
@@ -81,7 +82,8 @@ struct ScheduleSidebar: View {
             .onKeyPress(.upArrow) { move(-1, in: groups) }
             .accessibilityLabel("Scheduled tasks")
             .accessibilityHint("Up and down arrows move between tasks")
-            footer
+            // Floating panels reach these from the rail.
+            if !floats { footer }
         }
         .background(Color.dmSidebarBg)
         .onAppear { store.appear() }

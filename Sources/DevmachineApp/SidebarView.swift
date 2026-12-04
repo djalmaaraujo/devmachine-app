@@ -3,6 +3,7 @@ import DevmachineCore
 
 struct SidebarView: View {
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
     @EnvironmentObject var model: AppModel
     @ObservedObject private var machines = MachinesStore.shared
     @ObservedObject private var stacks = StackBoardController.sidebar
@@ -11,7 +12,8 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 0) {
             topBar
             StackBoardView(controller: stacks, style: .sidebar, isVisible: !model.sidebarCollapsed)
-            footerRow
+            // Floating panels reach Stats, Publish and Settings from the rail.
+            if !floats { footerRow }
         }
         .background(Color.dmSidebarBg)
         .task { await machines.load() }

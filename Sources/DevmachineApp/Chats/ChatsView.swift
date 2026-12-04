@@ -61,6 +61,7 @@ struct ChatsView: View {
 }
 
 struct ChatsSidebar: View {
+    @Environment(\.floatingPanels) private var floats
     @ObservedObject var store: ChatStore
     let rename: (String) -> Void
     let delete: (String) -> Void
@@ -74,7 +75,7 @@ struct ChatsSidebar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SidebarTopBlock(title: SidebarNav.sectionTitle(.chats), bottomGap: false) {
+            SidebarTopBlock(title: SidebarNav.sectionTitle(.chats), bottomGap: false, showsGoTo: false) {
                 SidebarRefreshButton { Task { await store.refresh() } }
                 SidebarPlusButton(help: "New chat (⌘N)") { store.startNewChat() }
                     .demoClickTarget("chats:new")
@@ -115,7 +116,8 @@ struct ChatsSidebar: View {
             .onKeyPress(.upArrow) { move(-1) }
             .accessibilityLabel("Chats")
             .accessibilityHint("Up and down arrows move between chats")
-            footer
+            // Floating panels reach these from the rail.
+            if !floats { footer }
         }
         .background(Color.dmSidebarBg)
     }

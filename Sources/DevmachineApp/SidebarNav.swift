@@ -149,15 +149,18 @@ struct SidebarSectionHeader<Trailing: View>: View {
 struct SidebarTopBlock<Trailing: View>: View {
     let title: String
     var bottomGap = true
+    /// Off where the sidebar has a search field of its own.
+    var showsGoTo = true
     @ViewBuilder let trailing: () -> Trailing
     @Environment(\.dmMetrics) private var m
     @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         VStack(alignment: .leading, spacing: m.pt(10)) {
-            SidebarNavView()
+            // Floating panels list the places on the rail instead.
+            if !floats { SidebarNavView() }
             SidebarSectionHeader(title: title, trailing: trailing)
-            if floats { SidebarSearchField() }
+            if floats && showsGoTo { SidebarSearchField() }
         }
         .padding(.bottom, bottomGap ? m.pt(SidebarHeaderSpacing.blockGap) : 0)
         .modifier(SidebarHeaderTop())
