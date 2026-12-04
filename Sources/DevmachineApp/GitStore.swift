@@ -85,6 +85,9 @@ final class GitStore: ObservableObject {
     @Published var removal: WorktreeRemovalRequest?
     @Published var mergedRemoval: MergedRemovalRequest?
     @Published private(set) var mergedWorktrees: [WorktreeCheck] = []
+    /// The pull, push or commit on its way.
+    @Published private(set) var syncing: GitSync.Action?
+    @Published var syncFailure: DMErrorState?
 
     private let host: HostRunner
     private let admin: WorktreeAdmin
@@ -94,6 +97,7 @@ final class GitStore: ObservableObject {
     private var workspace: String?
     private var inFlight: String?
     private var checkedPaths: [String]?
+    private var demoSnapshot: GitSnapshot?
     /// True for a target whose workspace is paused after an ssh failure: the
     /// automatic reads wait, and Refresh still reads once.
     var holdsReads: @MainActor (CommandTarget) -> Bool = { AppModel.shared?.holdsAutomaticLogin($0) ?? false }
@@ -110,7 +114,7 @@ final class GitStore: ObservableObject {
         current = target
         clear()
         if demo {
-            snapshot = DemoData.gitSnapshot
+            snapshot = demoSnapshot ?? DemoData.gitSnapshot
             mergedWorktrees = DemoData.worktreeChecks.filter(\.isCleanAndMerged)
             return
         }
@@ -118,10 +122,16 @@ final class GitStore: ObservableObject {
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, !self.isRemoving, let current = self.current, !self.holdsReads(current) else { return }
+                guard let self, !self.isRemoving, self.syncing == nil, let current = self.current, !self.holdsReads(current) else { return }
                 self.refresh()
             }
         }
+    }
+
+    /// The snapshot a demo frame draws in place of the demo's own.
+    func seedDemo(_ snapshot: GitSnapshot) {
+        guard demo else { return }
+        demoSnapshot = snapshot
     }
 
     func stop() {
@@ -393,6 +403,41 @@ final class GitStore: ObservableObject {
         mergedRemoval = nil
     }
 
+    // MARK: Pull, push, commit
+
+    func pull() {
+        sync(.pull) { GitSync.pullCommand(root: $0) }
+    }
+
+    /// Never forced. The view asks first: a push is seen by everyone who
+    /// follows the branch.
+    func push() {
+        sync(.push) { GitSync.pushCommand(root: $0) }
+    }
+
+    /// Every change in the working tree goes in, new files included.
+    func commit(message: String) {
+        sync(.commit) { GitSync.commitCommand(root: $0, message: message) }
+    }
+
+    /// One at a time, never beside a removal, and only what the snapshot on
+    /// screen allows: the buttons are disabled for the same reasons, but a
+    /// snapshot can change between the click and the call.
+    private func sync(_ action: GitSync.Action, command: (String) -> String?) {
+        guard syncing == nil, !isRemoving, !demo, let target = current, let snapshot,
+              GitSync.block(action, in: snapshot) == nil, let command = command(snapshot.root)
+        else { return }
+        syncing = action
+        syncFailure = nil
+        run(command, on: target) { store, result in
+            store.syncing = nil
+            if result?.exitCode != 0 {
+                store.syncFailure = Self.errorState("\(action.title) failed", result)
+            }
+            store.reload()
+        }
+    }
+
     // MARK: Private
 
     private func run(
@@ -515,6 +560,8 @@ final class GitStore: ObservableObject {
         if removal != nil { removal = nil }
         if mergedRemoval != nil { mergedRemoval = nil }
         if !mergedWorktrees.isEmpty { mergedWorktrees = [] }
+        if syncing != nil { syncing = nil }
+        if syncFailure != nil { syncFailure = nil }
         checkedPaths = nil
     }
 }
