@@ -288,5 +288,11 @@ holds the rules that apply everywhere; this file is binding for its area.
   quick as coming back to a session; Reload reads again, and a closed tab
   is forgotten. Without the strip (Settings → Appearance) the viewer's own
   header carries the tab and the × that puts the terminal back.
+- **On floating panels the terminal or file sits on a card set into its
+  panel** (`FloatingInsetCard`): a hairline edge and 10 more points around
+  it, at the sides and bottom only under the tab strip. One modifier chain
+  whose values follow the setting, never an `if`, and the edge is an
+  overlay: a branch would connect the terminal again, a new clip would
+  mask its AppKit view.
 - Demo walk `DEVMACHINE_DEMO_WALK=tabs`: `36`–`39`: a globex session with
   acme's tabs hidden, then a file tab on screen.

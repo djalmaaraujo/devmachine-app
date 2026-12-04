@@ -521,6 +521,7 @@ private struct MainPane: View {
         }
         .id(key(item))
         .floatingCard()
+        .floatingInsetCard(edges: insetEdges)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(FloatingCardLayout.margin)
         .padding(.top, terminalTopInset)
@@ -531,11 +532,15 @@ private struct MainPane: View {
     private var fileViewer: some View {
         FileViewerView(showsTab: !showsTabStrip)
             .floatingCard()
+            .floatingInsetCard(edges: insetEdges)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(FloatingCardLayout.margin)
             .padding(.top, terminalTopInset)
             .demoClickTarget("pane:file")
     }
+
+    /// The tab strip already keeps the card off the panel's top edge.
+    private var insetEdges: Edge.Set { showsTabStrip ? [.horizontal, .bottom] : .all }
 
     private func key(_ item: SidebarItem) -> String {
         switch item {
