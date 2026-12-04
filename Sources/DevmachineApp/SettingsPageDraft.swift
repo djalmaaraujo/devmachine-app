@@ -21,10 +21,11 @@ final class SettingsPageDraft: ObservableObject {
     @Published var sshAgentSocket = ""
     @Published var wallpaper = WallpaperChoice.bundled
     @Published var themeID: String?
-    /// The last photo and gradient picked, so going to the map and back
-    /// returns to them instead of a default.
+    /// The last photo, gradient and image file picked, so going to the map
+    /// and back returns to them instead of a default.
     @Published var lastPhoto: WallpaperChoice?
     @Published var lastGradient: WallpaperChoice?
+    @Published var lastImage: WallpaperChoice?
     @Published var terminalOpacity = Appearance.defaultTerminalOpacity
     @Published var terminalFontSize = Appearance.defaultTerminalFontSize
     @Published var uiFontScale = Appearance.defaultUIFontScale

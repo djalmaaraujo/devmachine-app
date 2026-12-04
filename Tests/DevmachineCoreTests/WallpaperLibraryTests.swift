@@ -146,6 +146,7 @@ final class WallpaperChoiceTests: XCTestCase {
     func testEveryCaseSurvivesARoundTrip() throws {
         for choice: WallpaperChoice in [
             .bundled, .unsplash(id: "aaa111"), .gradient(name: "midnight"), .networkMap(.compact), .networkMap(.large),
+            .image(path: "/Users/alice/Pictures/dusk over the bay.jpg"),
         ] {
             XCTAssertEqual(try roundTrip(choice), choice)
         }
@@ -204,6 +205,18 @@ final class WallpaperChoiceTests: XCTestCase {
         }
     }
 
+    func testAnImageSavesItsPath() throws {
+        let data = try JSONEncoder().encode(WallpaperChoice.image(path: "/Users/alice/Pictures/dusk.heic"))
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: String])
+        XCTAssertEqual(json, ["kind": "image", "path": "/Users/alice/Pictures/dusk.heic"])
+    }
+
+    func testAnImageWithoutAUsablePathIsTheBundledPhotoInsteadOfAFailedDecode() throws {
+        for json in [#"{"kind":"image"}"#, #"{"kind":"image","path":""}"#, #"{"kind":"image","path":7}"#] {
+            XCTAssertEqual(try JSONDecoder().decode(WallpaperChoice.self, from: Data(json.utf8)), .bundled, json)
+        }
+    }
+
     func testUnknownKindFallsBackToBundled() throws {
         let data = Data(#"{"kind":"video","url":"x"}"#.utf8)
         XCTAssertEqual(try JSONDecoder().decode(WallpaperChoice.self, from: data), .bundled)
@@ -217,10 +230,32 @@ final class WallpaperKindTests: XCTestCase {
         XCTAssertEqual(WallpaperKind(.gradient(name: "ember")), .gradient)
         XCTAssertEqual(WallpaperKind(.networkMap(.large)), .networkMapLarge)
         XCTAssertEqual(WallpaperKind(.networkMap(.compact)), .networkMapCompact)
+        XCTAssertEqual(WallpaperKind(.image(path: "/Users/alice/dusk.jpg")), .image)
     }
 
-    func testThePickerListsPhotoGradientThenBothMaps() {
-        XCTAssertEqual(WallpaperKind.allCases, [.photo, .gradient, .networkMapLarge, .networkMapCompact])
+    func testThePickerListsPhotoGradientImageThenBothMaps() {
+        XCTAssertEqual(WallpaperKind.allCases, [.photo, .gradient, .image, .networkMapLarge, .networkMapCompact])
+    }
+
+    func testImageComesBackToTheLastFilePicked() {
+        let file = WallpaperChoice.image(path: "/Users/alice/dusk.jpg")
+        XCTAssertEqual(
+            WallpaperKind.image.choice(current: .networkMap(.large), lastPhoto: nil, lastGradient: nil, lastImage: file),
+            file)
+        XCTAssertEqual(WallpaperKind.image.choice(current: file, lastPhoto: nil, lastGradient: nil), file)
+    }
+
+    func testImageWithNoFilePickedYetLeavesTheChoiceAsItIs() {
+        let current = WallpaperChoice.gradient(name: "ember")
+        XCTAssertEqual(WallpaperKind.image.choice(current: current, lastPhoto: .bundled, lastGradient: nil), current)
+        XCTAssertEqual(
+            WallpaperKind.image.choice(current: current, lastPhoto: nil, lastGradient: nil, lastImage: .bundled),
+            current)
+    }
+
+    func testAnImageIsNoPhoto() {
+        let file = WallpaperChoice.image(path: "/Users/alice/dusk.jpg")
+        XCTAssertEqual(WallpaperKind.photo.choice(current: .networkMap(.large), lastPhoto: file, lastGradient: nil), .bundled)
     }
 
     func testPickingTheKindAlreadyChosenKeepsTheChoice() {

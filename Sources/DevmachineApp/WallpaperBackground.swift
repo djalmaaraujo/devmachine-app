@@ -3,6 +3,7 @@ import AppKit
 import CoreImage
 import CoreImage.CIFilterBuiltins
 import DevmachineCore
+import UniformTypeIdentifiers
 
 enum WallpaperStyle {
     /// The photo as-is (Home).
@@ -109,6 +110,9 @@ struct WallpaperBackground: View {
             }
         case .networkMap:
             return nil
+        case .image(let path):
+            // A file that is gone or is no picture draws the bundled photo.
+            return WallpaperImageFile.baked(path: path, style: style) ?? bundled
         }
     }
 
@@ -302,6 +306,53 @@ enum WallpaperAsset {
     }
 }
 
+/// The image file a person picked as wallpaper (`WallpaperChoice.image`).
+@MainActor
+enum WallpaperImageFile {
+    /// What Settings → Appearance lets a person pick.
+    static let contentTypes: [UTType] = [.image]
+
+    /// Paths that gave no picture, so a body does not read the disk again
+    /// on every draw. Picking a file forgets its path.
+    private static var unreadable: Set<String> = []
+
+    /// The file baked for `style`, or nil when it is missing or no picture.
+    static func baked(path: String, style: WallpaperStyle) -> NSImage? {
+        if unreadable.contains(path) { return nil }
+        let image = WallpaperBaker.image(key: key(path), style: style) { NSImage(contentsOfFile: path) }
+        if image == nil { unreadable.insert(path) }
+        return image
+    }
+
+    /// Reads the file again at the next draw: it was just picked, and may
+    /// have changed or come back since.
+    static func forget(path: String) {
+        unreadable.remove(path)
+        WallpaperBaker.forget(key: key(path))
+    }
+
+    /// Whether the file is there to read; what it holds is found out when it is drawn.
+    static func isReadable(path: String) -> Bool {
+        FileManager.default.isReadableFile(atPath: path)
+    }
+
+    /// Asks for an image file and returns its path, nil when the panel was cancelled.
+    static func choose(startingAt current: String?) -> String? {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = contentTypes
+        panel.prompt = "Choose"
+        if let current { panel.directoryURL = URL(fileURLWithPath: current).deletingLastPathComponent() }
+        guard panel.runModal() == .OK, let url = panel.url else { return nil }
+        forget(path: url.path)
+        return url.path
+    }
+
+    private static func key(_ path: String) -> String { "image:" + path }
+}
+
 /// One bake per (source, style). The key names the source, so an Unsplash choice
 /// that is still downloading shares the bundled bake instead of making its own.
 @MainActor
@@ -328,6 +379,13 @@ enum WallpaperBaker {
             usedAt[stale] = nil
         }
         return baked
+    }
+
+    static func forget(key: String) {
+        for id in cache.keys where id.hasPrefix(key + "#") {
+            cache[id] = nil
+            usedAt[id] = nil
+        }
     }
 
     private static func bake(_ image: NSImage?, width: CGFloat, blur: CGFloat) -> NSImage? {

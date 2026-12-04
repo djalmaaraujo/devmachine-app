@@ -244,8 +244,8 @@ holds the rules that apply everywhere; this file is binding for its area.
     internet tile and the server. The Machines page never spreads (its
     snapshots are byte-identical to before).
 - **Settings → Appearance opens on a Background picker** (`WallpaperKind`,
-  Core): four `DMPictureChoice` cards, Photo, Gradient, Network map — large,
-  Network map — compact, the chosen one ringed and checked. The map cards draw
+  Core): five `DMPictureChoice` cards, Photo, Gradient, Your image, Network
+  map — large, Network map — compact, the chosen one ringed and checked. The map cards draw
   a miniature Home (`HomeSketch`: a 760-point-tall Home scaled down, so the
   map lands where Home puts it, spread around the sketch's clock, and is not
   dropped as too small). Picking Photo or
@@ -265,6 +265,13 @@ holds the rules that apply everywhere; this file is binding for its area.
   bottom is dimmed (`WallpaperBackground.dimming`); behind terminals the
   ambient backdrop is the ground without the grid. The Appearance cards draw
   the same view inside their miniature Home.
+- **Your image is a file on this Mac, kept by path**
+  (`WallpaperChoice.image(path:)`, `WallpaperImageFile`). The card asks for a
+  file when none was picked yet. The app never copies the file: gone or no
+  picture, Home draws the bundled photo and Settings says so. A path that
+  gave no picture is not read again on every draw; picking a file forgets
+  it. Saved without a path it decodes to the bundled photo, never a failed
+  settings decode.
 - `DEVMACHINE_DEMO_WALK=map-wallpaper` (`DemoMapWallpaper`) captures
   `180`–`190`: Home with the compact map over the demo configuration, over
   the five-machine fleet, with no machine; Appearance on the large map; Home

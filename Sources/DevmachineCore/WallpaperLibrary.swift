@@ -108,13 +108,16 @@ public enum WallpaperChoice: Codable, Equatable, Hashable, Sendable {
     case gradient(name: String)
     /// The machines' network map, drawn from the CLI's configuration.
     case networkMap(NetworkMapSize)
+    /// An image file on this Mac, by its path. The file is read when drawn
+    /// and may be gone by then; the app then draws the bundled photo.
+    case image(path: String)
 
     private enum CodingKeys: String, CodingKey {
-        case kind, id, name, size
+        case kind, id, name, size, path
     }
 
     private enum Kind: String {
-        case bundled, unsplash, gradient, networkMap
+        case bundled, unsplash, gradient, networkMap, image
     }
 
     public init(from decoder: Decoder) throws {
@@ -130,6 +133,11 @@ public enum WallpaperChoice: Codable, Equatable, Hashable, Sendable {
             // The map was saved without a size before there were two; that one was compact.
             let size = try values.decodeIfPresent(String.self, forKey: .size).flatMap(NetworkMapSize.init(rawValue:))
             self = .networkMap(size ?? .compact)
+        case Kind.image.rawValue:
+            // Without a path there is nothing to draw, and throwing would
+            // fail the whole settings decode.
+            let path = try? values.decodeIfPresent(String.self, forKey: .path)
+            self = path.flatMap { $0.isEmpty ? nil : WallpaperChoice.image(path: $0) } ?? .bundled
         default:
             self = .bundled
         }
@@ -149,6 +157,9 @@ public enum WallpaperChoice: Codable, Equatable, Hashable, Sendable {
         case .networkMap(let size):
             try values.encode(Kind.networkMap.rawValue, forKey: .kind)
             try values.encode(size.rawValue, forKey: .size)
+        case .image(let path):
+            try values.encode(Kind.image.rawValue, forKey: .kind)
+            try values.encode(path, forKey: .path)
         }
     }
 }
@@ -156,7 +167,7 @@ public enum WallpaperChoice: Codable, Equatable, Hashable, Sendable {
 /// The kinds of background Settings → Appearance offers first, as big cards;
 /// photos and gradients then have their own picks under them.
 public enum WallpaperKind: CaseIterable, Equatable, Sendable {
-    case photo, gradient, networkMapLarge, networkMapCompact
+    case photo, gradient, image, networkMapLarge, networkMapCompact
 
     /// The first of the app's built-in gradients.
     public static let firstGradient = "midnight"
@@ -165,16 +176,20 @@ public enum WallpaperKind: CaseIterable, Equatable, Sendable {
         switch choice {
         case .bundled, .unsplash: self = .photo
         case .gradient: self = .gradient
+        case .image: self = .image
         case .networkMap(.large): self = .networkMapLarge
         case .networkMap(.compact): self = .networkMapCompact
         }
     }
 
     /// The choice a click on this kind makes: the current one when it is
-    /// already of this kind, else the last photo or gradient picked, else the
-    /// bundled photo or the first gradient.
+    /// already of this kind, else the last photo, gradient or image picked,
+    /// else the bundled photo or the first gradient. An image has no default:
+    /// with none picked yet the choice stays as it is, and Settings asks for
+    /// a file.
     public func choice(
-        current: WallpaperChoice, lastPhoto: WallpaperChoice?, lastGradient: WallpaperChoice?
+        current: WallpaperChoice, lastPhoto: WallpaperChoice?, lastGradient: WallpaperChoice?,
+        lastImage: WallpaperChoice? = nil
     ) -> WallpaperChoice {
         if WallpaperKind(current) == self { return current }
         switch self {
@@ -183,6 +198,8 @@ public enum WallpaperKind: CaseIterable, Equatable, Sendable {
         case .gradient:
             return lastGradient.flatMap { WallpaperKind($0) == .gradient ? $0 : nil }
                 ?? .gradient(name: Self.firstGradient)
+        case .image:
+            return lastImage.flatMap { WallpaperKind($0) == .image ? $0 : nil } ?? current
         case .networkMapLarge:
             return .networkMap(.large)
         case .networkMapCompact:

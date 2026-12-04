@@ -191,7 +191,9 @@ final class SetupPageWallpaperTests: XCTestCase {
     }
 
     func testAChoiceThatIsNoPhotoOpensTheFirstPhotoTheme() {
-        for choice: WallpaperChoice in [.gradient(name: "ember"), .networkMap(.large), .networkMap(.compact)] {
+        for choice: WallpaperChoice in [
+            .gradient(name: "ember"), .networkMap(.large), .networkMap(.compact), .image(path: "/Users/alice/dusk.jpg"),
+        ] {
             XCTAssertEqual(SetupPage.openThemeID(for: choice, in: library), "ocean", "\(choice)")
         }
     }
@@ -219,6 +221,7 @@ final class SetupPageWallpaperTests: XCTestCase {
         }
         XCTAssertEqual(SetupPage.title(of: .networkMapLarge), "Network map — large")
         XCTAssertEqual(SetupPage.title(of: .networkMapCompact), "Network map — compact")
+        XCTAssertEqual(SetupPage.title(of: .image), "Your image")
     }
 
     func testTheDomainHintSaysItIsOptionalAndWhenNoMachineCanUseItYet() {

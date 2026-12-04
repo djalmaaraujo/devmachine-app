@@ -384,10 +384,63 @@ final class WallpaperStyleTests: XCTestCase {
     }
 }
 
+@MainActor
+final class WallpaperImageFileTests: XCTestCase {
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("wallpaper-image-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func writePicture(_ name: String) throws -> String {
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 40, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+        let file = folder.appendingPathComponent(name)
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:])).write(to: file)
+        return file.path
+    }
+
+    func testAPictureOnDiskIsBakedForBothStyles() throws {
+        let path = try writePicture("dusk.png")
+        XCTAssertNotNil(WallpaperImageFile.baked(path: path, style: .photo))
+        XCTAssertNotNil(WallpaperImageFile.baked(path: path, style: .ambient))
+        XCTAssertTrue(WallpaperImageFile.isReadable(path: path))
+    }
+
+    func testAMissingFileGivesNoPictureSoTheBundledPhotoIsDrawn() {
+        let path = folder.appendingPathComponent("gone.png").path
+        XCTAssertNil(WallpaperImageFile.baked(path: path, style: .photo))
+        XCTAssertNil(WallpaperImageFile.baked(path: path, style: .ambient))
+        XCTAssertFalse(WallpaperImageFile.isReadable(path: path))
+    }
+
+    func testAFileThatIsNoPictureGivesNone() throws {
+        let file = folder.appendingPathComponent("notes.png")
+        try Data("not a picture".utf8).write(to: file)
+        XCTAssertNil(WallpaperImageFile.baked(path: file.path, style: .photo))
+    }
+
+    func testAFileThatWasMissingIsReadAgainOnceItIsPickedAgain() throws {
+        let path = folder.appendingPathComponent("later.png").path
+        XCTAssertNil(WallpaperImageFile.baked(path: path, style: .photo))
+        _ = try writePicture("later.png")
+        XCTAssertNil(WallpaperImageFile.baked(path: path, style: .photo), "not read again on every draw")
+        WallpaperImageFile.forget(path: path)
+        XCTAssertNotNil(WallpaperImageFile.baked(path: path, style: .photo))
+    }
+}
+
 final class WallpaperDimmingTests: XCTestCase {
     func testAPhotoIsDimmedTopAndBottomForHomesText() {
         XCTAssertEqual(WallpaperBackground.dimming(style: .photo, choice: .bundled), [0.25, 0.55])
         XCTAssertEqual(WallpaperBackground.dimming(style: .photo, choice: .gradient(name: "peaks")), [0.25, 0.55])
+        XCTAssertEqual(WallpaperBackground.dimming(style: .photo, choice: .image(path: "/Users/alice/dusk.jpg")), [0.25, 0.55])
     }
 
     func testTheMapIsAlreadyQuietSoOnlyItsBottomIsDarkened() {

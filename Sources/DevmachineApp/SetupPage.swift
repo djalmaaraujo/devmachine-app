@@ -1495,6 +1495,9 @@ struct SetupPage: View {
         case .gradient:
             subheading("Gradient")
             pictureGrid { ForEach(WallpaperGradient.all) { gradientCell($0) } }
+        case .image:
+            subheading("Image")
+            imageOptions
         case .networkMapLarge, .networkMapCompact:
             EmptyView()
         }
@@ -1510,7 +1513,7 @@ struct SetupPage: View {
         [GridItem(.adaptive(minimum: m.pt(200), maximum: m.pt(300)), spacing: m.space.md, alignment: .top)]
     }
 
-    /// The four kinds fit one row in a normal Settings width.
+    /// The kinds fit one row in a normal Settings width.
     static func kindColumns(_ m: DMMetrics) -> [GridItem] {
         [GridItem(.adaptive(minimum: m.pt(170), maximum: m.pt(300)), spacing: m.space.md, alignment: .top)]
     }
@@ -1526,6 +1529,7 @@ struct SetupPage: View {
         switch kind {
         case .photo: return "Photo"
         case .gradient: return "Gradient"
+        case .image: return "Your image"
         case .networkMapLarge: return "Network map — large"
         case .networkMapCompact: return "Network map — compact"
         }
@@ -1535,6 +1539,7 @@ struct SetupPage: View {
         switch kind {
         case .photo: return "A photo from Unsplash, by theme."
         case .gradient: return "A built-in colour wash."
+        case .image: return "An image file from this Mac."
         case .networkMapLarge: return "Your machines, big, behind everything on Home."
         case .networkMapCompact: return "Your machines in the free space beside the cards."
         }
@@ -1553,10 +1558,17 @@ struct SetupPage: View {
     @ViewBuilder
     private func kindPicture(_ kind: WallpaperKind) -> some View {
         switch kind {
-        case .photo:
-            WallpaperBackground(choice: kind.choice(current: form.wallpaper, lastPhoto: form.lastPhoto, lastGradient: form.lastGradient))
-        case .gradient:
-            WallpaperBackground(choice: kind.choice(current: form.wallpaper, lastPhoto: form.lastPhoto, lastGradient: form.lastGradient))
+        case .photo, .gradient:
+            WallpaperBackground(choice: choice(of: kind))
+        case .image:
+            if WallpaperKind(choice(of: kind)) == .image {
+                WallpaperBackground(choice: choice(of: kind))
+            } else {
+                // No file picked yet: the card asks for one.
+                Image(systemName: "photo.badge.plus")
+                    .font(.dm(28, weight: .light))
+                    .foregroundStyle(Color.dmMuted)
+            }
         case .networkMapLarge:
             HomeSketch(map: .large)
         case .networkMapCompact:
@@ -1564,8 +1576,18 @@ struct SetupPage: View {
         }
     }
 
+    private func choice(of kind: WallpaperKind) -> WallpaperChoice {
+        kind.choice(
+            current: form.wallpaper, lastPhoto: form.lastPhoto, lastGradient: form.lastGradient,
+            lastImage: form.lastImage)
+    }
+
     private func pick(_ kind: WallpaperKind) {
-        let choice = kind.choice(current: form.wallpaper, lastPhoto: form.lastPhoto, lastGradient: form.lastGradient)
+        let choice = choice(of: kind)
+        if kind == .image, WallpaperKind(choice) != .image {
+            chooseImage()
+            return
+        }
         setWallpaper(choice)
         if kind == .photo { form.themeID = Self.openThemeID(for: choice, in: wallpapers.library) }
     }
@@ -1575,7 +1597,56 @@ struct SetupPage: View {
         switch WallpaperKind(choice) {
         case .photo: form.lastPhoto = choice
         case .gradient: form.lastGradient = choice
+        case .image: form.lastImage = choice
         case .networkMapLarge, .networkMapCompact: break
+        }
+    }
+
+    private func chooseImage() {
+        guard let path = WallpaperImageFile.choose(startingAt: Self.imagePath(of: form.wallpaper)) else { return }
+        setWallpaper(.image(path: path))
+    }
+
+    static func imagePath(of choice: WallpaperChoice) -> String? {
+        if case .image(let path) = choice { return path }
+        return nil
+    }
+
+    /// The picked file by name, a way to pick another, and a word when the
+    /// file is gone: Home then shows the bundled photo.
+    @ViewBuilder
+    private var imageOptions: some View {
+        let path = Self.imagePath(of: form.wallpaper) ?? ""
+        HStack(spacing: m.space.md) {
+            Image(systemName: "photo")
+                .font(.dm(13))
+                .foregroundStyle(Color.dmMuted)
+            VStack(alignment: .leading, spacing: m.space.xxs) {
+                Text(verbatim: (path as NSString).lastPathComponent)
+                    .font(.dm(13, weight: .medium))
+                    .foregroundStyle(Color.dmRowText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(verbatim: (path as NSString).abbreviatingWithTildeInPath)
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmMuted)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: m.space.md)
+            DMButton("Choose…", systemImage: "folder", variant: .outline, size: .small) { chooseImage() }
+        }
+        .padding(m.space.lg)
+        .dmSurface(Color.dmBand, radius: DMRadius.tile)
+        if !WallpaperImageFile.isReadable(path: path) {
+            Label {
+                Text(verbatim: "This file can't be read. Home shows the default photo until you choose another image.")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle")
+            }
+            .font(.dm(11))
+            .foregroundStyle(Color.dmWarning)
         }
     }
 
@@ -1636,6 +1707,8 @@ struct SetupPage: View {
             }
         } else if case .networkMap = form.wallpaper {
             Text(verbatim: "Drawn from your machines and their sites; it changes when they do.")
+        } else if case .image = form.wallpaper {
+            Text(verbatim: "Read from this Mac each time; the app never changes or copies the file.")
         } else {
             Text(verbatim: "Built-in gradient")
         }
@@ -1643,7 +1716,7 @@ struct SetupPage: View {
 
     private var creditPhoto: WallpaperPhoto? {
         switch form.wallpaper {
-        case .gradient, .networkMap:
+        case .gradient, .networkMap, .image:
             return nil
         case .bundled:
             return wallpapers.library.bundledPhoto
@@ -1664,7 +1737,7 @@ struct SetupPage: View {
         switch choice {
         case .bundled: photoID = library.bundledPhoto?.id
         case .unsplash(let id): photoID = id
-        case .gradient, .networkMap: photoID = nil
+        case .gradient, .networkMap, .image: photoID = nil
         }
 
         let theme = photoID.flatMap { library.theme(ofPhoto: $0) } ?? library.themes.first

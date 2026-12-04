@@ -206,6 +206,25 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: data).wallpaper, .networkMap(.large))
     }
 
+    func testAnImageWallpaperSurvivesARoundTrip() throws {
+        var settings = goodSettings
+        settings.wallpaper = .image(path: "/Users/alice/Pictures/dusk.jpg")
+        let data = try JSONEncoder().encode(settings)
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: data), settings)
+    }
+
+    /// One bad wallpaper must not reset every other setting to the first run.
+    func testAnImageWallpaperWithoutAPathKeepsTheRestOfTheSettings() throws {
+        var settings = goodSettings
+        settings.wallpaper = .image(path: "/Users/alice/Pictures/dusk.jpg")
+        var json = try XCTUnwrap(
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(settings)) as? [String: Any])
+        json["wallpaper"] = ["kind": "image"]
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: JSONSerialization.data(withJSONObject: json))
+        settings.wallpaper = .bundled
+        XCTAssertEqual(decoded, settings)
+    }
+
     func testSettingsSavedBeforeThemesDecodeToTheDefaultTheme() throws {
         let old = Data("""
         {
