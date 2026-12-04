@@ -554,6 +554,11 @@ enum DemoSnapshots {
             ThemeRuntime.shared.apply(theme)
         }
         environment.settingsStore.settings = settings
+        // `DEVMACHINE_DEMO_STATES=1` marks one session at work and one waiting,
+        // to check how the sidebar draws them.
+        if demo["DEVMACHINE_DEMO_STATES"] == "1" {
+            environment.model.sessionsByAlias = DemoSiteWalk.sessions(busy: true, attention: true)
+        }
         environment.model.settings = settings
 
         guard let window = await mainWindow() else { return }

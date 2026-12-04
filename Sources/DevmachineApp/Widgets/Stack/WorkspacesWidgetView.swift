@@ -231,6 +231,10 @@ struct WorkspacesWidgetView: View {
         extraTopSpacing: Bool,
         disabled: Bool = false
     ) -> some View {
+        // With floating panels the header's buttons show under the pointer,
+        // and stay for the workspace whose session is open.
+        let holdsSelection = WorkspaceGroupActions.holdsSelection(model.selection, alias: alias)
+        GroupHover { hovering in
         DMSection(
             padding: EdgeInsets(top: extraTopSpacing ? 16 : 4, leading: 10, bottom: 4, trailing: 10),
             label: {
@@ -271,8 +275,11 @@ struct WorkspacesWidgetView: View {
                 }
                 .disabled(disabled)
                 .opacity(disabled ? 0.4 : 1)
+                .opacity(WorkspaceGroupActions.shows(floats: floats, hovering: hovering, holdsSelection: holdsSelection) ? 1 : 0)
+                .animation(.easeOut(duration: 0.15), value: hovering)
             }
         )
+        }
         .contextMenu {
             Button(collapsed ? "Expand" : "Collapse") { model.toggleWorkspaceCollapsed(alias) }
             Divider()
@@ -359,7 +366,8 @@ struct WorkspacesWidgetView: View {
             // a shell, so it carries no client count.
             windows: live ? 1 : nil,
             selected: isOpen,
-            indicators: model.indicators(for: s)
+            indicators: model.indicators(for: s),
+            turnKey: SessionTurns.key(alias: Workspace.local.alias, session: s.handle), isOpen: isOpen
         )
             .contentShape(Rectangle())
             .demoClickTarget("local:\(s.handle)")
@@ -404,7 +412,8 @@ struct WorkspacesWidgetView: View {
             windows: s.windows,
             selected: isOpen || isMultiSelected || model.isInSessionGrid(ref),
             shared: shared,
-            indicators: s.indicators
+            indicators: s.indicators,
+            turnKey: SessionTurns.key(alias: alias, session: s.name), isOpen: isOpen
         )
         .contentShape(Rectangle())
         .demoClickTarget("session:\(alias)/\(s.name)")
@@ -462,7 +471,9 @@ struct WorkspacesWidgetView: View {
         windows: Int?,
         selected: Bool,
         shared: SessionShareRecord? = nil,
-        indicators: SessionIndicators? = nil
+        indicators: SessionIndicators? = nil,
+        turnKey: String,
+        isOpen: Bool
     ) -> some View {
         let icons = HarnessIconLibrary.bundled
         let shown = SessionRowIndicators(indicators, settings: settingsStore.settings ?? .empty)
@@ -472,10 +483,11 @@ struct WorkspacesWidgetView: View {
             hasIcon: icons.hasIcon(for:))
         let settings = settingsStore.settings ?? .empty
         let reservesSlot = glyph.reservesLeadingSlot || settings.showsBusySpinner || settings.showsAttention
-        let state: (label: String, color: Color, tone: Color)? = switch shown.leading {
-        case .spinner: ("Running", Color.dmInfo, Color.dmDivider)
-        case .attention: ("Needs you", Color.dmCaution, Color.dmAccent.opacity(0.28))
-        case .none: nil
+        let turns = SessionTurnTracker.shared
+        let state: (label: String, color: Color)? = switch shown.leading {
+        case .spinner: ("Running", Color.dmInfo)
+        case .attention: ("Needs you", Color.dmCaution)
+        case .none: turns.turns.ended.contains(turnKey) ? ("Done", Color.dmSuccess) : nil
         }
         let guide = m.pt(DMSectionInset.sidebarGroup.leading) + m.size(DMHitSize.compact).width / 2
         return DMRow(
@@ -540,9 +552,17 @@ struct WorkspacesWidgetView: View {
                 }
             ),
             leadingOnTitleLine: true,
-            tone: state?.tone,
-            working: shown.leading == .spinner
+            tone: state.map { $0.color.opacity(0.3) },
+            working: shown.leading == .spinner,
+            toneFill: state.map { $0.color.opacity(0.08) },
+            pulses: shown.leading == .attention
         )
+        .onChange(of: indicators?.busy ?? false, initial: true) { _, busy in
+            turns.observe(turnKey, busy: busy, selected: isOpen)
+        }
+        .onChange(of: isOpen) { _, open in
+            if open { turns.markSeen(turnKey) }
+        }
         // With floating panels a workspace's sessions hang from a line
         // under its tile.
         .padding(.leading, floats ? guide - m.pt(DMRowInset.outer) + m.pt(6) : 0)
@@ -557,16 +577,46 @@ struct WorkspacesWidgetView: View {
     }
 }
 
+/// When a workspace header's buttons are drawn.
+enum WorkspaceGroupActions {
+    static func shows(floats: Bool, hovering: Bool, holdsSelection: Bool) -> Bool {
+        !floats || hovering || holdsSelection
+    }
+
+    static func holdsSelection(_ selection: SidebarItem?, alias: String) -> Bool {
+        switch selection {
+        case let .session(selected, _): return selected == alias
+        case .localSession: return alias == Workspace.local.alias
+        default: return false
+        }
+    }
+}
+
+/// Tells its content whether the pointer is over it.
+private struct GroupHover<Content: View>: View {
+    @ViewBuilder let content: (Bool) -> Content
+    @State private var hovering = false
+
+    var body: some View {
+        content(hovering).onHover { hovering = $0 }
+    }
+}
+
 /// What a workspace's header says about its sessions: how many wait for
 /// an answer, or how many work when none waits.
 struct SidebarNeed: Equatable {
     let count: Int
     let asking: Bool
+    /// Both counts, for a header that shows one mark for each.
+    let waiting: Int
+    let running: Int
 
     init?(asking: Int, running: Int) {
         guard asking > 0 || running > 0 else { return nil }
         count = asking > 0 ? asking : running
         self.asking = asking > 0
+        waiting = asking
+        self.running = running
     }
 }
 
@@ -591,13 +641,8 @@ private struct WorkspaceGroupTitle: View {
                 .font(.dm(floats ? 12 : 11, weight: .semibold))
                 .foregroundStyle(floats ? Color.dmRowText : Color.dmMuted)
             if floats, let need {
-                Text(verbatim: "\(need.count)")
-                    .font(.dm(10.5, weight: .bold))
-                    .foregroundStyle(Color.dmCaution)
-                    .padding(.horizontal, m.pt(6))
-                    .frame(height: m.pt(16))
-                    .background(Color.dmAccent.opacity(0.14), in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
-                    .help(need.asking ? "\(need.count) waiting for you" : "\(need.count) running")
+                if need.waiting > 0 { mark(need.waiting, Color.dmCaution, "\(need.waiting) waiting for you") }
+                if need.running > 0 { mark(need.running, Color.dmInfo, "\(need.running) running") }
             }
             if collapsed {
                 Text(verbatim: WorkspaceCollapse.countLabel(count))
@@ -621,6 +666,16 @@ private struct WorkspaceGroupTitle: View {
         .accessibilityValue(collapsed ? "collapsed, \(WorkspaceCollapse.countLabel(count)) sessions" : "expanded")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { toggle() }
+    }
+
+    private func mark(_ count: Int, _ tint: Color, _ help: String) -> some View {
+        Text(verbatim: "\(count)")
+            .font(.dm(10.5, weight: .bold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, m.pt(6))
+            .frame(height: m.pt(16))
+            .background(tint.opacity(0.16), in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
+            .help(help)
     }
 }
 

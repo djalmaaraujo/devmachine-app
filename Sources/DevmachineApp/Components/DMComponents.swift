@@ -14,9 +14,15 @@ struct DMRowBackground: View {
     /// A quiet light crossing the row and its bottom edge, for something
     /// at work. Still with Reduce Motion.
     var working = false
+    /// What a toned row is filled with; the band colour when nil.
+    var toneFill: Color?
+    /// The toned edge breathes, for a row that waits for the person.
+    /// Still with Reduce Motion.
+    var pulses = false
     @Environment(\.dmMetrics) private var m
     @Environment(\.floatingPanels) private var floats
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dimmed = false
 
     /// Where a light that crosses once every `period` seconds is at
     /// `time`: 0 before the leading edge, 1 past the trailing one.
@@ -58,12 +64,19 @@ struct DMRowBackground: View {
         let shape = RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: style)
         let toned = floats && tone != nil
         shape
-            .fill(selected ? selectedColor : (hovering ? Color.dmHover : (toned ? Color.dmBand : .clear)))
+            .fill(selected ? selectedColor : (hovering ? Color.dmHover : (toned ? toneFill ?? Color.dmBand : .clear)))
             // With floating panels a selected row carries a hairline edge too.
             .overlay { workingLight(shape) }
             .overlay {
                 shape.strokeBorder(toned ? (tone ?? .dmDivider) : Color.dmDivider, lineWidth: 1)
-                    .opacity(floats && (selected || toned) ? 1 : 0)
+                    .opacity(floats && (selected || toned) ? (toned && dimmed ? 0.45 : 1) : 0)
+            }
+            .onChange(of: pulses && floats && !reduceMotion, initial: true) { _, breathes in
+                if breathes {
+                    withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dimmed = true }
+                } else {
+                    withAnimation(.easeOut(duration: 0.15)) { dimmed = false }
+                }
             }
             .animation(.easeOut(duration: 0.12), value: hovering)
             .animation(.easeOut(duration: 0.15), value: selected)
@@ -131,6 +144,10 @@ struct DMRow: View {
     var tone: Color?
     /// See `DMRowBackground.working`.
     var working = false
+    /// See `DMRowBackground.toneFill`.
+    var toneFill: Color?
+    /// See `DMRowBackground.pulses`.
+    var pulses = false
     @Environment(\.dmMetrics) private var m
     @State private var hovering = false
 
@@ -174,7 +191,8 @@ struct DMRow: View {
         .padding(.leading, contentLeading.map { m.pt($0) } ?? m.row.horizontal)
         .padding(.trailing, m.row.horizontal)
         .padding(.vertical, m.row.vertical)
-        .background(DMRowBackground(selected: selected, hovering: hovering, tone: tone, working: working))
+        .background(DMRowBackground(
+            selected: selected, hovering: hovering, tone: tone, working: working, toneFill: toneFill, pulses: pulses))
         .padding(.horizontal, m.pt(outerHorizontalPadding))
         .contentShape(Rectangle())
         // Hover on the whole row shape, not on the background: children (text,
