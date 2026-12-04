@@ -4,6 +4,7 @@ import DevmachineCore
 /// One task beside the list: what it runs, where, and each run with what
 /// it printed.
 struct ScheduledDetailView: View {
+    @Environment(\.floatingPanels) private var floats
     @Environment(\.dmMetrics) private var m
     @ObservedObject private var store = ScheduledStore.shared
     let row: ScheduledRow
@@ -17,6 +18,10 @@ struct ScheduledDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: m.space.lg) {
                 titleBar
+                if floats {
+                    ScheduledFactTiles(task: task, runs: runs)
+                    if !runs.isEmpty { ScheduledRunBars(runs: runs) }
+                }
                 facts
                 whatItRuns
                 runsSection
@@ -33,9 +38,25 @@ struct ScheduledDetailView: View {
 
     private var titleBar: some View {
         VStack(alignment: .leading, spacing: m.space.sm) {
-            Text(verbatim: task.name)
-                .font(.dm(16, weight: .semibold))
-                .foregroundStyle(Color.dmRowText)
+            if floats {
+                HStack(spacing: m.space.md) {
+                    DMInitialTile(name: row.workspace.name)
+                    VStack(alignment: .leading, spacing: m.space.xxs) {
+                        Text(verbatim: task.name)
+                            .font(.dm(20, weight: .bold))
+                            .foregroundStyle(Color.dmInk)
+                        Text(verbatim: "\(task.actionLabel) · \(row.workspace.name)")
+                            .font(.dm(12))
+                            .foregroundStyle(Color.dmMuted)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.bottom, m.space.xs)
+            } else {
+                Text(verbatim: task.name)
+                    .font(.dm(16, weight: .semibold))
+                    .foregroundStyle(Color.dmRowText)
+            }
             HStack(spacing: m.space.sm) {
                 DMButton("Run now", systemImage: "play.fill", isLoading: store.busy.contains(row.id)) {
                     store.runNow(row)
@@ -54,13 +75,14 @@ struct ScheduledDetailView: View {
     private var facts: some View {
         VStack(alignment: .leading, spacing: m.space.xs) {
             fact("When", "\(task.schedule.describe) (\(task.schedule.timezone))")
-            fact("Next", ScheduledStyle.next(task))
+            // The tiles above say these two on floating panels.
+            if !floats { fact("Next", ScheduledStyle.next(task)) }
             fact("Where", "\(row.workspace.name) · \(task.folder)")
             if task.action.isPrompt {
                 fact("Agent", [task.actionLabel, task.action.model.flatMap { $0.isEmpty ? nil : $0 }, task.action.permissionMode]
                     .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
             }
-            fact("Stops after", task.timeout ?? "30m")
+            if !floats { fact("Stops after", task.timeout ?? "30m") }
         }
         .padding(m.space.lg)
         .frame(maxWidth: .infinity, alignment: .leading)

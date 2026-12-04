@@ -100,6 +100,11 @@ struct ScheduledView: View {
         } else {
             VStack(spacing: 0) {
                 workspaceErrors
+                if floats {
+                    ScheduleWeekView(rows: searchedRows, selectedID: store.selectedID) { store.selectedID = $0 }
+                        .padding(.horizontal, m.pt(18))
+                        .padding(.bottom, m.space.md)
+                }
                 HStack(spacing: 0) {
                     list
                     if let id = store.selectedID, let row = store.row(id) {

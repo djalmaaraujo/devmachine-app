@@ -460,5 +460,14 @@ holds the rules that apply everywhere; this file is binding for its area.
   clears it. Run now starts the run and polls `scheduled runs` every 2 s until
   it ends (10 min at most). A `missed`/`skipped` run has no output; its
   message is shown instead.
+- **On floating panels the page opens on the next seven days**
+  (`ScheduleWeekView`): a column a day, each run at its hour on this Mac's
+  clock. Where a run lands is `ScheduleWeek` (Core), by the CLI's rules
+  (`internal/scheduled/schedule.go`): a schedule fires in its own timezone,
+  monthly day 31 is a shorter month's last day, a paused or done task has
+  no run. An hourly task is listed once above the day, not drawn 24 times;
+  runs close together are pushed apart, and what cannot fit is counted
+  beside the day number. The detail then opens on four tiles and the last
+  runs as bars (`ScheduledDetailTiles`).
 - Go writes times with nine fraction digits; `ScheduledJSON.parseDate` cuts
   them to milliseconds before Foundation reads them.

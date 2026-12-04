@@ -1,5 +1,5 @@
 import XCTest
-import DevmachineCore
+@testable import DevmachineCore
 @testable import DevmachineApp
 
 /// A CLI that answers `scheduled` by subcommand: `runs` walks through
@@ -213,5 +213,41 @@ final class ScheduledStoreTests: XCTestCase {
 
         await waitUntil { store.setupErrors["alice"] != nil }
         XCTAssertEqual(store.setupErrors["alice"], #"1 task(s) failed on main, first "scheduled : Unpack the release": nope"#)
+    }
+}
+
+final class ScheduledDetailTilesTests: XCTestCase {
+    private func run(_ id: String, _ status: ScheduledRunStatus, minutesAgo: Double, ms: Int = 1000) -> ScheduledRun {
+        ScheduledRun(
+            id: id, taskID: "t", status: status, trigger: "schedule",
+            startedAt: Date(timeIntervalSince1970: 1_800_000_000 - minutesAgo * 60), endedAt: nil, durationMS: ms,
+            exitCode: nil, message: nil)
+    }
+
+    func testSuccessCountsOnlyRunsThatEnded() {
+        XCTAssertEqual(ScheduledFactTiles.success([]), "—")
+        XCTAssertEqual(ScheduledFactTiles.success([run("a", .running, minutesAgo: 1)]), "—")
+        XCTAssertEqual(
+            ScheduledFactTiles.success([
+                run("a", .succeeded, minutesAgo: 1), run("b", .failed, minutesAgo: 2), run("c", .timeout, minutesAgo: 3),
+                run("d", .running, minutesAgo: 0), run("e", .missed, minutesAgo: 4), run("f", .skipped, minutesAgo: 5),
+            ]),
+            "1 of 3")
+    }
+
+    func testTheBarsAreTheLastTwelveRunsOldestFirst() {
+        let runs = (0..<15).map { run("r\($0)", .succeeded, minutesAgo: Double($0)) }
+        let bars = ScheduledRunBars.bars(runs)
+        XCTAssertEqual(bars.count, 12)
+        XCTAssertEqual(bars.first?.id, "r11")
+        XCTAssertEqual(bars.last?.id, "r0")
+    }
+
+    func testTheBarsSayHowManySucceeded() {
+        XCTAssertEqual(ScheduledRunBars.summary([]), "No runs yet")
+        XCTAssertEqual(ScheduledRunBars.summary([run("a", .failed, minutesAgo: 1)]), "Last run: 0 succeeded")
+        XCTAssertEqual(
+            ScheduledRunBars.summary([run("a", .succeeded, minutesAgo: 2), run("b", .failed, minutesAgo: 1)]),
+            "Last 2 runs: 1 succeeded")
     }
 }
