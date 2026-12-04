@@ -1,0 +1,37 @@
+Sources/DevmachineApp/LoadSparkline.swift
+  s_18f1c106805a76::t_afb144dab68a86 1-41
+Sources/DevmachineApp/LoadHistory.swift
+  s_18f1c106805a76::t_c7a40bb789749a 1-43
+Sources/DevmachineApp/StatsOverview.swift
+  s_18f1c106805a76::t_8b3fc1f24fbe71 1-246
+Sources/DevmachineApp/ContentView.swift
+  s_18f1c106805a76::t_f4ea08f12fe3a6 415,424-426
+Sources/DevmachineApp/DemoSnapshots.swift
+  s_18f1c106805a76::t_c4e7b2867397ed 413-420,485,797-799
+Sources/DevmachineApp/StatsStore.swift
+  s_18f1c106805a76::t_f0afc00591d289 64-66
+Sources/DevmachineApp/StatsUserBars.swift
+  s_18f1c106805a76::t_2663bf1b894dbe 1-42
+Sources/DevmachineApp/StatsView.swift
+  s_18f1c106805a76::t_ba1c9366e762ac 22-23,29,84-91,389
+Sources/DevmachineApp/Widgets/AppWidgetViews.swift
+  s_18f1c106805a76::t_39661dc0ce8a95 177,205-206
+Tests/DevmachineAppTests/LoadHistoryTests.swift
+  s_18f1c106805a76::t_1d03555054335c 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6825e35c5d1d791a3afc266eed23b8b67bd3d644",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}

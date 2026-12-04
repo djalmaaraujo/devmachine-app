@@ -1,0 +1,21 @@
+Sources/DevmachineCore/PullRequestFilter.swift
+  s_18f1c106805a76::t_ee51f794ac5955 1-45
+Tests/DevmachineCoreTests/PullRequestFilterTests.swift
+  s_18f1c106805a76::t_c6c32556e0538c 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d5557d5b6861c07e078482ef2889957cfcc22c78",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
