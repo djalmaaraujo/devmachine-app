@@ -49,7 +49,40 @@ struct SummaryWidgetView: View {
     var body: some View {
         SummaryPill(
             sessions: model.sessionCount, harnessSessions: model.harnessSessionCount,
-            workspaces: model.visibleWorkspaces.count, hugs: hugs)
+            workspaces: model.visibleWorkspaces.count,
+            waiting: model.waitingSessionCount, working: model.workingSessionCount,
+            hugs: hugs,
+            open: { model.showPage(.focus) })
+    }
+}
+
+/// What the floating summary says: the part of the day, then what waits
+/// for the person, what works, and what is open.
+enum HomeSummary {
+    struct Part: Equatable {
+        let text: String
+        var urgent = false
+    }
+
+    static func partOfDay(hour: Int) -> String {
+        switch hour {
+        case 5..<12: return "Good morning"
+        case 12..<18: return "Good afternoon"
+        default: return "Good evening"
+        }
+    }
+
+    static func parts(hour: Int, waiting: Int, working: Int, sessions: Int, workspaces: Int) -> [Part] {
+        var parts = [Part(text: partOfDay(hour: hour))]
+        if waiting > 0 {
+            parts.append(Part(text: waiting == 1 ? "1 needs you" : "\(waiting) need you", urgent: true))
+        }
+        if working > 0 { parts.append(Part(text: "\(working) working")) }
+        if waiting == 0, working == 0 {
+            parts.append(Part(text: sessions == 0 ? "No sessions yet" : "All quiet"))
+        }
+        parts.append(Part(text: workspaces == 1 ? "1 workspace" : "\(workspaces) workspaces"))
+        return parts
     }
 }
 
@@ -57,25 +90,53 @@ struct SummaryPill: View {
     let sessions: Int
     let harnessSessions: Int
     let workspaces: Int
+    var waiting = 0
+    var working = 0
     var hugs = false
+    /// Where a click goes on floating panels: the place that lists what waits.
+    var open: (() -> Void)?
     @Environment(\.dmMetrics) private var m
+    @Environment(\.floatingPanels) private var floats
 
     var body: some View {
         HStack(spacing: m.space.sm) {
-            Text(verbatim: "\(sessions) sessions")
-            Text(verbatim: "·")
-            Text(verbatim: "\(harnessSessions) running coding agents")
-            Text(verbatim: "·")
-            Text(verbatim: "\(workspaces) workspaces")
+            if floats {
+                TimelineView(.everyMinute) { context in
+                    HStack(spacing: m.space.sm) { floatingParts(at: context.date) }
+                }
+            } else {
+                Text(verbatim: "\(sessions) sessions")
+                Text(verbatim: "·")
+                Text(verbatim: "\(harnessSessions) running coding agents")
+                Text(verbatim: "·")
+                Text(verbatim: "\(workspaces) workspaces")
+            }
         }
-        .font(.dm(11, weight: .medium))
+        .font(.dm(floats ? 12 : 11, weight: .medium))
         .foregroundStyle(Color.dmInk.opacity(0.65))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .padding(.vertical, m.space.md)
         .padding(.horizontal, m.space.lg)
         .dmGlass(radius: DMRadius.pill)
+        .contentShape(Rectangle())
+        .onTapGesture { if floats { open?() } }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(floats && open != nil ? .isButton : [])
         .frame(maxWidth: .infinity, maxHeight: hugs ? nil : .infinity, alignment: .top)
+    }
+
+    @ViewBuilder
+    private func floatingParts(at date: Date) -> some View {
+        let parts = HomeSummary.parts(
+            hour: Calendar.current.component(.hour, from: date),
+            waiting: waiting, working: working, sessions: sessions, workspaces: workspaces)
+        ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+            if index > 0 { Text(verbatim: "·") }
+            Text(verbatim: part.text)
+                .fontWeight(part.urgent || index == 0 ? .semibold : .medium)
+                .foregroundStyle(part.urgent ? Color.dmCaution : index == 0 ? Color.dmInk : Color.dmInk.opacity(0.65))
+        }
     }
 }
 

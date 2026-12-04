@@ -1515,6 +1515,25 @@ final class AppModel: ObservableObject {
         openSession(in: alias, startup: .program(.harness(harness)))
     }
 
+    /// How many sessions wait for the person, for the Home summary.
+    var waitingSessionCount: Int {
+        guard settings?.showsAttention ?? true else { return 0 }
+        return sessionsByAlias.values.reduce(0) { $0 + $1.filter { $0.indicators?.attention == true }.count }
+            + localSessionIndicators.values.filter(\.attention).count
+    }
+
+    /// How many sessions have a coding agent at work, and not waiting.
+    var workingSessionCount: Int {
+        guard settings?.showsBusySpinner ?? true else { return 0 }
+        let showsAttention = settings?.showsAttention ?? true
+        func works(_ indicators: SessionIndicators?) -> Bool {
+            guard let indicators, indicators.busy else { return false }
+            return !(showsAttention && indicators.attention)
+        }
+        return sessionsByAlias.values.reduce(0) { $0 + $1.filter { works($0.indicators) }.count }
+            + localSessionIndicators.values.filter { works($0) }.count
+    }
+
     /// The blue dot on Code: a session there waits for the person.
     var codeNeedsAttention: Bool {
         guard settings?.showsAttention ?? true else { return false }
