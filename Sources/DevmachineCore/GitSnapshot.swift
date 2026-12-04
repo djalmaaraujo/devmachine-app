@@ -60,6 +60,19 @@ public struct GitSnapshot: Equatable, Sendable {
     /// Folders that still point at this repository as a worktree git no
     /// longer lists: what a remove that failed halfway leaves behind.
     public let leftovers: [String]
+    /// What changed in the working tree, by path from the root. A folder
+    /// git has never seen is one entry, under the folder's own path.
+    public let changes: [String: Change]
+
+    /// One changed path, as the letter an editor shows beside it.
+    public enum Change: String, Equatable, Sendable {
+        case modified = "M"
+        case added = "A"
+        case deleted = "D"
+        case renamed = "R"
+        case untracked = "U"
+        case conflicted = "C"
+    }
 
     public init(
         root: String,
@@ -71,7 +84,8 @@ public struct GitSnapshot: Equatable, Sendable {
         detachedHead: String? = nil,
         worktrees: [Worktree] = [],
         commits: [Commit] = [],
-        leftovers: [String] = []
+        leftovers: [String] = [],
+        changes: [String: Change] = [:]
     ) {
         self.root = root
         self.branch = branch
@@ -83,6 +97,7 @@ public struct GitSnapshot: Equatable, Sendable {
         self.worktrees = worktrees
         self.commits = commits
         self.leftovers = leftovers
+        self.changes = changes
     }
 
     public var isDirty: Bool { dirtyFiles > 0 }
@@ -113,7 +128,8 @@ public enum GitSnapshotParser {
             detachedHead: status.detachedHead,
             worktrees: parseWorktreeList(sections.count > 1 ? sections[1] : ""),
             commits: parseCommits(sections.count > 2 ? sections[2] : ""),
-            leftovers: sections.count > 3 ? lines(sections[3]).filter { $0.hasPrefix("/") } : []
+            leftovers: sections.count > 3 ? lines(sections[3]).filter { $0.hasPrefix("/") } : [],
+            changes: status.changes
         )
     }
 
@@ -124,6 +140,40 @@ public enum GitSnapshotParser {
         var behind = 0
         var dirtyFiles = 0
         var detachedHead: String?
+        var changes: [String: GitSnapshot.Change] = [:]
+    }
+
+    /// One entry of `git status --porcelain=v2`. A path may hold spaces, so
+    /// it is everything after the fixed fields; a rename carries the old
+    /// path after a tab. A staged change wins over an unstaged one. A path
+    /// git wrote quoted (control or non-ASCII characters) is kept as written
+    /// and so matches no file.
+    static func change(_ line: String) -> (path: String, change: GitSnapshot.Change)? {
+        let fields = line.split(separator: " ", omittingEmptySubsequences: false)
+        func path(after count: Int) -> String? {
+            guard fields.count > count else { return nil }
+            let rest = fields.dropFirst(count).joined(separator: " ")
+            let path = rest.split(separator: "\t", omittingEmptySubsequences: false).first.map(String.init) ?? rest
+            let trimmed = path.hasSuffix("/") ? String(path.dropLast()) : path
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        switch fields.first {
+        case "?":
+            return path(after: 1).map { ($0, .untracked) }
+        case "1", "2":
+            guard let path = path(after: fields.first == "1" ? 8 : 9), fields[1].count == 2 else { return nil }
+            let staged = fields[1].first, unstaged = fields[1].last
+            switch staged == "." ? unstaged : staged {
+            case "A": return (path, .added)
+            case "D": return (path, .deleted)
+            case "R", "C": return (path, .renamed)
+            default: return (path, .modified)
+            }
+        case "u":
+            return path(after: 10).map { ($0, .conflicted) }
+        default:
+            return nil
+        }
     }
 
     private static func parseStatus(_ statusLines: [String]) -> Status {
@@ -134,6 +184,7 @@ public enum GitSnapshotParser {
         for line in statusLines {
             guard line.hasPrefix("#") else {
                 status.dirtyFiles += 1
+                if let entry = change(line) { status.changes[entry.path] = entry.change }
                 continue
             }
             let header = line.dropFirst().trimmingCharacters(in: .whitespaces)

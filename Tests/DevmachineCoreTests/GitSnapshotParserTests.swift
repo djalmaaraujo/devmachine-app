@@ -69,6 +69,32 @@ final class GitSnapshotParserTests: XCTestCase {
         XCTAssertEqual(snapshot.behind, 2)
         XCTAssertEqual(snapshot.dirtyFiles, 5)
         XCTAssertTrue(snapshot.isDirty)
+        XCTAssertEqual(snapshot.changes, [
+            "Sources/App.swift": .modified,
+            "Sources/Theme.swift": .modified,
+            "new.swift": .renamed,
+            "merged.swift": .conflicted,
+            "Untracked.swift": .untracked,
+        ])
+    }
+
+    func testAChangeKeepsSpacesInItsPathAndAStagedChangeWins() {
+        let added = GitSnapshotParser.change("1 AM N... 000000 100644 100644 aaa bbb docs/final report.md")
+        let deleted = GitSnapshotParser.change("1 .D N... 100644 100644 000000 aaa bbb old name.txt")
+        let folder = GitSnapshotParser.change("? new folder/")
+
+        XCTAssertEqual(added?.path, "docs/final report.md")
+        XCTAssertEqual(added?.change, .added)
+        XCTAssertEqual(deleted?.path, "old name.txt")
+        XCTAssertEqual(deleted?.change, .deleted)
+        XCTAssertEqual(folder?.path, "new folder")
+        XCTAssertEqual(folder?.change, .untracked)
+    }
+
+    func testALineThatIsNoChangeIsSkipped() {
+        XCTAssertNil(GitSnapshotParser.change("! ignored.log"))
+        XCTAssertNil(GitSnapshotParser.change("1 .M N... 100644"))
+        XCTAssertNil(GitSnapshotParser.change(""))
     }
 
     func testDetachedHeadHasNoBranchAndKeepsTheObjectId() throws {
