@@ -415,6 +415,7 @@ enum DemoSnapshots {
     /// kept out of the website's set.
     static let floatingScreens: [Screen] = [
         Screen(id: "stats", fileName: "60-stats-overview.png", settleNanoseconds: 700_000_000),
+        Screen(id: "pull-requests-page", fileName: "61-pull-requests-page.png", settleNanoseconds: 500_000_000),
         Screen(id: "stats-machine", fileName: "62-stats-machine.png", settleNanoseconds: 700_000_000),
     ]
 
@@ -794,6 +795,8 @@ enum DemoSnapshots {
             model.showPage(.subdomains)
         case "stats":
             model.showPage(.stats)
+        case "pull-requests-page":
+            model.showPage(.pullRequests)
         case "stats-machine":
             environment.statsStore.detailRequest = DemoData.statsMachines.first?.name
             model.showPage(.stats)

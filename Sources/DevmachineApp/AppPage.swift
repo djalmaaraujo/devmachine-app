@@ -6,6 +6,8 @@ enum AppPage: Hashable {
     case focus
     case subdomains
     case scheduled
+    /// The pull requests as a list beside the one picked; floating panels only.
+    case pullRequests
     case sessionGrid([SessionRef])
     /// The Add machine wizard.
     case addMachine

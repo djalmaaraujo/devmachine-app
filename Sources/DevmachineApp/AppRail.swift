@@ -6,7 +6,7 @@ import DevmachineCore
 /// each sidebar and from the sidebar's footer icons.
 struct AppRail: View {
     enum Place: String, CaseIterable {
-        case home, sessions, chats, schedule, focus, usage, network, settings
+        case home, sessions, chats, schedule, focus, pullRequests, usage, network, settings
 
         var title: String {
             switch self {
@@ -15,6 +15,7 @@ struct AppRail: View {
             case .chats: return "Chats"
             case .schedule: return "Schedule"
             case .focus: return "All in one"
+            case .pullRequests: return "PRs"
             case .usage: return "Stats"
             case .network: return "Publish"
             case .settings: return "Settings"
@@ -28,6 +29,7 @@ struct AppRail: View {
             case .chats: return "bubble.left.and.bubble.right"
             case .schedule: return "clock"
             case .focus: return "rectangle.stack"
+            case .pullRequests: return PRStateKind.open.symbol
             case .usage: return "chart.bar"
             case .network: return "globe"
             case .settings: return "gearshape"
@@ -44,7 +46,7 @@ struct AppRail: View {
             }
         }
 
-        static let top: [Place] = [.home, .sessions, .chats, .schedule, .focus]
+        static let top: [Place] = [.home, .sessions, .chats, .schedule, .focus, .pullRequests]
 
         static func bottom(publishes: Bool) -> [Place] {
             publishes ? [.usage, .network, .settings] : [.usage, .settings]
@@ -54,6 +56,7 @@ struct AppRail: View {
         static func current(mode: AppMode, page: AppPage?, hasSelection: Bool) -> Place {
             switch page {
             case .focus: return .focus
+            case .pullRequests: return .pullRequests
             case .stats: return .usage
             case .subdomains: return .network
             case .setup: return .settings
@@ -122,6 +125,7 @@ struct AppRail: View {
         case .chats: SidebarNav.select(.chats, model: model)
         case .schedule: SidebarNav.select(.schedule, model: model)
         case .focus: model.showPage(.focus)
+        case .pullRequests: model.showPage(.pullRequests)
         case .usage: model.showPage(.stats)
         case .network: model.showPage(.subdomains)
         case .settings: model.showPage(.setup)

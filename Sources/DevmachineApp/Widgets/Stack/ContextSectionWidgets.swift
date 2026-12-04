@@ -315,7 +315,7 @@ struct ContextSectionWidgetView: View {
         DMSection(
             contentSpacing: 7,
             padding: EdgeInsets(top: 14, leading: 14, bottom: 14, trailing: 14),
-            label: { sectionLabel("PULL REQUESTS") },
+            label: { pullRequestsLabel },
             trailing: {
                 sectionTrailing("\(prs.count)")
                 StackHeaderControls()
@@ -326,6 +326,22 @@ struct ContextSectionWidgetView: View {
                     prRow(pr)
                 }
             }
+        }
+    }
+
+    /// On floating panels the title opens the Pull requests page, which
+    /// lists every open one and not only this session's.
+    @ViewBuilder
+    private var pullRequestsLabel: some View {
+        if floats {
+            sectionLabel("PULL REQUESTS")
+                .contentShape(Rectangle())
+                .onTapGesture { model.showPage(.pullRequests) }
+                .dmHelp("Open Pull requests")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Opens the Pull requests page")
+        } else {
+            sectionLabel("PULL REQUESTS")
         }
     }
 

@@ -424,6 +424,9 @@ private struct PageHost: View {
         // Floating panels open Stats on every machine at once.
         case .stats:
             if floats { StatsOverview() } else { StatsView() }
+        // A page of floating panels; with them off, the list the menu bar shows.
+        case .pullRequests:
+            if floats { PullRequestsPage() } else { PRsView() }
         case .focus:
             if detachedPlaces.isDetached(.focus) {
                 DetachedPlaceholder(place: .focus)

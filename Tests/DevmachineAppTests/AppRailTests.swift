@@ -16,11 +16,17 @@ final class AppRailTests: XCTestCase {
         XCTAssertEqual(AppRail.Place.current(mode: .code, page: .subdomains, hasSelection: false), .network)
         XCTAssertEqual(AppRail.Place.current(mode: .code, page: .setup, hasSelection: false), .settings)
         XCTAssertEqual(AppRail.Place.current(mode: .code, page: .scheduled, hasSelection: false), .schedule)
+        XCTAssertEqual(AppRail.Place.current(mode: .code, page: .pullRequests, hasSelection: true), .pullRequests)
     }
 
     func testChatsAndScheduleAreTheirModes() {
         XCTAssertEqual(AppRail.Place.current(mode: .chats, page: nil, hasSelection: true), .chats)
         XCTAssertEqual(AppRail.Place.current(mode: .schedule, page: nil, hasSelection: false), .schedule)
+    }
+
+    func testPullRequestsComeAfterAllInOneInTheTopGroup() {
+        XCTAssertEqual(AppRail.Place.top, [.home, .sessions, .chats, .schedule, .focus, .pullRequests])
+        XCTAssertEqual(AppRail.Place.pullRequests.title, "PRs")
     }
 
     func testPublishIsListedOnlyWithAMachineThatPublishes() {
