@@ -1,0 +1,27 @@
+Sources/DevmachineApp/PreviewPaneView.swift
+  s_18f1c106805a76::t_48e4409e54ce7b 132,158-165,167-182,195-196
+Sources/DevmachineApp/PreviewSidebarTab.swift
+  s_18f1c106805a76::t_13aa09bc9401db 17,21,42-69,88,106-118,121-125,132-139,143-148,153-192,197-200,222-224,226-227,231-232,234-235,238-239,243,255-256,338-408
+Sources/DevmachineApp/SiteThumbnail.swift
+  s_18f1c106805a76::t_13e5cb0567fff0 1-139
+Tests/DevmachineAppTests/PreviewSidebarLookTests.swift
+  s_18f1c106805a76::t_88f8624ae35d9b 1-40
+docs/claude/previews.md
+  s_18f1c106805a76::t_54a08b553c4818 12-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "30fbcb14581fe1e0c018cfd9cf1736fbd5e537e9",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
