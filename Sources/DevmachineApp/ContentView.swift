@@ -321,7 +321,7 @@ struct ContentView: View {
         }
     }
 
-    private var floats: Bool { settingsStore.settings?.floatingPanels ?? false }
+    private var floats: Bool { settingsStore.settings?.floatingPanels ?? AppSettings.floatingPanelsDefault }
 
     private var windowFill: Color { floats ? Color.dmWindowBg : Color.dmSidebarBg }
 

@@ -23,7 +23,15 @@ enum DMFitCheck {
         let m = DMMetrics(scale: scale)
         let saved = DMFont.scale
         DMFont.scale = scale
-        defer { DMFont.scale = saved }
+        // The floating look lifts a card on a shadow, which is drawn outside
+        // the frame on purpose and would read as a spill: measure the joined
+        // look, whatever an earlier test left on.
+        let savedGeist = DMFont.usesGeist
+        DMFont.usesGeist = false
+        defer {
+            DMFont.scale = saved
+            DMFont.usesGeist = savedGeist
+        }
 
         let root = view()
             .frame(width: width.map(m.pt), alignment: .leading)

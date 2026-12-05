@@ -17,7 +17,7 @@ struct FocusPage: View {
 
     /// The page's own window is not under the main window's root, which is
     /// what sets `floatingPanels`, so the setting itself counts too.
-    private var floats: Bool { windowFloats || (settings.settings?.floatingPanels ?? false) }
+    private var floats: Bool { windowFloats || (settings.settings?.floatingPanels ?? AppSettings.floatingPanelsDefault) }
 
     var body: some View {
         let cards = store.cards

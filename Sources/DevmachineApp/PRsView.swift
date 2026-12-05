@@ -9,7 +9,7 @@ struct PRsView: View {
 
     /// The menu bar panel is not under the window's root, which is what
     /// sets `floatingPanels`, so the setting itself counts too.
-    private var floats: Bool { windowFloats || (settings.settings?.floatingPanels ?? false) }
+    private var floats: Bool { windowFloats || (settings.settings?.floatingPanels ?? AppSettings.floatingPanelsDefault) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

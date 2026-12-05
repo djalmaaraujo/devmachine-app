@@ -130,7 +130,7 @@ final class SettingsStore: ObservableObject {
     private func syncTextSize() {
         guard drivesTextSize else { return }
         DMFont.scale = effectiveUIFontScale
-        DMFont.usesGeist = settings?.floatingPanels ?? false
+        DMFont.usesGeist = settings?.floatingPanels ?? AppSettings.floatingPanelsDefault
     }
 
     /// The saved theme reaches `ThemeStore`, which draws it.

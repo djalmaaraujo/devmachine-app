@@ -114,9 +114,12 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// looked at this run. Off by default: the centre stays as it was.
     public var showsSessionTabs: Bool
     /// The sidebar, the centre and the context panel drawn as separate
-    /// rounded panels with the window's own colour between them. Off by
-    /// default: the columns stay joined, as they always were.
+    /// rounded panels with the window's own colour between them, and the
+    /// places in a rail at the left edge. Off joins the columns again.
     public var floatingPanels: Bool
+    /// On for a Mac that never chose: settings saved before the look existed
+    /// carry no value.
+    public static let floatingPanelsDefault = true
     /// Workspaces left out of the sidebar, by ssh alias. A list of what to
     /// hide, not of what to show: a workspace added to `~/.ssh/config` later
     /// appears on its own, which is what you want from a machine that gains
@@ -197,7 +200,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         showsAttention: Bool = true,
         harnessIconStyle: HarnessIconStyle = .color,
         showsSessionTabs: Bool = false,
-        floatingPanels: Bool = false,
+        floatingPanels: Bool = AppSettings.floatingPanelsDefault,
         hiddenWorkspaces: [String] = [],
         autoConnectWorkspaces: [String] = [],
         workspaceAliases: [String: String] = [:],
@@ -299,7 +302,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         showsAttention = try values.decodeIfPresent(Bool.self, forKey: .showsAttention) ?? true
         harnessIconStyle = (try? values.decodeIfPresent(HarnessIconStyle.self, forKey: .harnessIconStyle)) ?? .color
         showsSessionTabs = try values.decodeIfPresent(Bool.self, forKey: .showsSessionTabs) ?? false
-        floatingPanels = try values.decodeIfPresent(Bool.self, forKey: .floatingPanels) ?? false
+        floatingPanels = try values.decodeIfPresent(Bool.self, forKey: .floatingPanels) ?? Self.floatingPanelsDefault
         linkOpening = (try? values.decodeIfPresent(LinkOpening.self, forKey: .linkOpening)) ?? .defaultBrowser
         operatorProgram = try? values.decodeIfPresent(SessionLaunchChoice.self, forKey: .operatorProgram)
         operatorSessionEnabled = (try? values.decodeIfPresent(Bool.self, forKey: .operatorSessionEnabled)) ?? true
