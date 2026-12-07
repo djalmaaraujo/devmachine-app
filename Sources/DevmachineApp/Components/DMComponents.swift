@@ -19,6 +19,10 @@ struct DMRowBackground: View {
     /// The toned edge breathes, for a row that waits for the person.
     /// Still with Reduce Motion.
     var pulses = false
+    /// With floating panels, the selected row takes the theme's accent, as
+    /// a soft fill and a hairline, so the open session stands out in a
+    /// list where other rows carry a state.
+    var accentSelection = false
     @Environment(\.dmMetrics) private var m
     @Environment(\.floatingPanels) private var floats
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -63,12 +67,15 @@ struct DMRowBackground: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: m.pt(cornerRadius), style: style)
         let toned = floats && tone != nil
+        let accented = floats && accentSelection && selected
         shape
-            .fill(selected ? selectedColor : (hovering ? Color.dmHover : (toned ? toneFill ?? Color.dmBand : .clear)))
+            .fill(selected ? (accented ? Color.dmAccent.opacity(0.14) : selectedColor) : (hovering ? Color.dmHover : (toned ? toneFill ?? Color.dmBand : .clear)))
             // With floating panels a selected row carries a hairline edge too.
             .overlay { workingLight(shape) }
             .overlay {
-                shape.strokeBorder(toned ? (tone ?? .dmDivider) : Color.dmDivider, lineWidth: 1)
+                shape.strokeBorder(
+                    accented ? Color.dmAccent.opacity(0.55) : (toned ? (tone ?? .dmDivider) : Color.dmDivider),
+                    lineWidth: 1)
                     .opacity(floats && (selected || toned) ? (toned && dimmed ? 0.45 : 1) : 0)
             }
             .onChange(of: pulses && floats && !reduceMotion, initial: true) { _, breathes in
@@ -148,6 +155,8 @@ struct DMRow: View {
     var toneFill: Color?
     /// See `DMRowBackground.pulses`.
     var pulses = false
+    /// See `DMRowBackground.accentSelection`.
+    var accentSelection = false
     @Environment(\.dmMetrics) private var m
     @State private var hovering = false
 
@@ -192,7 +201,8 @@ struct DMRow: View {
         .padding(.trailing, m.row.horizontal)
         .padding(.vertical, m.row.vertical)
         .background(DMRowBackground(
-            selected: selected, hovering: hovering, tone: tone, working: working, toneFill: toneFill, pulses: pulses))
+            selected: selected, hovering: hovering, tone: tone, working: working, toneFill: toneFill, pulses: pulses,
+            accentSelection: accentSelection))
         .padding(.horizontal, m.pt(outerHorizontalPadding))
         .contentShape(Rectangle())
         // Hover on the whole row shape, not on the background: children (text,

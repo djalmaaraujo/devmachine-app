@@ -491,8 +491,11 @@ struct WorkspacesWidgetView: View {
         let state: (label: String, color: Color)? = switch leading {
         case .spinner: ("Running", Color.dmInfo)
         case .attention: ("Needs you", Color.dmCaution)
-        case .none: turns.turns.ended.contains(turnKey) ? ("Done", Color.dmSuccess) : nil
+        case .none: nil
         }
+        // A finished turn says so with a dot only: a boxed row for each one
+        // hid which session is open.
+        let done = floats && leading == .none && turns.turns.ended.contains(turnKey)
         let guide = m.pt(DMSectionInset.sidebarGroup.leading) + m.size(DMHitSize.compact).width / 2
         return DMRow(
             leading: reservesSlot ? AnyView(
@@ -525,11 +528,18 @@ struct WorkspacesWidgetView: View {
             titleColor: floats && leading == .attention ? .dmInk : .dmRowText,
             selected: selected,
             contentLeading: DMRowInset.horizontal - DMRowInset.outer,
-            trailing: (windows != nil || shared != nil || shown.age != nil || (floats && state != nil)) ? AnyView(
+            trailing: (windows != nil || shared != nil || shown.age != nil || done || (floats && state != nil)) ? AnyView(
                 HStack(spacing: m.space.xs) {
                     if let shared { SessionShareBadge(record: shared) }
+                    if done {
+                        Circle()
+                            .fill(Color.dmSuccess)
+                            .frame(width: m.pt(7), height: m.pt(7))
+                            .help("The agent finished")
+                            .accessibilityLabel("Done")
+                    }
                     if floats, let state {
-                        Text(verbatim: state.label).font(.dm(11, weight: .bold)).foregroundStyle(state.color)
+                        Text(verbatim: state.label).font(.dm(11, weight: .semibold)).foregroundStyle(state.color)
                     } else if let age = shown.age {
                         Text(verbatim: age).font(.dm(11)).foregroundStyle(Color.dmMuted)
                     }
@@ -556,10 +566,12 @@ struct WorkspacesWidgetView: View {
                 }
             ),
             leadingOnTitleLine: true,
-            tone: state.map { $0.color.opacity(0.3) },
+            // Only a session that waits for the person keeps a box.
+            tone: leading == .attention ? Color.dmCaution.opacity(0.3) : nil,
             working: leading == .spinner,
-            toneFill: state.map { $0.color.opacity(0.08) },
-            pulses: leading == .attention
+            toneFill: leading == .attention ? Color.dmCaution.opacity(0.08) : nil,
+            pulses: leading == .attention,
+            accentSelection: true
         )
         .onChange(of: indicators?.busy ?? false, initial: true) { _, busy in
             turns.observe(turnKey, busy: busy, selected: isOpen)
