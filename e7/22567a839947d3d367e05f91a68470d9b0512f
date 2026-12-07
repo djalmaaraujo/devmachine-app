@@ -1,0 +1,19 @@
+Sources/DevmachineApp/DocumentPane.swift
+  s_18f1c106805a76::t_4f7fe23b0744cc 5-7,12-15,20,42,73-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e722567a839947d3d367e05f91a68470d9b0512f",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
