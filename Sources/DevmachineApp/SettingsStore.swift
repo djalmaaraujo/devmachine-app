@@ -167,6 +167,23 @@ final class SettingsStore: ObservableObject {
         settings = next
     }
 
+    /// One point on the terminal's own font, saved at once: what ⌘+ and
+    /// ⌘− do while a terminal has the keyboard.
+    func stepTerminalFontSize(by points: Int) {
+        guard var next = settings else { return }
+        next.terminalFontSize = Appearance.clampTerminalFontSize(next.terminalFontSize.rounded() + Double(points))
+        guard next.terminalFontSize != settings?.terminalFontSize else { return }
+        pageDraft?.terminalFontSize = next.terminalFontSize
+        settings = next
+    }
+
+    func resetTerminalFontSize() {
+        guard var next = settings else { return }
+        next.terminalFontSize = Appearance.defaultTerminalFontSize
+        pageDraft?.terminalFontSize = next.terminalFontSize
+        settings = next
+    }
+
     static let uiFontScaleStep = 0.05
 
     static func steppedUIFontScale(_ scale: Double, by steps: Int) -> Double {

@@ -88,6 +88,42 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(store.settings?.uiFontScale, Appearance.defaultUIFontScale)
     }
 
+    func testATerminalStepMovesOnlyTheTerminalFont() {
+        let store = SettingsStore(defaults: defaults, drivesTextSize: true)
+        store.settings = sample
+        let before = store.settings?.terminalFontSize ?? 0
+        store.stepTerminalFontSize(by: 1)
+        XCTAssertEqual(store.settings?.terminalFontSize, before + 1)
+        XCTAssertEqual(store.settings?.uiFontScale, sample.uiFontScale)
+        XCTAssertEqual(DMFont.scale, sample.uiFontScale)
+    }
+
+    func testAnAppStepLeavesTheTerminalFontAlone() {
+        let store = SettingsStore(defaults: defaults)
+        store.settings = sample
+        store.stepUIFontScale(by: 1)
+        XCTAssertEqual(store.settings?.terminalFontSize, sample.terminalFontSize)
+    }
+
+    func testATerminalStepStopsAtTheEndsOfItsRange() {
+        let store = SettingsStore(defaults: defaults)
+        var settings = sample
+        settings.terminalFontSize = Appearance.terminalFontSizeRange.upperBound
+        store.settings = settings
+        store.stepTerminalFontSize(by: 1)
+        XCTAssertEqual(store.settings?.terminalFontSize, Appearance.terminalFontSizeRange.upperBound)
+    }
+
+    func testTheKeysAimAtTheTerminalOnlyWhileItHasTheKeyboard() {
+        let terminal = SelectingTerminalView(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+        let inside = NSView()
+        terminal.addSubview(inside)
+        XCTAssertEqual(TextSizeCommand.target(firstResponder: terminal), .terminal)
+        XCTAssertEqual(TextSizeCommand.target(firstResponder: inside), .terminal)
+        XCTAssertEqual(TextSizeCommand.target(firstResponder: NSTextView()), .app)
+        XCTAssertEqual(TextSizeCommand.target(firstResponder: nil), .app)
+    }
+
     func testAPreviewedTextSizeWinsOverTheSavedOne() {
         let store = SettingsStore(defaults: defaults, drivesTextSize: true)
         var settings = sample

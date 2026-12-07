@@ -300,14 +300,13 @@ struct DevmachineApp: App {
                 .keyboardShortcut("j", modifiers: .command)
                 Divider()
                 // AppKit takes ⌘= for ⌘+ as well, as in every app that zooms.
-                Button("Bigger Text") { settingsStore.stepUIFontScale(by: 1) }
+                // With the keyboard in a terminal the keys change that
+                // terminal font alone; anywhere else, the app font size.
+                Button("Bigger Text") { TextSizeCommand.step(1, store: settingsStore) }
                     .keyboardShortcut("+", modifiers: .command)
-                    .disabled(settingsStore.effectiveUIFontScale >= Appearance.uiFontScaleRange.upperBound)
-                Button("Smaller Text") { settingsStore.stepUIFontScale(by: -1) }
+                Button("Smaller Text") { TextSizeCommand.step(-1, store: settingsStore) }
                     .keyboardShortcut("-", modifiers: .command)
-                    .disabled(settingsStore.effectiveUIFontScale <= Appearance.uiFontScaleRange.lowerBound)
-                Button("Default Text Size") { settingsStore.resetUIFontScale() }
-                    .disabled(settingsStore.effectiveUIFontScale == Appearance.defaultUIFontScale)
+                Button("Default Text Size") { TextSizeCommand.reset(store: settingsStore) }
                 Divider()
                 Button("Find File…") { model.showFileSearch.toggle() }
                     .keyboardShortcut("p", modifiers: .command)
@@ -359,5 +358,35 @@ struct DevmachineApp: App {
             MenuBarLabelHost(label: MenubarController.shared.label)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+/// What ⌘+ and ⌘− change: the terminal's font while a terminal has the
+/// keyboard, the app font size anywhere else.
+@MainActor
+enum TextSizeCommand {
+    enum Target: Equatable { case terminal, app }
+
+    static func target(firstResponder: NSResponder?) -> Target {
+        var view = firstResponder as? NSView
+        while let current = view {
+            if current is SelectingTerminalView { return .terminal }
+            view = current.superview
+        }
+        return .app
+    }
+
+    static func step(_ steps: Int, store: SettingsStore) {
+        switch target(firstResponder: NSApp.keyWindow?.firstResponder) {
+        case .terminal: store.stepTerminalFontSize(by: steps)
+        case .app: store.stepUIFontScale(by: steps)
+        }
+    }
+
+    static func reset(store: SettingsStore) {
+        switch target(firstResponder: NSApp.keyWindow?.firstResponder) {
+        case .terminal: store.resetTerminalFontSize()
+        case .app: store.resetUIFontScale()
+        }
     }
 }
