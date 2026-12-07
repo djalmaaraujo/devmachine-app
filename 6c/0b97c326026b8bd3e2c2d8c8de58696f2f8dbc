@@ -1,0 +1,27 @@
+Sources/DevmachineApp/AppModel.swift
+  s_18f1c106805a76::t_baccfb3c3e6b70 1315-1316,1318
+Sources/DevmachineApp/SidebarNav.swift
+  s_18f1c106805a76::t_ecd99a7880e6bc 163-166
+Sources/DevmachineApp/Widgets/Stack/WorkspacesWidgetView.swift
+  s_18f1c106805a76::t_0d2dffdb5c4603 17,40,43-49,52-55,158,180,184,197,206,215,221,229,283-290,305
+Sources/DevmachineApp/WorkspaceFocus.swift
+  s_18f1c106805a76::t_e391a764ca1bee 1-111
+Tests/DevmachineAppTests/WorkspaceFocusTests.swift
+  s_18f1c106805a76::t_e1fe8584722acd 1-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6c0b97c326026b8bd3e2c2d8c8de58696f2f8dbc",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
