@@ -287,8 +287,7 @@ struct ContentView: View {
     private var mainRow: some View {
         HStack(spacing: 0) {
             SidebarView()
-                .frame(width: model.sidebarCollapsed ? 0 : m.pt(model.sidebarWidth))
-                .clipped()
+                .modifier(ClosableColumn(width: m.pt(model.sidebarWidth), closed: model.sidebarCollapsed))
                 .dmWindowPanel(Color.dmSidebarBg, edges: model.sidebarCollapsed ? [] : [.leading, .vertical])
                 .modifier(SidebarUnderTitlebar())
             if !model.sidebarCollapsed {
@@ -738,5 +737,22 @@ extension ContentView {
         guard let command = recentCommands.record(raw, for: alias) else { return }
         model.pendingCustomCommandAlias = nil
         model.openSession(in: alias, startup: .command(command))
+    }
+}
+
+/// A column that closes to no width without leaving the tree, so what it
+/// holds keeps its state. Clipping hides the closed column, but a scroll
+/// view inside keeps its own width, centred on the empty column: it lay
+/// over the rail beside it and took every click there. So a closed column
+/// takes no clicks at all.
+struct ClosableColumn: ViewModifier {
+    let width: CGFloat
+    let closed: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .frame(width: closed ? 0 : width)
+            .clipped()
+            .allowsHitTesting(!closed)
     }
 }
