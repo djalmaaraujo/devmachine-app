@@ -19,6 +19,17 @@ final class TerminalRegistry: NSObject {
     }
 
     private var terminals: [TerminalKind: LocalProcessTerminalView] = [:]
+
+    /// Gives every terminal that is alive the font size in Settings now.
+    /// A pane on screen is restyled only when SwiftUI updates it, and a
+    /// change made from the keyboard updates nothing that holds one.
+    func applyTerminalFontSize() {
+        let size = Appearance.clampTerminalFontSize(
+            SettingsStore.shared.settings?.terminalFontSize ?? Appearance.defaultTerminalFontSize)
+        for term in terminals.values where term.font.pointSize != size {
+            term.font = NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
+        }
+    }
     private var optionKeyMonitor: Any?
     private var detachedAt: [TerminalKind: Date] = [:]
     /// Terminals whose process ended on its own — a dropped connection, a shell

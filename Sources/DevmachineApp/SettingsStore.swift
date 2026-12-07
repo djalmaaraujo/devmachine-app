@@ -175,6 +175,7 @@ final class SettingsStore: ObservableObject {
         guard next.terminalFontSize != settings?.terminalFontSize else { return }
         pageDraft?.terminalFontSize = next.terminalFontSize
         settings = next
+        if drivesTextSize { TerminalRegistry.shared.applyTerminalFontSize() }
     }
 
     func resetTerminalFontSize() {
@@ -182,6 +183,7 @@ final class SettingsStore: ObservableObject {
         next.terminalFontSize = Appearance.defaultTerminalFontSize
         pageDraft?.terminalFontSize = next.terminalFontSize
         settings = next
+        if drivesTextSize { TerminalRegistry.shared.applyTerminalFontSize() }
     }
 
     static let uiFontScaleStep = 0.05
