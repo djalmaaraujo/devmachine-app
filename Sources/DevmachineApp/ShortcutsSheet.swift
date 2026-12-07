@@ -21,6 +21,8 @@ struct ShortcutsSheet: View {
         Group(title: "Layout", items: [
             Shortcut(keys: ["⌘", "B"], action: "Toggle sidebar"),
             Shortcut(keys: ["⌘", "J"], action: "Toggle context panel"),
+            Shortcut(keys: ["⌘", "+"], action: "Bigger text: the terminal font in a terminal, the app font size elsewhere"),
+            Shortcut(keys: ["⌘", "−"], action: "Smaller text, the same way"),
             Shortcut(keys: ["⌘", "K"], action: "Command palette: sessions, pages and actions"),
             Shortcut(keys: ["⌘", "?"], action: "This list"),
         ]),
