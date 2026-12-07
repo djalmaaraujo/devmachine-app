@@ -175,7 +175,7 @@ struct PreviewSidebarTab: View {
             .contentShape(Rectangle())
             .onTapGesture { open(target, inverted: NSEvent.modifierFlags.contains(.option)) }
             HStack(spacing: m.space.xs) {
-                DMButton("Open beside", systemImage: "rectangle.split.2x1", variant: .outline, size: .small) {
+                DMButton("Open in a tab", systemImage: "plus.rectangle.on.rectangle", variant: .outline, size: .small) {
                     open(target, forced: .inApp)
                 }
                 DMButton("Browser", systemImage: "arrow.up.forward.square", variant: .ghost, size: .small) {
@@ -347,7 +347,7 @@ enum PreviewHint {
     }
 
     private static func place(_ opening: LinkOpening) -> String {
-        opening == .inApp ? "beside the terminal" : "in your default browser"
+        opening == .inApp ? "in a tab" : "in your default browser"
     }
 }
 
@@ -385,9 +385,9 @@ private struct PreviewPortRow: View {
                 }
             }
             Spacer(minLength: m.space.xs)
-            DMIconButton(systemImage: "rectangle.split.2x1", size: 12, hitSize: DMHitSize.strip, action: openInApp)
-                .help("Open beside the terminal")
-                .accessibilityLabel("Open beside the terminal")
+            DMIconButton(systemImage: "plus.rectangle.on.rectangle", size: 12, hitSize: DMHitSize.strip, action: openInApp)
+                .help("Open in a tab")
+                .accessibilityLabel("Open in a tab")
             DMIconButton(systemImage: "arrow.up.forward.square", size: 12, hitSize: DMHitSize.strip, action: openInBrowser)
                 .help("Open in the default browser")
                 .accessibilityLabel("Open in the default browser")

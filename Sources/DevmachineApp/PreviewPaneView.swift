@@ -109,8 +109,8 @@ private struct PreviewToolbar: View {
             toggleMaximized: toggleMaximized)
     }
 
-    /// The terminal stays under a maximized preview, so the keyboard moves to
-    /// the page: typing must not reach a shell nobody can see.
+    /// As a tab the preview stands in the terminal's place, so the keyboard
+    /// moves to the page.
     private func toggleMaximized() {
         split.toggleMaximized()
         if split.isMaximized { page.webView.window?.makeFirstResponder(page.webView) }
@@ -183,10 +183,10 @@ private struct PreviewToolbarRow: View {
             DMButton("Open in browser", systemImage: "safari", variant: .ghost, size: .small, action: openInBrowser)
                 .disabled(!canOpenInBrowser)
             DMButton(
-                icon: isMaximized ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                label: isMaximized ? "Restore the terminal" : "Maximize preview",
+                icon: isMaximized ? "rectangle.split.2x1" : "arrow.up.left.and.arrow.down.right",
+                label: isMaximized ? "Show beside the terminal" : "Show as a tab",
                 size: .small, action: toggleMaximized)
-                .help(isMaximized ? "Restore the terminal (⇧⌘↩)" : "Maximize preview (⇧⌘↩)")
+                .help(isMaximized ? "Show beside the terminal (⇧⌘↩)" : "Show as a tab, in the terminal's place (⇧⌘↩)")
         }
         .padding(.horizontal, m.space.md)
         .padding(.vertical, m.space.sm)

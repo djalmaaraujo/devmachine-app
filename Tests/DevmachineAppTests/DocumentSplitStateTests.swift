@@ -64,51 +64,62 @@ final class DocumentSplitStateTests: XCTestCase {
         XCTAssertEqual(defaults.double(forKey: DocumentSplitState.key), 0.5)
     }
 
-    func testMaximizeTogglesAndIsNotSaved() {
+    func testAPreviewIsATabUntilThePersonSplitsIt() {
         let split = DocumentSplitState(defaults: defaults)
-
-        split.toggleMaximized()
+        XCTAssertFalse(split.isSplit)
         XCTAssertTrue(split.isMaximized)
+
+        split.toggleMaximized()
+        XCTAssertTrue(split.isSplit)
         XCTAssertNil(defaults.object(forKey: DocumentSplitState.key))
+        XCTAssertTrue(DocumentSplitState(defaults: defaults).isSplit, "the choice is kept")
 
         split.toggleMaximized()
-        XCTAssertFalse(split.isMaximized)
+        XCTAssertFalse(DocumentSplitState(defaults: defaults).isSplit)
     }
 
-    func testClosingThePaneRestoresTheTerminal() {
-        let split = DocumentSplitState(defaults: defaults)
-        split.toggleMaximized()
-
-        split.paneClosed()
-
-        XCTAssertFalse(split.isMaximized)
-    }
-
-    func testTheMaximizeShortcutActsOnAFocusedPreview() {
+    func testTheShortcutActsOnlyOnAPreviewThatHasTheKeyboardOrTheCentre() {
         let split = DocumentSplitState(defaults: defaults)
 
         XCTAssertFalse(split.handleMaximizeShortcut(previewFocused: false, paneVisible: true))
-        XCTAssertFalse(split.isMaximized)
         XCTAssertFalse(split.handleMaximizeShortcut(previewFocused: true, paneVisible: false))
+        XCTAssertFalse(split.isSplit)
         XCTAssertTrue(split.handleMaximizeShortcut(previewFocused: true, paneVisible: true))
-        XCTAssertTrue(split.isMaximized)
+        XCTAssertTrue(split.isSplit)
     }
 
-    func testTheMaximizeShortcutRestoresAMaximizedPaneWhateverHasFocus() {
-        let split = DocumentSplitState(defaults: defaults)
-        split.toggleMaximized()
-
-        XCTAssertTrue(split.handleMaximizeShortcut(previewFocused: false, paneVisible: true))
-        XCTAssertFalse(split.isMaximized)
+    func testASelectedPreviewTakesTheTerminalsPlace() {
+        XCTAssertEqual(
+            PreviewPlacement.resolve(hasPage: false, hasSession: true, tabs: 1, selected: true, split: false), .tab)
     }
-}
 
-final class PreviewUserAgentTests: XCTestCase {
-    func testTheInAppBrowserSaysItIsSafari() throws {
-        let agent = PreviewUserAgent.current
-        XCTAssertTrue(agent.hasPrefix("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15"))
-        XCTAssertTrue(agent.hasSuffix(" Safari/605.1.15"))
-        let version = try XCTUnwrap(agent.range(of: #"Version/\d+(\.\d+)*"#, options: .regularExpression))
-        XCTAssertFalse(agent[version].isEmpty)
+    func testASessionTabPutsTheTerminalBackAndKeepsThePreviewOpen() {
+        XCTAssertEqual(
+            PreviewPlacement.resolve(hasPage: false, hasSession: true, tabs: 1, selected: false, split: false), .none)
+    }
+
+    func testASplitPreviewStaysBesideTheTerminalWhateverIsSelected() {
+        XCTAssertEqual(
+            PreviewPlacement.resolve(hasPage: false, hasSession: true, tabs: 2, selected: false, split: true), .beside)
+        XCTAssertEqual(
+            PreviewPlacement.resolve(hasPage: false, hasSession: true, tabs: 2, selected: true, split: true), .beside)
+    }
+
+    func testHomeHasNoTerminalSoItsPreviewStaysBeside() {
+        XCTAssertEqual(
+            PreviewPlacement.resolve(hasPage: false, hasSession: false, tabs: 1, selected: true, split: false), .beside)
+    }
+
+    func testNoPreviewUnderAPageOrWithoutTabs() {
+        XCTAssertEqual(
+            PreviewPlacement.resolve(hasPage: true, hasSession: true, tabs: 1, selected: true, split: false), .none)
+        XCTAssertEqual(
+            PreviewPlacement.resolve(hasPage: false, hasSession: true, tabs: 0, selected: false, split: true), .none)
+    }
+
+    func testAPreviewTabShowsTheStripEvenWithSessionTabsOff() {
+        XCTAssertTrue(CenterTabStrip.shows(enabled: false, previewTabs: 1, mode: .code))
+        XCTAssertFalse(CenterTabStrip.shows(enabled: false, previewTabs: 0, mode: .code))
+        XCTAssertFalse(CenterTabStrip.shows(enabled: false, previewTabs: 1, mode: .chats))
     }
 }

@@ -113,6 +113,10 @@ final class PreviewStore: ObservableObject {
 
     var selectedTab: PreviewTab? { tabs.first { $0.id == selectedTabID } }
 
+    /// Beside the terminal the pane is never empty: with no tab selected
+    /// the last one opened shows.
+    var shownTab: PreviewTab? { selectedTab ?? tabs.last }
+
     func open(_ request: PreviewRequest, inverted: Bool = false) {
         if DemoMode.isActive {
             showPage(title: request.title, html: DemoData.previewPage, baseURL: DemoData.previewBaseURL)

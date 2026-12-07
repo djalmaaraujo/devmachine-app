@@ -35,6 +35,6 @@ final class PreviewSidebarLookTests: XCTestCase {
     func testTheFloatingHintSaysBothPlaces() {
         XCTAssertEqual(
             PreviewHint.text(preference: .inApp, detailed: true),
-            "A click opens beside the terminal; ⌥-click opens in your default browser, once.")
+            "A click opens in a tab; ⌥-click opens in your default browser, once.")
     }
 }

@@ -300,10 +300,11 @@ struct ContentView: View {
             }
             .dmWindowPanel(Color.dmContentBg, edges: centerEdges)
             .modifier(FloatingUnderTitlebar())
-            .onChange(of: showsDocumentPane) { _, shown in
-                if !shown { split.paneClosed() }
+            // The terminal comes back as it was when a preview tab leaves
+            // its place, so the program inside is asked to draw again.
+            .onChange(of: previewPlacement) { old, new in
+                if old == .tab, new != .tab, !viewerStore.isOpen { model.fileClosed() }
             }
-            .onChange(of: previews.owner) { _, _ in split.paneClosed() }
             if model.showsContextPanel {
                 contextArea
             }
@@ -355,7 +356,8 @@ struct ContentView: View {
             MainPane(
                 terminalTopInset: model.sidebarCollapsed && !showsTabStrip
                     ? max(titlebarHeight, windowButtons.minY + windowButtons.maxY) : 0,
-                showsTabStrip: showsTabStrip)
+                showsTabStrip: showsTabStrip,
+                previewTab: previewPlacement == .tab ? previews.selectedTab : nil)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.dmContentBg)
                 .ignoresSafeArea(edges: .top)
@@ -372,14 +374,20 @@ struct ContentView: View {
     /// The strip of open sessions and files over the terminal, when
     /// Settings asks for it.
     private var showsTabStrip: Bool {
-        CenterTabStrip.shows(enabled: settingsStore.settings?.showsSessionTabs ?? false, mode: model.appMode)
+        CenterTabStrip.shows(
+            enabled: settingsStore.settings?.showsSessionTabs ?? false, previewTabs: previews.tabs.count,
+            mode: model.appMode)
+    }
+
+    private var previewPlacement: PreviewPlacement {
+        PreviewPlacement.resolve(
+            hasPage: model.activePage != nil, hasSession: model.selection != nil,
+            tabs: previews.tabs.count, selected: previews.selectedTab != nil, split: split.isSplit)
     }
 
     /// The preview pane: it sits beside the terminal, the way an editor puts
     /// a browser next to a shell, instead of taking a window of its own.
-    private var showsDocumentPane: Bool {
-        model.activePage == nil && DocumentPane.isVisible(previewTabs: previews.tabs.count)
-    }
+    private var showsDocumentPane: Bool { previewPlacement == .beside }
 
     @ViewBuilder
     private var contextArea: some View {
@@ -456,6 +464,8 @@ private struct MainPane: View {
     /// and one laid over a SwiftUI strip by a safe-area stretch painted on
     /// top of it.
     var showsTabStrip = false
+    /// The preview selected in the strip, shown in the terminal's place.
+    var previewTab: PreviewTab?
 
     var body: some View {
         ZStack {
@@ -474,7 +484,9 @@ private struct MainPane: View {
                     // tab would: the terminal is unmounted, not resized, and comes
                     // back as it was (`AppModel.fileClosed`).
                     if let selected = model.selection, !isInSessionGrid(selected) {
-                        if viewerStore.isOpen {
+                        if let previewTab {
+                            preview(previewTab)
+                        } else if viewerStore.isOpen {
                             fileViewer
                         } else {
                             terminal(for: selected)
@@ -536,6 +548,20 @@ private struct MainPane: View {
             .padding(FloatingCardLayout.margin)
             .padding(.top, terminalTopInset)
             .demoClickTarget("pane:file")
+    }
+
+    /// A preview tab, in the terminal's card: the terminal is unmounted,
+    /// not resized, as under a file tab.
+    private func preview(_ tab: PreviewTab) -> some View {
+        PreviewPaneView(tab: tab)
+            .id(tab.id)
+            .background(Color.dmSidebarBg)
+            .floatingCard()
+            .floatingInsetCard(edges: insetEdges)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(FloatingCardLayout.margin)
+            .padding(.top, terminalTopInset)
+            .demoClickTarget("pane:preview")
     }
 
     /// The tab strip already keeps the card off the panel's top edge.

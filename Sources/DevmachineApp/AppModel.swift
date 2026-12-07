@@ -1243,9 +1243,10 @@ final class AppModel: ObservableObject {
     // ⌘⇧↩ — like maximizing/restoring a pane: grid cell → that session alone;
     // single session → its workspace grid.
     func toggleMaximize() {
+        let placement = PreviewPlacement.current(model: self)
         if DocumentSplitState.shared.handleMaximizeShortcut(
-            previewFocused: FocusedPreview.tabID() != nil,
-            paneVisible: activePage == nil && !PreviewStore.shared.tabs.isEmpty) {
+            previewFocused: FocusedPreview.tabID() != nil || placement == .tab,
+            paneVisible: placement != .none) {
             return
         }
         if case let .sessionGrid(refs) = activePage {

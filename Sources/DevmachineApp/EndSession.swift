@@ -84,7 +84,10 @@ enum CloseCommand {
     static func perform(model: AppModel) {
         let window = NSApp.keyWindow
         let inMainWindow = window?.title == "Devmachine" && window?.sheetParent == nil
-        switch model.handleCloseCommand(inMainWindow: inMainWindow, focusedPreview: FocusedPreview.tabID()) {
+        // A preview shown as the tab on screen is what ⌘W closes, whether or
+        // not its page has the keyboard.
+        let shownAsTab = PreviewPlacement.current(model: model) == .tab ? PreviewStore.shared.selectedTabID : nil
+        switch model.handleCloseCommand(inMainWindow: inMainWindow, focusedPreview: FocusedPreview.tabID() ?? shownAsTab) {
         case .closeWindow: window?.performClose(nil)
         case let .closePreview(id): PreviewStore.shared.close(id)
         case .closeTab: break

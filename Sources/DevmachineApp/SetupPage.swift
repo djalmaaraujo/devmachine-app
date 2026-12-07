@@ -1410,7 +1410,7 @@ struct SetupPage: View {
             }
             note("Applies to the Preview tab's sites and dev servers and to the pull "
                 + "requests and links in the Context tab. ⌥-click opens the other way, "
-                + "once. In Devmachine, a preview is a tab beside the terminal; its "
+                + "once. In Devmachine, a preview is a tab with the session's tabs; its "
                 + "cookies and logins last until the app quits. A dev server on a "
                 + "workspace is reached through devmachine tunnel, bound to this Mac "
                 + "only, and the tunnel closes with its tab or when the app quits.")

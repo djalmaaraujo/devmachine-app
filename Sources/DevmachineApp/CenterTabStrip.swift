@@ -14,6 +14,14 @@ struct CenterTabStrip: View {
     @Environment(\.collapsedSidebarButtonFrame) private var toggleFrame
     @Environment(\.titleLine) private var titleLine
     @Environment(\.floatingPanels) private var floats
+    @ObservedObject private var previews = PreviewStore.shared
+    @ObservedObject private var split = DocumentSplitState.shared
+
+    /// A preview stands in the terminal's place: no session or file tab
+    /// is the one on screen then.
+    private var previewTakesTheCentre: Bool {
+        PreviewPlacement.current(model: model, previews: previews, split: split) == .tab
+    }
 
     /// The row with the session's name over it, in points at 100%.
     static let headedRowHeight: CGFloat = 56
@@ -22,8 +30,10 @@ struct CenterTabStrip: View {
     static let rowHeight: CGFloat = 34
     static let gapAfterToggle: CGFloat = 8
 
-    static func shows(enabled: Bool, mode: AppMode) -> Bool {
-        enabled && mode == .code
+    /// A preview is a tab, so the strip shows while one is open even with
+    /// the session tabs turned off in Settings.
+    static func shows(enabled: Bool, previewTabs: Int = 0, mode: AppMode) -> Bool {
+        (enabled || previewTabs > 0) && mode == .code
     }
 
     /// With the sidebar closed the window buttons and the sidebar toggle sit
@@ -66,13 +76,16 @@ struct CenterTabStrip: View {
                 ForEach(model.visibleTabs, id: \.self) { tab in
                     chip(tab)
                 }
+                ForEach(previews.tabs) { tab in
+                    previewChip(tab)
+                }
             }
             .padding(floats ? m.pt(3) : 0)
             .background {
                 let shape = RoundedRectangle(cornerRadius: m.radius.pill, style: .continuous)
                 shape.fill(Color.dmBand)
                     .overlay { shape.strokeBorder(Color.dmDivider, lineWidth: 1) }
-                    .opacity(floats && !model.visibleTabs.isEmpty ? 1 : 0)
+                    .opacity(floats && !(model.visibleTabs.isEmpty && previews.tabs.isEmpty) ? 1 : 0)
             }
             DMIconButton(systemImage: "plus", size: 11, hitSize: DMHitSize.compact) { model.requestQuickSession() }
                 .dmHelp("New session (⌘N)")
@@ -101,7 +114,13 @@ struct CenterTabStrip: View {
 
     @ViewBuilder
     private func chip(_ tab: CenterTab) -> some View {
-        let selected = model.isSelected(tab: tab)
+        let selected = model.isSelected(tab: tab) && !previewTakesTheCentre
+        // Beside the terminal a preview stays where it is; as a tab it
+        // gives the centre back to the tab pressed.
+        let select = {
+            if !split.isSplit { previews.select(nil) }
+            model.select(tab: tab)
+        }
         switch tab {
         case let .session(item):
             let icon = harnessIcon(for: item)
@@ -110,7 +129,7 @@ struct CenterTabStrip: View {
                 title: model.title(for: tab),
                 selected: selected,
                 closeHelp: "Close the tab (⌘W; the session keeps running)",
-                select: { model.select(tab: tab) },
+                select: select,
                 close: { model.close(tab: tab) },
                 image: icon?.image,
                 imageIsTemplate: icon?.isTemplate ?? false,
@@ -122,10 +141,22 @@ struct CenterTabStrip: View {
                 title: model.title(for: tab),
                 selected: selected,
                 closeHelp: "Close the file tab",
-                select: { model.select(tab: tab) },
+                select: select,
                 close: { model.close(tab: tab) })
                 .dmHelp(path)
         }
+    }
+
+    private func previewChip(_ tab: PreviewTab) -> some View {
+        let shown = split.isSplit || model.selection == nil ? previews.shownTab?.id : previews.selectedTabID
+        return DocumentTabChip(
+            systemImage: "globe",
+            title: tab.title,
+            selected: shown == tab.id,
+            closeHelp: "Close the preview",
+            select: { previews.select(tab.id) },
+            close: { previews.close(tab.id) })
+            .demoClickTarget("tab:preview:\(tab.title)")
     }
 
     private func harnessIcon(for item: SidebarItem) -> HarnessIcon? {

@@ -45,14 +45,6 @@ final class DocumentSplitViewRenderTests: XCTestCase {
         XCTAssertTrue(isBlue(bitmap, x: 330))
     }
 
-    func testAMaximizedPaneCoversTheWholeWidth() throws {
-        let state = split()
-        state.toggleMaximized()
-        let bitmap = try render(state)
-        XCTAssertTrue(isBlue(bitmap, x: 5))
-        XCTAssertTrue(isBlue(bitmap, x: 1000))
-    }
-
     func testWithoutThePaneTheTerminalTakesEverything() throws {
         let bitmap = try render(split(), showsTrailing: false)
         XCTAssertTrue(isRed(bitmap, x: 5))
