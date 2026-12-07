@@ -1,0 +1,39 @@
+Sources/DevmachineApp/AppModel.swift
+  s_18f1c106805a76::t_dcfcab53e7a6f7 1246,1248-1249
+Sources/DevmachineApp/CenterTabStrip.swift
+  s_18f1c106805a76::t_7878328e067c39 17-24,33-36,79-81,88,117-123,132,144,150-161
+Sources/DevmachineApp/ContentView.swift
+  s_18f1c106805a76::t_3506039096c236 303-306,359-360,377-385,390,467-468,487-489,553-566
+Sources/DevmachineApp/DocumentSplitView.swift
+  s_18f1c106805a76::t_87798b0fd12726 11-12,14-18,25,41-42,45-46,48,54-77,80,103-108,110-111
+Sources/DevmachineApp/EndSession.swift
+  s_18f1c106805a76::t_e4a1dcd2b39beb 87-90
+Sources/DevmachineApp/PreviewPaneView.swift
+  s_18f1c106805a76::t_cd440f94027c04 112-113,186-187,189
+Sources/DevmachineApp/PreviewSidebarTab.swift
+  s_18f1c106805a76::t_61ff2db29e9202 178,350,388-390
+Sources/DevmachineApp/PreviewStore.swift
+  s_18f1c106805a76::t_fdd0ede4e687ea 116-119
+Sources/DevmachineApp/SetupPage.swift
+  s_18f1c106805a76::t_6e686133115d34 1413
+Tests/DevmachineAppTests/DocumentSplitStateTests.swift
+  s_18f1c106805a76::t_61740de977948f 67,69-70,73,75,78,81,84-89,91-93,96-99,101-105,108-111,113-117,120-123
+Tests/DevmachineAppTests/PreviewSidebarLookTests.swift
+  s_18f1c106805a76::t_3f0e974223cb2d 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a6f651cbfecb4ffb9696fc36bf59cbe7c181ca79",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
