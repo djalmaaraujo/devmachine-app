@@ -1312,8 +1312,10 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// ⇧⌘↑ and ⇧⌘↓ walk the sessions the sidebar lists, so a workspace
+    /// focus narrows them too.
     private var sessionNavigationItems: [SidebarItem] {
-        sidebarWorkspaces.flatMap { workspace -> [SidebarItem] in
+        WorkspaceFocus.shared.shown(sidebarWorkspaces).flatMap { workspace -> [SidebarItem] in
             guard !workspace.isLocal else {
                 return localSessions.map { SidebarItem.localSession(name: $0.handle, path: $0.path) }
             }

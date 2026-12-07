@@ -160,7 +160,10 @@ struct SidebarTopBlock<Trailing: View>: View {
             // Floating panels list the places on the rail instead.
             if !floats { SidebarNavView() }
             SidebarSectionHeader(title: title, trailing: trailing)
-            if floats && showsGoTo { SidebarSearchField() }
+            if floats && showsGoTo {
+                SidebarSearchField()
+                WorkspaceFocusTags()
+            }
         }
         .padding(.bottom, bottomGap ? m.pt(SidebarHeaderSpacing.blockGap) : 0)
         .modifier(SidebarHeaderTop())

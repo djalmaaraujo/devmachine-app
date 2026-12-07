@@ -14,6 +14,7 @@ struct WorkspacesWidgetView: View {
     @ObservedObject private var readiness = MachineReadinessStore.shared
     @ObservedObject private var machines = MachinesStore.shared
     @ObservedObject private var shares = SessionShareStore.shared
+    @ObservedObject private var focus = WorkspaceFocus.shared
     @State private var dragging: SidebarDragItem?
     @Environment(\.floatingPanels) private var floats
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,12 +37,22 @@ struct WorkspacesWidgetView: View {
     /// Which groups are folded, so floating panels can ease a group open
     /// and shut.
     private var collapsedGroups: [Bool] {
-        model.sidebarWorkspaces.map { model.workspaceCollapse.isCollapsed($0.alias) }
+        listed.map { model.workspaceCollapse.isCollapsed($0.alias) }
     }
+
+    /// The workspaces the list shows: all of them, or the focused ones.
+    private var listed: [Workspace] { focus.shown(model.sidebarWorkspaces) }
+
+    /// The same narrowing, for the cards a machine gets once, under the
+    /// first of its workspaces the sidebar shows.
+    private var listedVisible: [Workspace] { focus.shown(model.visibleWorkspaces) }
 
     private var workspaceList: some View {
         VStack(alignment: .leading, spacing: 1) {
-            ForEach(Array(model.sidebarWorkspaces.enumerated()), id: \.element.id) { index, ws in
+            // Without floating panels the sidebar has no search field to
+            // put the tags under.
+            if !floats { WorkspaceFocusTags() }
+            ForEach(Array(listed.enumerated()), id: \.element.id) { index, ws in
                 if ws.isLocal, AddMachinePrompt.shows(remoteMachines: machines.remoteMachineNames) {
                     AddMachineSidebarButton { model.showPage(.addMachine) }
                         .padding(.horizontal, m.space.md)
@@ -144,7 +155,7 @@ struct WorkspacesWidgetView: View {
         guard !workspace.isLocal, let machine = readiness.machine(forWorkspace: workspace.name),
               readiness.state(for: machine).needsAttention || readiness.prepareStatus(machine) != nil
         else { return nil }
-        let first = model.visibleWorkspaces.first { readiness.machine(forWorkspace: $0.name) == machine }
+        let first = listedVisible.first { readiness.machine(forWorkspace: $0.name) == machine }
         return first?.alias == workspace.alias ? machine : nil
     }
 
@@ -166,11 +177,11 @@ struct WorkspacesWidgetView: View {
     private func pollPauseCard(for workspace: Workspace) -> PollPause? {
         guard let pause = model.pollPauses[workspace.alias] else { return nil }
         if pause.reason == .agentLocked {
-            let first = model.visibleWorkspaces.first { model.pollPauses[$0.alias]?.reason == .agentLocked }
+            let first = listedVisible.first { model.pollPauses[$0.alias]?.reason == .agentLocked }
             return first?.alias == workspace.alias ? pause : nil
         }
         guard pause.reason.coversMachine, let machine = pause.machine else { return pause }
-        let first = model.visibleWorkspaces.first {
+        let first = listedVisible.first {
             let other = model.pollPauses[$0.alias]
             return other?.reason == pause.reason && other?.machine == machine
         }
@@ -183,7 +194,7 @@ struct WorkspacesWidgetView: View {
     private func loginHoldCardMachine(for workspace: Workspace) -> String? {
         guard !workspace.isLocal, model.loginHold(alias: workspace.alias) != nil,
               let machine = model.machine(forAlias: workspace.alias) else { return nil }
-        let first = model.visibleWorkspaces.first { model.machine(forAlias: $0.alias) == machine }
+        let first = listedVisible.first { model.machine(forAlias: $0.alias) == machine }
         return first?.alias == workspace.alias ? machine : nil
     }
 
@@ -192,7 +203,7 @@ struct WorkspacesWidgetView: View {
     /// are still listed: none of them can be opened until it is reviewed.
     private func hostKeyCardMachine(for workspace: Workspace) -> String? {
         guard let machine = hostKeyMachine(for: workspace) else { return nil }
-        let first = model.visibleWorkspaces.first { readiness.machine(forWorkspace: $0.name) == machine }
+        let first = listedVisible.first { readiness.machine(forWorkspace: $0.name) == machine }
         return first?.alias == workspace.alias ? machine : nil
     }
 
@@ -201,13 +212,13 @@ struct WorkspacesWidgetView: View {
     /// sessions are still listed: it is the one thing to do.
     private func loginWaitingCardMachine(for workspace: Workspace) -> String? {
         guard let machine = loginWaitingMachine(for: workspace) else { return nil }
-        let first = model.visibleWorkspaces.first { readiness.machine(forWorkspace: $0.name) == machine }
+        let first = listedVisible.first { readiness.machine(forWorkspace: $0.name) == machine }
         return first?.alias == workspace.alias ? machine : nil
     }
 
     private func loginWaitingMachine(for workspace: Workspace) -> String? {
         guard !workspace.isLocal, let machine = readiness.machine(forWorkspace: workspace.name) else { return nil }
-        let onMachine = model.visibleWorkspaces.filter { readiness.machine(forWorkspace: $0.name) == machine }
+        let onMachine = listedVisible.filter { readiness.machine(forWorkspace: $0.name) == machine }
         return onMachine.contains { model.sessionProblems[$0.alias]?.isLoginWaiting == true } ? machine : nil
     }
 
@@ -215,7 +226,7 @@ struct WorkspacesWidgetView: View {
     /// host key.
     private func hostKeyMachine(for workspace: Workspace) -> String? {
         guard !workspace.isLocal, let machine = readiness.machine(forWorkspace: workspace.name) else { return nil }
-        let onMachine = model.visibleWorkspaces.filter { readiness.machine(forWorkspace: $0.name) == machine }
+        let onMachine = listedVisible.filter { readiness.machine(forWorkspace: $0.name) == machine }
         return onMachine.contains { model.sessionProblems[$0.alias]?.isHostKeyRejected == true } ? machine : nil
     }
 
@@ -269,6 +280,14 @@ struct WorkspacesWidgetView: View {
                         .help("Browse files…")
                     }
 
+                    DMIconButton(
+                        systemImage: "scope", size: 11,
+                        tint: focus.contains(alias) ? Color.dmAccent : Color.dmMuted,
+                        hitSize: DMHitSize.header
+                    ) { withAnimation(.easeOut(duration: 0.18)) { focus.toggle(alias) } }
+                    .help(focus.contains(alias) ? "Take out of the focus" : "Focus: show only this workspace")
+                    .accessibilityLabel(focus.contains(alias) ? "Take \(title) out of the focus" : "Focus on \(title)")
+
                     if let action {
                         newSessionButton(alias: alias, action: action)
                     }
@@ -283,6 +302,7 @@ struct WorkspacesWidgetView: View {
         .contextMenu {
             Button(collapsed ? "Expand" : "Collapse") { model.toggleWorkspaceCollapsed(alias) }
             Divider()
+            Button(focus.contains(alias) ? "Take out of the focus" : "Focus on this workspace") { focus.toggle(alias) }
             Button("Open session grid") { model.openSessionGrid(alias) }
             Button("Browse files…") { openFiles(alias: alias) }
             if alias != Workspace.local.alias, model.hasCaddyMachine {
