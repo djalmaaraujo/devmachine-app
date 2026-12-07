@@ -147,6 +147,33 @@ final class SettingsStore: ObservableObject {
         previewUIFontScale = snapped
     }
 
+    /// One step of the Appearance slider, saved at once: what ⌘+ and ⌘−
+    /// do. An open Settings page shows the new size too, so its Save does
+    /// not put the old one back.
+    func stepUIFontScale(by steps: Int) {
+        guard var next = settings else { return }
+        next.uiFontScale = Self.steppedUIFontScale(effectiveUIFontScale, by: steps)
+        guard next.uiFontScale != settings?.uiFontScale || previewUIFontScale != nil else { return }
+        previewUIFontScale = nil
+        pageDraft?.uiFontScale = next.uiFontScale
+        settings = next
+    }
+
+    func resetUIFontScale() {
+        guard var next = settings else { return }
+        next.uiFontScale = Appearance.defaultUIFontScale
+        previewUIFontScale = nil
+        pageDraft?.uiFontScale = next.uiFontScale
+        settings = next
+    }
+
+    static let uiFontScaleStep = 0.05
+
+    static func steppedUIFontScale(_ scale: Double, by steps: Int) -> Double {
+        let stepsPerUnit = 1 / uiFontScaleStep
+        return Appearance.clampUIFontScale(((scale * stepsPerUnit).rounded() + Double(steps)) / stepsPerUnit)
+    }
+
     func settingsPageDraft(initialSection: SettingsSection) -> SettingsPageDraft {
         if let pageDraft { return pageDraft }
         let fresh = SettingsPageDraft(section: initialSection)

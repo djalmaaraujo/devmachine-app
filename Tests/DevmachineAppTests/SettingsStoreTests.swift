@@ -47,6 +47,47 @@ final class SettingsStoreTests: XCTestCase {
         XCTAssertEqual(store.effectiveUIFontScale, 1.2)
     }
 
+    func testAStepMakesTheTextOneStepBiggerAndSavesIt() {
+        let store = SettingsStore(defaults: defaults, drivesTextSize: true)
+        store.settings = sample
+        store.stepUIFontScale(by: 1)
+        XCTAssertEqual(store.settings?.uiFontScale ?? 0, 1.05, accuracy: 0.0001)
+        XCTAssertEqual(DMFont.scale, 1.05, accuracy: 0.0001)
+        store.stepUIFontScale(by: -2)
+        XCTAssertEqual(store.settings?.uiFontScale ?? 0, 0.95, accuracy: 0.0001)
+    }
+
+    func testAStepStopsAtTheEndsOfTheSlider() {
+        let store = SettingsStore(defaults: defaults)
+        var settings = sample
+        settings.uiFontScale = Appearance.uiFontScaleRange.upperBound
+        store.settings = settings
+        store.stepUIFontScale(by: 1)
+        XCTAssertEqual(store.settings?.uiFontScale, Appearance.uiFontScaleRange.upperBound)
+        settings.uiFontScale = Appearance.uiFontScaleRange.lowerBound
+        store.settings = settings
+        store.stepUIFontScale(by: -1)
+        XCTAssertEqual(store.settings?.uiFontScale, Appearance.uiFontScaleRange.lowerBound)
+    }
+
+    func testAStepStartsFromAPreviewedSizeAndEndsThePreview() {
+        let store = SettingsStore(defaults: defaults)
+        store.settings = sample
+        store.preview(uiFontScale: 1.4)
+        store.stepUIFontScale(by: 1)
+        XCTAssertNil(store.previewUIFontScale)
+        XCTAssertEqual(store.settings?.uiFontScale ?? 0, 1.45, accuracy: 0.0001)
+    }
+
+    func testTheDefaultSizeComesBack() {
+        let store = SettingsStore(defaults: defaults)
+        var settings = sample
+        settings.uiFontScale = 1.3
+        store.settings = settings
+        store.resetUIFontScale()
+        XCTAssertEqual(store.settings?.uiFontScale, Appearance.defaultUIFontScale)
+    }
+
     func testAPreviewedTextSizeWinsOverTheSavedOne() {
         let store = SettingsStore(defaults: defaults, drivesTextSize: true)
         var settings = sample

@@ -299,6 +299,16 @@ struct DevmachineApp: App {
                 }
                 .keyboardShortcut("j", modifiers: .command)
                 Divider()
+                // AppKit takes ⌘= for ⌘+ as well, as in every app that zooms.
+                Button("Bigger Text") { settingsStore.stepUIFontScale(by: 1) }
+                    .keyboardShortcut("+", modifiers: .command)
+                    .disabled(settingsStore.effectiveUIFontScale >= Appearance.uiFontScaleRange.upperBound)
+                Button("Smaller Text") { settingsStore.stepUIFontScale(by: -1) }
+                    .keyboardShortcut("-", modifiers: .command)
+                    .disabled(settingsStore.effectiveUIFontScale <= Appearance.uiFontScaleRange.lowerBound)
+                Button("Default Text Size") { settingsStore.resetUIFontScale() }
+                    .disabled(settingsStore.effectiveUIFontScale == Appearance.defaultUIFontScale)
+                Divider()
                 Button("Find File…") { model.showFileSearch.toggle() }
                     .keyboardShortcut("p", modifiers: .command)
                 Button("Command Palette…") { model.showCommandPalette.toggle() }
