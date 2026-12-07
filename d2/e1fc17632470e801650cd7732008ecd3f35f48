@@ -1,0 +1,21 @@
+Sources/DevmachineApp/ContentView.swift
+  s_18f1c106805a76::t_ba5a754dd69135 290,742-758
+Tests/DevmachineAppTests/ClosableColumnTests.swift
+  s_18f1c106805a76::t_55a818d28f702f 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d2e1fc17632470e801650cd7732008ecd3f35f48",
+  "prompts": {},
+  "sessions": {
+    "s_18f1c106805a76": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e4db45-66e0-4b27-8e39-a5dbbe1efb9d",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
