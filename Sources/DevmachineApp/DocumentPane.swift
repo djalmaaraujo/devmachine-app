@@ -2,58 +2,25 @@ import SwiftUI
 import AppKit
 import DevmachineCore
 
-/// The pane beside the terminal: the preview tabs, each a tab in one strip,
-/// the way an editor keeps a browser next to a shell. A file is not here:
-/// its tab is in the strip over the terminal and shows in its place.
+/// The pane beside the terminal, for a preview the person chose to split
+/// off: the way an editor keeps a browser next to a shell. Its tab is in
+/// the strip over the terminal, with the sessions and files.
 struct DocumentPane: View {
-    @Environment(\.dmMetrics) private var m
     @ObservedObject private var previews = PreviewStore.shared
 
-    static func isVisible(previewTabs: Int) -> Bool {
-        previewTabs > 0
-    }
-
     var body: some View {
-        VStack(spacing: 0) {
-            strip
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        }
-        .background(Color.dmSidebarBg)
-        .dmThemed()
-    }
-
-    /// With no tab selected the last one opened shows, so the pane is never
-    /// an empty strip.
-    private var shownTab: PreviewTab? {
-        previews.selectedTab ?? previews.tabs.last
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(Color.dmSidebarBg)
+            .dmThemed()
     }
 
     @ViewBuilder
     private var content: some View {
-        if let tab = shownTab {
+        if let tab = previews.shownTab {
             PreviewPaneView(tab: tab)
                 .id(tab.id)
         }
-    }
-
-    /// A plain row, not a horizontal `ScrollView`: hit-tested in the running
-    /// app, a click on a tab's close mark inside the scroll view landed on its
-    /// clip view and never reached the button. Long titles shorten instead.
-    private var strip: some View {
-        HStack(spacing: m.space.xxs) {
-            ForEach(previews.tabs) { tab in
-                DocumentTabChip(
-                    systemImage: "globe",
-                    title: tab.title,
-                    selected: shownTab?.id == tab.id,
-                    closeHelp: "Close the preview",
-                    select: { previews.select(tab.id) },
-                    close: { previews.close(tab.id) })
-            }
-            Spacer(minLength: 0)
-        }
-        .background(Color.dmSidebarBg)
     }
 }
 
@@ -72,6 +39,7 @@ struct DocumentTabChip: View {
     var imageIsTemplate = false
     var iconColor = Color.dmLink
     @State private var hovering = false
+    @Environment(\.floatingPanels) private var floats
 
     static let maxTitleLength = 36
 
@@ -102,7 +70,11 @@ struct DocumentTabChip: View {
                 .help(closeHelp)
                 .padding(.trailing, m.space.xs)
         }
-        .background(selected ? Color.dmContentBg : (hovering ? Color.dmHover : Color.clear))
+        // With floating panels the tabs sit in a rounded group: a square
+        // fill under the pointer ran past the group's corner.
+        .background(
+            selected ? Color.dmContentBg : (hovering ? Color.dmHover : Color.clear),
+            in: RoundedRectangle(cornerRadius: floats ? max(m.radius.pill - m.pt(3), 0) : 0, style: .continuous))
         .onHover { hovering = $0 }
         .onMiddleClick(while: hovering, perform: close)
     }
