@@ -8,6 +8,8 @@ enum AppPage: Hashable {
     case scheduled
     /// The pull requests as a list beside the one picked; floating panels only.
     case pullRequests
+    /// A web app's screen, by the app's id. A board app is a page of Home.
+    case app(String)
     case sessionGrid([SessionRef])
     /// The Add machine wizard.
     case addMachine

@@ -48,6 +48,7 @@ enum PaletteAction: Equatable {
     case toggleDetached(DetachedPlace)
     case showHome(HomePage)
     case newHome
+    case openApp(String)
     case moveDetached(DetachedPlace)
     case sendFile(TerminalKind)
     case endSession
@@ -110,6 +111,7 @@ struct PaletteContext {
     var activePage: AppPage?
     var detached: Set<DetachedPlace> = []
     var homePages: [HomePage] = [.first]
+    var apps: [AppEntry] = []
     var currentHome: HomePage = .first
     var cliUpdate: CLIUpdateNotice?
     var previewTargets: [PalettePreviewGroup] = []

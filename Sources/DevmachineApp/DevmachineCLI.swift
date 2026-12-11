@@ -807,6 +807,17 @@ struct DevmachineCLI: Sendable {
         return Data(result.stdout.utf8)
     }
 
+    /// `apps list --format json`: the places the rail shows after its own.
+    /// Nil from a CLI that has no `apps` command yet, which is not an
+    /// error: the rail then has only the built-in places.
+    func appsList() throws -> Data? {
+        let result = try runner.runCapturing(
+            executable: executable, args: ["apps", "list", "--format", "json"], environment: environment())
+        if result.exitCode != 0, result.stderr.contains("unknown command \"apps\"") { return nil }
+        try requireSuccess(result)
+        return Data(result.stdout.utf8)
+    }
+
     /// The tmux sessions of every named workspace in one call. A workspace
     /// that could not be listed carries its `error`; the call itself fails
     /// only when the CLI cannot run it at all.
