@@ -239,6 +239,7 @@ struct ContentView: View {
                     .environmentObject(model)
             }
         }
+        .modifier(ProjectNameSheetHost(model: model))
         .sheet(item: $model.pendingShare) { request in
             ShareFlowSheet(request: request, shares: shares, onClose: { model.pendingShare = nil })
         }

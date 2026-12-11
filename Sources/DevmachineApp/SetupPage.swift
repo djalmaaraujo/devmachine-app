@@ -135,6 +135,7 @@ struct SetupPage: View {
             harnessIconStyle: form.harnessIconStyle,
             showsSessionTabs: form.showsSessionTabs,
             floatingPanels: form.floatingPanels,
+            sidebarGrouping: form.sidebarGrouping,
             hiddenWorkspaces: form.hiddenWorkspaces,
             autoConnectWorkspaces: settingsStore.settings?.autoConnectWorkspaces ?? [],
             enabledHarnesses: form.enabledHarnesses,
@@ -475,6 +476,9 @@ struct SetupPage: View {
                         + "colour shows between them. Off, the columns stay joined edge to edge.",
                     isOn: $form.floatingPanels)
             }
+            DMSettingsGroup("Sidebar") {
+                DMSettingRow("Group sessions by", hint: form.sidebarGrouping.help) { sidebarGroupingPicker }
+            }
             DMSettingsGroup("Home background") { backgroundChoices }
             DMSettingsGroup("Home") { homeLayoutBlock }
             DMSettingsGroup("Sidebar and Context tab") {
@@ -564,6 +568,17 @@ struct SetupPage: View {
         VStack(alignment: .leading, spacing: m.pt(28)) {
             subsection("Theme") { ThemeSettingsView(selected: $form.appTheme, store: ThemeStore.shared) }
             subsection("Panels") { floatingPanelsToggle }
+            subsection("Sidebar") {
+                VStack(alignment: .leading, spacing: m.space.sm) {
+                    HStack(spacing: m.space.lg) {
+                        Text(verbatim: "Group sessions by")
+                            .font(.dm(12))
+                            .foregroundStyle(Color.dmInk.opacity(0.85))
+                        sidebarGroupingPicker.controlSize(.small)
+                    }
+                    note(form.sidebarGrouping.help)
+                }
+            }
             wallpaperBlock
             subsection("Home") { homeLayoutBlock }
             subsection("Sidebar and Context tab") { stackResetBlock(DefaultStackBoard.surfaces, hint: StackBoardCopy.resetHint) }
@@ -1243,6 +1258,25 @@ struct SetupPage: View {
         }
     }
 
+    /// Saved as it is picked: the sidebar beside the page regroups at once.
+    private var sidebarGroupingPicker: some View {
+        Picker("", selection: Binding(
+            get: { form.sidebarGrouping },
+            set: { grouping in
+                form.sidebarGrouping = grouping
+                settingsStore.setSidebarGrouping(grouping)
+                model.settings?.sidebarGrouping = grouping
+            })
+        ) {
+            ForEach(SidebarGrouping.allCases, id: \.self) { grouping in
+                Text(verbatim: grouping.title).tag(grouping)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .fixedSize()
+    }
+
     private var floatingPanelsToggle: some View {
         VStack(alignment: .leading, spacing: m.space.sm) {
             Toggle(isOn: $form.floatingPanels) {
@@ -1777,6 +1811,7 @@ struct SetupPage: View {
             form.harnessIconStyle = current.harnessIconStyle
             form.showsSessionTabs = current.showsSessionTabs
             form.floatingPanels = current.floatingPanels
+            form.sidebarGrouping = current.sidebarGrouping
             form.linkOpening = current.linkOpening
             form.hiddenWorkspaces = current.hiddenWorkspaces
             form.operatorProgram = current.operatorProgram

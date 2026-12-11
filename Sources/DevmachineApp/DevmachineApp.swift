@@ -64,6 +64,7 @@ struct DevmachineApp: App {
         let providers: [any HarnessUsageProvider]
         if DemoMode.isActive {
             providers = DemoData.usageProviders
+            SidebarGroupingDemo.seedMachines()
         } else {
             let settings = SettingsStore.shared.settings ?? .empty
             providers = facade.usageRegistrations(for: settings).map(\.provider)

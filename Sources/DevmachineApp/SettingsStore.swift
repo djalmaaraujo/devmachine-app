@@ -102,6 +102,7 @@ final class SettingsStore: ObservableObject {
         persists = !DemoMode.isActive
         guard persists else {
             settings = DemoData.settings
+            if let grouping = SidebarGroupingDemo.grouping { settings?.sidebarGrouping = grouping }
             return
         }
         guard let data = defaults.data(forKey: Self.key) else { return }
@@ -184,6 +185,15 @@ final class SettingsStore: ObservableObject {
         pageDraft?.terminalFontSize = next.terminalFontSize
         settings = next
         if drivesTextSize { TerminalRegistry.shared.applyTerminalFontSize() }
+    }
+
+    /// The Appearance picker's choice, saved at once: the sidebar regroups
+    /// while Settings is still open, and Save keeps it.
+    func setSidebarGrouping(_ grouping: SidebarGrouping) {
+        pageDraft?.sidebarGrouping = grouping
+        guard var next = settings, next.sidebarGrouping != grouping else { return }
+        next.sidebarGrouping = grouping
+        settings = next
     }
 
     static let uiFontScaleStep = 0.05

@@ -496,6 +496,7 @@ final class AppModel: ObservableObject {
         localSessionHarnesses[multiplexerName] = nil
         localSessionNames[handle] = nil
         updateSidebarOrder { $0.removeSession(handle, in: Workspace.local.alias) }
+        sidebarProjects.remove([SessionTurns.key(alias: Workspace.local.alias, session: handle)])
         dropTabs(of: .localSession(name: s.handle, path: s.path))
         if selection == .localSession(name: s.handle, path: s.path) { selection = nil }
     }
@@ -642,6 +643,10 @@ final class AppModel: ObservableObject {
     @Published var pendingCustomCommandAlias: String? = nil
     @Published var pendingRename: (alias: String, old: String)? = nil
     @Published var pendingLocalRename: (handle: String, current: String)? = nil
+    /// The project the sidebar asked to name: a new one, or one to rename.
+    @Published var pendingProjectName: ProjectNameRequest? = nil
+    /// The sidebar's projects; tests stand in.
+    var sidebarProjects = SidebarProjectsStore.shared
     @Published var pendingBulkDelete: [SessionRef]? = nil
     /// The session ⌘W or the sidebar asked to end, waiting for a confirm.
     @Published var pendingEndSession: SessionEndRequest? = nil
@@ -1825,6 +1830,7 @@ final class AppModel: ObservableObject {
         justDeleted[ref] = Date()
         justCreated[ref] = nil
         updateSidebarOrder { $0.removeSession(ref.name, in: ref.alias) }
+        sidebarProjects.remove([SessionTurns.key(alias: ref.alias, session: ref.name)])
         if sessionsByAlias[ref.alias]?.contains(where: { $0.name == ref.name }) == true {
             sessionsByAlias[ref.alias]?.removeAll { $0.name == ref.name }
             dropMissingSessions(alias: ref.alias, present: sessionsByAlias[ref.alias] ?? [])
@@ -1895,6 +1901,9 @@ final class AppModel: ObservableObject {
                     self.sessionsByAlias[alias]?[i] = TmuxSession(
                         name: clean, windows: session.windows, harnesses: session.harnesses)
                 }
+                // With the list's own rename, so the row never leaves its project.
+                self.sidebarProjects.replace(
+                    SessionTurns.key(alias: alias, session: old), with: SessionTurns.key(alias: alias, session: clean))
                 self.refresh(alias: alias)
                 // The old client is still attached to the renamed tmux session;
                 // drop it so the new name mounts as the only client.

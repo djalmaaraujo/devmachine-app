@@ -120,6 +120,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// On for a Mac that never chose: settings saved before the look existed
     /// carry no value.
     public static let floatingPanelsDefault = true
+    /// How the sidebar gathers its sessions: by workspace, as it always did,
+    /// by the person's own projects, or by machine.
+    public var sidebarGrouping: SidebarGrouping
     /// Workspaces left out of the sidebar, by ssh alias. A list of what to
     /// hide, not of what to show: a workspace added to `~/.ssh/config` later
     /// appears on its own, which is what you want from a machine that gains
@@ -201,6 +204,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         harnessIconStyle: HarnessIconStyle = .color,
         showsSessionTabs: Bool = false,
         floatingPanels: Bool = AppSettings.floatingPanelsDefault,
+        sidebarGrouping: SidebarGrouping = .workspaces,
         hiddenWorkspaces: [String] = [],
         autoConnectWorkspaces: [String] = [],
         workspaceAliases: [String: String] = [:],
@@ -236,6 +240,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.harnessIconStyle = harnessIconStyle
         self.showsSessionTabs = showsSessionTabs
         self.floatingPanels = floatingPanels
+        self.sidebarGrouping = sidebarGrouping
         self.hiddenWorkspaces = hiddenWorkspaces
         self.autoConnectWorkspaces = autoConnectWorkspaces
         self.workspaceAliases = workspaceAliases
@@ -265,7 +270,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case showsBusySpinner, showsBranch, showsSessionAge, showsAttention
         case hiddenWorkspaces, autoConnectWorkspaces, workspaceAliases, enabledHarnesses, localSessionProgram, remoteSessionProgram
         case workspaceSessionPrograms, newSessionProgram, linkOpening
-        case operatorProgram, operatorSessionEnabled, chats
+        case operatorProgram, operatorSessionEnabled, chats, sidebarGrouping
     }
 
     public init(from decoder: Decoder) throws {
@@ -303,6 +308,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         harnessIconStyle = (try? values.decodeIfPresent(HarnessIconStyle.self, forKey: .harnessIconStyle)) ?? .color
         showsSessionTabs = try values.decodeIfPresent(Bool.self, forKey: .showsSessionTabs) ?? false
         floatingPanels = try values.decodeIfPresent(Bool.self, forKey: .floatingPanels) ?? Self.floatingPanelsDefault
+        // A grouping a newer app saved reads as the default, not as no settings.
+        sidebarGrouping = (try? values.decodeIfPresent(SidebarGrouping.self, forKey: .sidebarGrouping)) ?? .workspaces
         linkOpening = (try? values.decodeIfPresent(LinkOpening.self, forKey: .linkOpening)) ?? .defaultBrowser
         operatorProgram = try? values.decodeIfPresent(SessionLaunchChoice.self, forKey: .operatorProgram)
         operatorSessionEnabled = (try? values.decodeIfPresent(Bool.self, forKey: .operatorSessionEnabled)) ?? true
@@ -370,6 +377,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try values.encode(harnessIconStyle, forKey: .harnessIconStyle)
         try values.encode(showsSessionTabs, forKey: .showsSessionTabs)
         try values.encode(floatingPanels, forKey: .floatingPanels)
+        try values.encode(sidebarGrouping, forKey: .sidebarGrouping)
         try values.encode(hiddenWorkspaces, forKey: .hiddenWorkspaces)
         try values.encode(autoConnectWorkspaces, forKey: .autoConnectWorkspaces)
         try values.encode(workspaceAliases, forKey: .workspaceAliases)

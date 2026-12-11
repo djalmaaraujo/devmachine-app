@@ -54,7 +54,8 @@ comments, commit messages, screenshots or assets.
   approvals, `ArgvBuilder`, `devmachine run`, schedules, session and web
   widgets, catalog, placements).
 - `docs/claude/widgets.md` — sidebar widget stacks (`sidebar.yml`,
-  `context-sidebar.yml`, context keys, git probe, who runs when); the menubar
+  `context-sidebar.yml`, context keys, git probe, who runs when); grouping
+  the session list (`SidebarGrouping`, projects, machines); the menubar
   boards; choosing and editing widgets (`choice` inputs, overrides, the
   editor, permission modes); package providers and third-party widgets
   (trust, catalog, hashes).
