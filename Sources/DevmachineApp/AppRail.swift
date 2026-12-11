@@ -86,6 +86,7 @@ struct AppRail: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var apps = AppCatalogStore.shared
     @ObservedObject private var homeBoard = HomeBoardController.shared
+    @ObservedObject private var favicons = AppFaviconStore.shared
     @Namespace private var marker
     @State private var lastSession: SidebarItem?
 
@@ -95,9 +96,18 @@ struct AppRail: View {
             // closed sidebar parks it here.
             Color.clear.frame(height: max(titlebarHeight, m.pt(28)) + m.space.md
                 + (model.sidebarCollapsed ? m.pt(SidebarTogglePlacement.hit + SidebarTogglePlacement.railGap) : 0))
-            ForEach(Place.top(pullRequests: model.pullRequestsEnabled), id: \.self) { item($0) }
-            ForEach(apps.rail) { appItem($0) }
-            Spacer(minLength: m.space.lg)
+            // The places scroll once the apps no longer fit above the bottom
+            // group, which stays where it is.
+            ScrollView(.vertical) {
+                VStack(spacing: m.space.xs) {
+                    ForEach(Place.top(pullRequests: model.pullRequestsEnabled), id: \.self) { item($0) }
+                    ForEach(apps.rail) { appItem($0) }
+                    RailAddButton { model.appSheet = .add }
+                }
+                .padding(.bottom, m.space.lg)
+            }
+            .scrollIndicators(.never)
+            .padding(.bottom, m.space.md)
             ForEach(Place.bottom(publishes: model.hasCaddyMachine), id: \.self) { item($0) }
             Color.clear.frame(height: m.space.md)
         }
@@ -158,7 +168,7 @@ struct AppRail: View {
         let selected = current == place
         let waits = place == .sessions && model.codeNeedsAttention && !selected
         return RailItem(
-            title: place.title, systemImage: place.systemImage, selected: selected, waits: waits,
+            title: place.title, icon: .symbol(place.systemImage), selected: selected, waits: waits,
             marker: marker
         ) { select(place) }
         .dmHelp(place.shortcut.map { "\(place.title) (\($0))" } ?? place.title)
@@ -176,9 +186,10 @@ extension AppRail {
         let selected = selection == .app(app.id)
         let help = app.sourceLabel.isEmpty ? app.title : "\(app.title): \(app.sourceLabel)"
         return RailItem(
-            title: app.title, systemImage: AppPlaces.symbol(for: app), selected: selected, waits: false,
+            title: app.title, icon: AppPlaces.icon(for: app, favicons: favicons), selected: selected, waits: false,
             marker: marker
         ) { model.openApp(app) }
+        .contextMenu { AppContextMenu(app: app) }
         .dmHelp(help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)
@@ -221,9 +232,60 @@ enum AppPlaces {
     }
 }
 
+/// What a right click on an app offers, on the rail and in the sidebar's
+/// list. A package's app is the package's file, so it is neither edited nor
+/// removed here.
+struct AppContextMenu: View {
+    @EnvironmentObject private var model: AppModel
+    let app: AppEntry
+
+    var body: some View {
+        Button("Open") { model.openApp(app) }
+        Divider()
+        if app.package.isEmpty {
+            Button("Edit\u{2026}") { model.appSheet = .edit(app) }
+            Button("Remove\u{2026}", role: .destructive) { model.appSheet = .remove(app) }
+        } else {
+            Text(verbatim: "From the package \(app.package)")
+        }
+        Divider()
+        Button("Add App\u{2026}") { model.appSheet = .add }
+    }
+}
+
+/// The slot after the last place: empty until the pointer is over it, then
+/// a plus that adds an app.
+private struct RailAddButton: View {
+    let action: () -> Void
+    @Environment(\.dmMetrics) private var m
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: m.radius.card, style: .continuous)
+        Image(systemName: "plus")
+            .font(.dm(14, weight: .medium))
+            .foregroundStyle(Color.dmRowText)
+            .frame(width: m.pt(54), height: m.pt(40))
+            .background { shape.fill(Color.dmHover) }
+            .opacity(hovering || DemoApps.showsAddButton ? 1 : 0)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .onTapGesture(perform: action)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovering)
+            .dmHelp("Add an app")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Add an app")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+            .demoClickTarget("rail:add-app")
+    }
+}
+
 private struct RailItem: View {
     let title: String
-    let systemImage: String
+    let icon: RailIcon
     let selected: Bool
     let waits: Bool
     let marker: Namespace.ID
@@ -235,8 +297,7 @@ private struct RailItem: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: m.radius.card, style: .continuous)
         VStack(spacing: m.pt(3)) {
-            Image(systemName: systemImage)
-                .font(.dm(15, weight: .regular))
+            RailIconView(icon: icon, selected: selected)
                 .frame(height: m.pt(22), alignment: .bottom)
                 .overlay(alignment: .topTrailing) {
                     if waits {

@@ -12,8 +12,9 @@ final class AppCatalogTests: XCTestCase {
     func testTheCLIsListDecodesInRailOrder() throws {
         let catalog = try golden()
         XCTAssertEqual(catalog.format, AppCatalog.format)
-        XCTAssertEqual(catalog.apps.map(\.id), ["acme-desk/status", "chat", "acme-desk/console"])
-        XCTAssertEqual(catalog.onRail.map(\.title), ["Chat", "Console"])
+        XCTAssertEqual(catalog.apps.map(\.id), ["acme-desk/status", "chat", "acme-desk/console", "notes"])
+        XCTAssertEqual(catalog.onRail.map(\.title), ["Chat", "Console", "Team Notes"])
+        XCTAssertEqual(catalog.apps.last?.icon, "")
         XCTAssertEqual(catalog.problems.map(\.message), [
             "screen is missing: write screen: {kind: web, url: https://example.com}",
         ])

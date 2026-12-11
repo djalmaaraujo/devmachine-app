@@ -76,7 +76,7 @@ enum DemoSnapshots {
              "packages-update-toast-running", "packages-update-toast-done", "packages-update-toast-failed",
              "update-dialog-steps":
             return .panel
-        case _ where DemoHostKey.handles(screenID):
+        case _ where DemoHostKey.handles(screenID), _ where DemoApps.sheets.contains(screenID):
             return .panel
         case _ where DemoChats.panelScreens.contains(screenID):
             return .panel
@@ -695,6 +695,10 @@ enum DemoSnapshots {
             case "install-cli", "install-cli-running", "install-cli-failed":
                 view = await installCLIView(screen.id, environment: environment)
             #endif
+            case _ where DemoApps.sheets.contains(screen.id):
+                view = standaloneView(
+                    DemoApps.sheet(screen.id, model: environment.model), fittingSize: NSSize(width: 520, height: 560))
+                try? await Task.sleep(nanoseconds: 300_000_000)
             default:
                 window.displayIfNeeded()
                 SnapshotChrome.measure(window)

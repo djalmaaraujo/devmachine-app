@@ -61,15 +61,17 @@ final class AppPlacesTests: XCTestCase {
         var context = PaletteContext()
         context.apps = [webApp("chat"), webApp("docs", rail: false)]
         let commands = CommandRegistry.appCommands(context)
-        XCTAssertEqual(commands.map(\.id), ["go.app.chat", "go.app.docs"])
-        XCTAssertEqual(commands.map(\.action), [.openApp("chat"), .openApp("docs")])
+        XCTAssertEqual(commands.map(\.id), ["go.app.chat", "go.app.docs", "action.add-app"])
+        XCTAssertEqual(commands.map(\.action), [.openApp("chat"), .openApp("docs"), .addApp])
         XCTAssertNotNil(CommandRegistry.commands(in: context).first { $0.id == "go.app.docs" })
     }
 
     func testTheWalkOpensTheRailAWebAppABoardAndTheSidebarsList() {
         XCTAssertEqual(
             DemoSnapshots.walk(environment: ["DEVMACHINE_DEMO_WALK": "apps"]).map(\.id),
-            ["apps-rail", "apps-web", "apps-board", "apps-back-to-web", "apps-sidebar-nav"])
+            ["apps-rail", "apps-web", "apps-board", "apps-back-to-web", "apps-sidebar-nav", "apps-add-hover",
+             "apps-overflow", "apps-add", "apps-add-symbol", "apps-add-custom", "apps-add-operator-off",
+             "apps-edit", "apps-remove"])
     }
 }
 
@@ -313,5 +315,208 @@ final class AppWebViewsTests: XCTestCase {
         session.page.webView.stopLoading()
         session.page.reload()
         XCTAssertTrue(session.page.webView.isLoading)
+    }
+}
+
+private final class FakeSite: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pages: [String: Data] = [:]
+    private var asked: [String] = []
+
+    func serve(_ address: String, _ data: Data) { lock.withLock { pages[address] = data } }
+    func clear() { lock.withLock { pages = [:] } }
+    var requests: [String] { lock.withLock { asked } }
+
+    var fetcher: AppFaviconStore.Fetcher {
+        AppFaviconStore.Fetcher { [self] url in
+            lock.withLock {
+                asked.append(url.absoluteString)
+                return pages[url.absoluteString]
+            }
+        }
+    }
+}
+
+private final class Clock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = Date(timeIntervalSince1970: 1_800_000_000)
+    var now: Date { lock.withLock { value } }
+    func advance(_ seconds: TimeInterval) { lock.withLock { value += seconds } }
+}
+
+@MainActor
+final class AppFaviconStoreTests: XCTestCase {
+    private let site = FakeSite()
+    private let clock = Clock()
+    private var folder: URL!
+    private let page = URL(string: "https://chat.example.com/")!
+
+    override func setUp() async throws {
+        folder = FileManager.default.temporaryDirectory.appendingPathComponent("favicons-\(UUID().uuidString)")
+    }
+
+    override func tearDown() async throws {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    private func store() -> AppFaviconStore {
+        let clock = self.clock
+        return AppFaviconStore(folder: folder, fetcher: site.fetcher, now: { clock.now })
+    }
+
+    private func picture(_ side: Int = 16) -> Data {
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            NSColor.systemOrange.setFill()
+            rect.fill()
+            return true
+        }
+        return NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+    }
+
+    private func key() -> String { AppFavicon.key(for: page) }
+
+    func testAskingNeverWaitsAndTheIconArrivesLater() async {
+        site.serve("https://chat.example.com/", Data("<link rel=\"icon\" href=\"/i.png\">".utf8))
+        site.serve("https://chat.example.com/i.png", picture())
+        let store = store()
+        XCTAssertNil(store.image(for: page))
+        XCTAssertNil(store.image(for: page))
+        let deadline = Date().addingTimeInterval(5)
+        while store.images[key()] == nil, Date() < deadline { try? await Task.sleep(nanoseconds: 10_000_000) }
+        XCTAssertNotNil(store.image(for: page))
+        XCTAssertEqual(site.requests, ["https://chat.example.com/", "https://chat.example.com/i.png"])
+    }
+
+    func testTheIconIsKeptOnDiskAndTheSiteIsNotAskedAgainForAWeek() async {
+        site.serve("https://chat.example.com/favicon.ico", picture())
+        await store().refresh(key: key(), page: page)
+        let asked = site.requests.count
+
+        let next = store()
+        await next.refresh(key: key(), page: page)
+        XCTAssertNotNil(next.images[key()])
+        XCTAssertEqual(site.requests.count, asked)
+
+        clock.advance(AppFavicon.freshFor + 1)
+        await next.refresh(key: key(), page: page)
+        XCTAssertGreaterThan(site.requests.count, asked)
+    }
+
+    func testASiteWithNoIconIsLeftAloneForADayAndAnOldIconSurvivesAFailedRefresh() async {
+        let store = store()
+        await store.refresh(key: key(), page: page)
+        XCTAssertNil(store.images[key()])
+        let asked = site.requests.count
+        await store.refresh(key: key(), page: page)
+        XCTAssertEqual(site.requests.count, asked)
+
+        clock.advance(AppFavicon.retryAfter + 1)
+        site.serve("https://chat.example.com/favicon.ico", picture())
+        await store.refresh(key: key(), page: page)
+        XCTAssertNotNil(store.images[key()])
+
+        clock.advance(AppFavicon.freshFor + 1)
+        site.clear()
+        await store.refresh(key: key(), page: page)
+        XCTAssertNotNil(store.images[key()])
+    }
+
+    func testTwoSitesAskedAtLaunchBothFindTheIndex() async {
+        let other = URL(string: "https://docs.example.com/")!
+        site.serve("https://chat.example.com/favicon.ico", picture())
+        site.serve("https://docs.example.com/favicon.ico", picture())
+        let first = store()
+        await first.refresh(key: key(), page: page)
+        await first.refresh(key: AppFavicon.key(for: other), page: other)
+        let asked = site.requests.count
+
+        let next = store()
+        let chatKey = key(), chatPage = page
+        let one = Task { await next.refresh(key: chatKey, page: chatPage) }
+        let two = Task { await next.refresh(key: AppFavicon.key(for: other), page: other) }
+        await one.value
+        await two.value
+        XCTAssertEqual(site.requests.count, asked)
+    }
+
+    func testBytesThatAreNotAPictureAreNotAnIcon() async {
+        site.serve("https://chat.example.com/favicon.ico", Data("<html>not found</html>".utf8))
+        let store = store()
+        await store.refresh(key: key(), page: page)
+        XCTAssertNil(store.images[key()])
+        XCTAssertNil(AppFaviconStore.png(from: Data("nope".utf8)))
+        XCTAssertNotNil(AppFaviconStore.png(from: picture(48)))
+    }
+
+    func testThePickedSymbolWinsThenTheSiteIconThenTheInitials() async {
+        site.serve("https://chat.example.com/favicon.ico", picture())
+        let store = store()
+        let auto = AppEntry(id: "chat", title: "Team Chat", icon: "", screen: .web(url: page, profile: UUID()))
+        XCTAssertEqual(AppPlaces.icon(for: auto, favicons: store), .initials("TC"))
+        await store.refresh(key: key(), page: page)
+        guard case .image = AppPlaces.icon(for: auto, favicons: store) else { return XCTFail("no site icon") }
+
+        let picked = AppEntry(id: "chat", title: "Team Chat", icon: "globe", screen: .web(url: page, profile: UUID()))
+        XCTAssertEqual(AppPlaces.icon(for: picked, favicons: store), .symbol("globe"))
+        let odd = AppEntry(id: "chat", title: "Team Chat", icon: "no.such.symbol.anywhere", screen: .web(url: page, profile: UUID()))
+        XCTAssertEqual(AppPlaces.icon(for: odd, favicons: store), .initials("TC"))
+        let board = AppEntry(
+            id: "notes", title: "Notes", icon: "",
+            screen: .board(page: "notes", board: "/config/boards/home/notes.yml", defaultBoard: nil))
+        XCTAssertEqual(AppPlaces.icon(for: board, favicons: store), .initials("No"))
+    }
+}
+
+private final class Runs: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [[String]] = []
+    var refusal: String?
+    var all: [[String]] { lock.withLock { values } }
+    func run(_ arguments: [String]) throws {
+        lock.withLock { values.append(arguments) }
+        if let refusal { throw DevmachineCLIError.commandFailed(refusal) }
+    }
+}
+
+@MainActor
+final class AppEditingTests: XCTestCase {
+    private func model() -> AppModel { AppModel(store: SessionStore(runner: BlockingRunner(output: ""))) }
+
+    func testAWriteGoesThroughTheCLIAndSaysWhatItRefused() async {
+        let model = model()
+        let runs = Runs()
+        model.appCommand = { try runs.run($0) }
+        let refusal = await model.runAppCommand(["apps", "add", "chat", "--url", "https://chat.example.com"])
+        XCTAssertNil(refusal)
+        XCTAssertEqual(runs.all, [["apps", "add", "chat", "--url", "https://chat.example.com"]])
+
+        runs.refusal = "there is already an app named chat"
+        let second = await model.runAppCommand(["apps", "add", "chat", "--url", "https://chat.example.com"])
+        XCTAssertEqual(second, "there is already an app named chat")
+    }
+
+    func testWithTheOperatorTurnedOffNothingIsHandedOver() {
+        let model = model()
+        model.settings = AppSettings(
+            opsRepoPath: "/Users/alice/.config/devmachine", hostAlias: "devmachine", publicIP: "203.0.113.10",
+            baseDomain: "example.com", operatorSessionEnabled: false)
+        var copied: [String] = []
+        XCTAssertFalse(model.askOperator("make me an app", copy: { copied.append($0) }))
+        XCTAssertNil(model.selection)
+        XCTAssertTrue(copied.isEmpty)
+    }
+
+    func testThePaletteAndTheRailOpenTheAddDialog() {
+        var context = PaletteContext()
+        context.apps = []
+        let add = CommandRegistry.appCommands(context).first { $0.id == "action.add-app" }
+        XCTAssertEqual(add?.action, .addApp)
+        XCTAssertEqual(AppSheet.add.id, "add")
+        XCTAssertNotEqual(AppSheet.edit(webApp("chat")).id, AppSheet.remove(webApp("chat")).id)
+    }
+
+    func testRemovingSaysWhatGoesWithIt() {
+        XCTAssertTrue(AppRemoveSheet.message(for: webApp("chat")).contains("cookies and storage are deleted"))
+        XCTAssertTrue(AppRemoveSheet.message(for: boardApp("status", page: "status")).contains("page of Home stays"))
     }
 }
