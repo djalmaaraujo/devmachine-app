@@ -1,0 +1,55 @@
+CLAUDE.md
+  s_b7f9e2e780479f::t_256aae13593ab0 89-90
+Sources/DevmachineApp/AppModel.swift
+  s_b7f9e2e780479f::t_a7468fa6fa9511 354
+Sources/DevmachineApp/Apps/AppCatalogStore.swift
+  s_b7f9e2e780479f::t_1a39fc7ce271f2 129
+Sources/DevmachineApp/Apps/AppScreenView.swift
+  s_b7f9e2e780479f::t_18239f46289628 13-16,35-40
+Sources/DevmachineApp/Apps/AppViewsScreen.swift
+  s_b7f9e2e780479f::t_c99874c1c72015 1-431
+Sources/DevmachineApp/Apps/AppViewsSheets.swift
+  s_b7f9e2e780479f::t_a05f5ad668c755 1-293
+Sources/DevmachineApp/Apps/AppViewsStore.swift
+  s_b7f9e2e780479f::t_f9a03a98cfcd60 1-575
+Sources/DevmachineApp/Apps/DemoHub.swift
+  s_b7f9e2e780479f::t_63f5e07a841a97 1-57
+Sources/DevmachineApp/Apps/DemoViews.swift
+  s_b7f9e2e780479f::t_566d2191a85fb5 1-143
+Sources/DevmachineApp/DemoSnapshots.swift
+  s_b7f9e2e780479f::t_cb58bccef06ec2 79-80,509,700-703,820-821
+Sources/DevmachineApp/DevmachineCLI.swift
+  s_b7f9e2e780479f::t_ab4cb1bac91510 831-844
+Sources/DevmachineCore/Apps/AppCatalog.swift
+  s_b7f9e2e780479f::t_d7ea04d01125e4 11-12,34-40,45,60-62,71,95-97,99-104
+Sources/DevmachineCore/Apps/AppJSON.swift
+  s_b7f9e2e780479f::t_d20f18703bf8e0 1-157
+Sources/DevmachineCore/Apps/AppViews.swift
+  s_b7f9e2e780479f::t_3aa9c3a3cb6dec 1-391
+Tests/DevmachineAppTests/AppViewsStoreTests.swift
+  s_b7f9e2e780479f::t_10eb1a5d8ecab3 1-272
+Tests/DevmachineCoreTests/Apps/AppViewsTests.swift
+  s_b7f9e2e780479f::t_34a68b0ae8d098 1-145
+Tests/DevmachineCoreTests/Fixtures/apps-list-format-1.json
+  s_b7f9e2e780479f::t_5f912d773efd8f 45-46,68-69,91-92
+Tests/DevmachineCoreTests/Fixtures/apps-list-views-1.json
+  s_b7f9e2e780479f::t_1c1b524e8ba8eb 1-443
+docs/claude/apps.md
+  s_b7f9e2e780479f::t_7751d584936fe6 136-199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4987bd5c0abe310d786c32dd68226e3d12444a1c",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
