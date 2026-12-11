@@ -828,6 +828,20 @@ struct DevmachineCLI: Sendable {
         try requireSuccess(result)
     }
 
+    /// `apps data` and `apps run` for a views screen: one JSON object in on
+    /// the command's input, one out. The input holds what a form sent, a
+    /// secret included, so it never becomes an argument.
+    func appsCall(_ arguments: [String], input: Data) throws -> Data {
+        let result = try runner.runCapturing(
+            executable: executable, args: ["apps"] + arguments, environment: environment(), input: input,
+            onBytesWritten: nil)
+        if result.exitCode != 0, result.stderr.contains("unknown command") {
+            throw DevmachineCLIError.needsNewerCLI("apps " + (arguments.first ?? ""))
+        }
+        try requireSuccess(result)
+        return Data(result.stdout.utf8)
+    }
+
     /// The tmux sessions of every named workspace in one call. A workspace
     /// that could not be listed carries its `error`; the call itself fails
     /// only when the CLI cannot run it at all.
