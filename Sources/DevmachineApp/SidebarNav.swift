@@ -103,6 +103,7 @@ struct SidebarNavView: View {
             trailing: nil,
             tap: { model.openApp(app) }
         )
+        .contextMenu { AppContextMenu(app: app) }
         .dmHelp(app.sourceLabel.isEmpty ? app.title : "\(app.title): \(app.sourceLabel)")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(app.title)

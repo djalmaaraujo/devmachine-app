@@ -49,6 +49,7 @@ enum PaletteAction: Equatable {
     case showHome(HomePage)
     case newHome
     case openApp(String)
+    case addApp
     case moveDetached(DetachedPlace)
     case sendFile(TerminalKind)
     case endSession

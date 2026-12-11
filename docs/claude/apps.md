@@ -40,9 +40,53 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **One place is lit at a time** (`AppPlaces.selection`). A web app is lit
   on its page. A board app is lit while Home shows its page, and Home is
   then not; pressing Home there goes back to the first page.
-- **An icon macOS does not have draws the screen kind's own**
-  (`AppPlaces.symbol`): the CLI checks how a symbol name is written, not that
-  it exists.
+- **The rail scrolls its places, never the bottom group.** The built-in
+  places, the apps and the plus are in one `ScrollView`; Stats, Publish and
+  Settings stay put under it.
+
+## Icons (`RailIcon`, `AppPlaces.icon`, `AppFaviconStore`)
+- **`icon` is an SF Symbol somebody picked, or empty.** Empty means the app
+  finds its own: a web app shows its site's favicon, and until one is there,
+  or for a board, a tile with the title's initials (`AppInitials`). A picked
+  symbol wins over the favicon; a name macOS does not have draws the tile.
+  The CLI writes no `icon` key for an app that picked none.
+- **The rail never waits for the network.** `AppFaviconStore.image(for:)`
+  answers at once with what is in memory and starts the rest in a task: the
+  PNG on disk first (`Application Support/Devmachine/app-icons/`, one file
+  per scheme, host and port), then the site. The page is read for
+  `<link rel="icon">` and `apple-touch-icon` (`AppFavicon.candidates`,
+  Core), `/favicon.ico` last, on an ephemeral `URLSession` with no cookies:
+  it never touches the app's own login. An icon is asked for again after a
+  week, a site with none after a day, and a failed refresh keeps the old
+  icon. Nothing is fetched under XCTest, nor in demo mode unless
+  `DEVMACHINE_DEMO_APP_URL` points the demo at a page of its own.
+- **A row and ⌘K take only a symbol** (`AppPlaces.symbol`,
+  `fallbackSymbol`): with floating panels off, and in the palette, an app
+  with no picked symbol shows its screen kind's own.
+
+## Adding, editing and removing (`AppSheet`, `AppFormSheet`, `AppDraft`)
+- **The app writes through `devmachine apps add|edit|remove`, never the
+  files** (`AppModel.runAppCommand`, `DevmachineCLI.apps`). `AppDraft`
+  (Core) turns the form into the arguments: the name is a slug of the title
+  with a number when taken, `https://` is assumed, an edit sends only what
+  changed, and `--icon ""` goes back to the app's own icon. What the CLI
+  refuses is shown in the dialog. The list is read again after each write.
+- **The plus is the slot after the last place on the rail**, drawn only
+  under the pointer (`RailAddButton`); ⌘K has "Add App…" too, which is the
+  way in with floating panels off. A right click on an app, on the rail or
+  in the sidebar's list, offers Open, Edit and Remove (`AppContextMenu`).
+  A package's app is the package's file: its menu says so and offers
+  neither.
+- **A custom app goes to the Operator** (`AppModel.askOperator`,
+  `OperatorAsk.plan`, `HarnessPrompt.newApp`). The request is typed at its
+  prompt, not sent, when the Operator is up; it is the first message when
+  the Operator starts on a saved coding agent that takes one; otherwise it
+  goes to the clipboard, a toast says so, and the Operator opens the usual
+  way. With `operatorSessionEnabled` off the dialog says so and the button
+  is off.
+- The dialogs are mounted by `AppSheetPresenter` on `ContentView` in
+  `DevmachineApp`, not in `ContentView`'s own chain, which the type checker
+  no longer gets through with one more modifier.
 
 ## Web apps
 - **`AppPage.app(id)` is a page like any other**, drawn by `AppScreenView`.
@@ -102,7 +146,9 @@ holds the rules that apply everywhere; this file is binding for its area.
 - `DEVMACHINE_DEMO_WALK=apps` (`DemoApps`): `220` Home with two apps on the
   rail, `221` the web app, `222` the package's board as a page of Home,
   `223` the web app again (not reloaded), `224` the same with floating panels
-  off. `DEVMACHINE_DEMO_APP_URL=<url>` points the web app at a page that
+  off, `225` the plus under the pointer, `226` more apps than fit, and
+  `227`–`232` the dialogs, each drawn alone (add, a picked symbol, custom,
+  custom with the Operator off, edit, remove). `DEVMACHINE_DEMO_APP_URL=<url>` points the web app at a page that
   answers, and `DEVMACHINE_DEMO_APP_FORGET=1` removes its data store first:
   with a local server that sets a cookie, two runs show the cookie outliving
   a launch and a third, with FORGET, shows it gone.

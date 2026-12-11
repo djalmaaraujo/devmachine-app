@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import DevmachineCore
 
 extension DemoData {
@@ -13,8 +14,7 @@ extension DemoData {
             ?? URL(string: "https://chat.example.com")!
         return AppCatalog(apps: [
             AppEntry(
-                id: "chat", title: "Chat", summary: "The team chat, signed in once",
-                icon: "bubble.left.and.text.bubble.right", order: 10,
+                id: "chat", title: "Chat", summary: "The team chat, signed in once", icon: "", order: 10,
                 screen: .web(url: chat, profile: chatAppProfile)),
             AppEntry(
                 id: "acme-desk/status", package: "acme-desk", title: "Status", icon: "waveform.path.ecg", order: 20,
@@ -24,11 +24,29 @@ extension DemoData {
                     board: DemoMode.boardsFolder + "/boards/home/acme-desk-status.yml",
                     defaultBoard: DemoApps.shippedBoard)),
             AppEntry(
+                id: "team-notes", title: "Team Notes", icon: "", order: 30,
+                screen: .board(
+                    page: "team-notes", board: DemoMode.boardsFolder + "/boards/home/team-notes.yml",
+                    defaultBoard: nil)),
+            AppEntry(
                 id: "docs", title: "Docs", icon: "book", rail: false,
                 screen: .web(
                     url: URL(string: "https://docs.example.com")!,
                     profile: UUID(uuidString: "5E4D3C2B-1A0F-4E9D-8C7B-6A5F4E3D2C1B")!)),
         ])
+    }
+
+    /// More apps than the rail has room for, to check that it scrolls.
+    static var manyApps: AppCatalog {
+        let names = ["Mail", "Calendar", "Tickets", "Wiki", "Builds", "Metrics", "Logs", "Billing", "Design",
+                     "Support", "Roadmap", "Releases", "On Call", "Incidents"]
+        return AppCatalog(apps: appCatalog.apps + names.enumerated().map { index, name in
+            AppEntry(
+                id: HomePages.slug(name), title: name, icon: "", order: 100 + index,
+                screen: .board(
+                    page: HomePages.slug(name), board: DemoMode.boardsFolder + "/boards/home/\(HomePages.slug(name)).yml",
+                    defaultBoard: nil))
+        })
     }
 }
 
@@ -45,7 +63,48 @@ enum DemoApps {
         DemoSnapshots.Screen(id: "apps-board", fileName: "222-apps-board.png", settleNanoseconds: 1_200_000_000),
         DemoSnapshots.Screen(id: "apps-back-to-web", fileName: "223-apps-back-to-web.png", settleNanoseconds: 700_000_000),
         DemoSnapshots.Screen(id: "apps-sidebar-nav", fileName: "224-apps-sidebar-nav.png", settleNanoseconds: 700_000_000),
+        DemoSnapshots.Screen(id: "apps-add-hover", fileName: "225-apps-add-hover.png", settleNanoseconds: 700_000_000),
+        DemoSnapshots.Screen(id: "apps-overflow", fileName: "226-apps-overflow.png", settleNanoseconds: 900_000_000),
+        DemoSnapshots.Screen(id: "apps-add", fileName: "227-apps-add.png", settleNanoseconds: 300_000_000),
+        DemoSnapshots.Screen(id: "apps-add-symbol", fileName: "228-apps-add-symbol.png", settleNanoseconds: 300_000_000),
+        DemoSnapshots.Screen(id: "apps-add-custom", fileName: "229-apps-add-custom.png", settleNanoseconds: 300_000_000),
+        DemoSnapshots.Screen(
+            id: "apps-add-operator-off", fileName: "230-apps-add-operator-off.png", settleNanoseconds: 300_000_000),
+        DemoSnapshots.Screen(id: "apps-edit", fileName: "231-apps-edit.png", settleNanoseconds: 300_000_000),
+        DemoSnapshots.Screen(id: "apps-remove", fileName: "232-apps-remove.png", settleNanoseconds: 300_000_000),
     ]
+
+    /// The dialogs, each drawn alone: a sheet is a window of its own, which
+    /// a capture of the main window never sees.
+    static let sheets: Set<String> = [
+        "apps-add", "apps-add-symbol", "apps-add-custom", "apps-add-operator-off", "apps-edit", "apps-remove",
+    ]
+
+    @ViewBuilder
+    static func sheet(_ id: String, model: AppModel) -> some View {
+        let chat = AppCatalogStore.shared.app("chat") ?? DemoData.appCatalog.apps[0]
+        Group {
+            switch id {
+            case "apps-add-symbol":
+                AppFormSheet(
+                    editing: nil, onClose: {},
+                    draft: AppDraft(title: "Tickets", address: "tickets.example.com", icon: "calendar"))
+            case "apps-add-custom", "apps-add-operator-off":
+                AppFormSheet(editing: nil, onClose: {}, kind: .custom)
+            case "apps-edit":
+                AppFormSheet(editing: chat, onClose: {})
+            case "apps-remove":
+                AppRemoveSheet(app: chat, onClose: {})
+            default:
+                AppFormSheet(
+                    editing: nil, onClose: {}, draft: AppDraft(title: "Team Notes", address: "notes.example.com"))
+            }
+        }
+        .environmentObject(model)
+    }
+
+    /// A capture has no pointer, so the walk shows the rail's plus itself.
+    static var showsAddButton = false
 
     static func handles(_ id: String) -> Bool { screens.contains { $0.id == id } }
 
@@ -91,6 +150,20 @@ enum DemoApps {
             settingsStore.settings = settings
             model.settings = settings
             open("acme-desk/status")
+        case "apps-add-hover", "apps-overflow":
+            guard var settings = settingsStore.settings else { return }
+            settings.floatingPanels = true
+            settingsStore.settings = settings
+            model.settings = settings
+            showsAddButton = true
+            if id == "apps-overflow" { apps.pin(DemoData.manyApps) }
+            model.goHome()
+            HomeBoardController.shared.show(.first)
+        case "apps-add-operator-off":
+            guard var settings = settingsStore.settings else { return }
+            settings.operatorSessionEnabled = false
+            settingsStore.settings = settings
+            model.settings = settings
         default:
             break
         }

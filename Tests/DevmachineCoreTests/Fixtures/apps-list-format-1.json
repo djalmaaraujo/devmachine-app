@@ -65,6 +65,27 @@
       },
       "available": true,
       "unavailable_reason": ""
+    },
+    {
+      "id": "notes",
+      "package": "",
+      "app": "notes",
+      "title": "Team Notes",
+      "summary": "",
+      "icon": "",
+      "rail": true,
+      "order": 30,
+      "origin": "config",
+      "trust": "local",
+      "version": "",
+      "path": "/config/apps/notes.yml",
+      "screen": {
+        "kind": "web",
+        "url": "https://notes.example.com",
+        "profile": "5e4d3c2b-1a0f-4e9d-8c7b-6a5f4e3d2c1b"
+      },
+      "available": true,
+      "unavailable_reason": ""
     }
   ],
   "problems": [

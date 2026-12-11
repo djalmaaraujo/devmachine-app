@@ -134,6 +134,7 @@ struct DevmachineApp: App {
         // can reliably bring it to front via openWindow(id: "main").
         Window("Devmachine", id: "main") {
             ContentView()
+                .modifier(AppSheetPresenter())
                 .environmentObject(model)
                 .environmentObject(model.jobs)
                 .environmentObject(filesStore)
