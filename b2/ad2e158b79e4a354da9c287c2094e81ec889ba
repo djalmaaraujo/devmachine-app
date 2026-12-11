@@ -1,0 +1,29 @@
+Sources/DevmachineApp/Apps/AppViewsSheets.swift
+  s_b7f9e2e780479f::t_afd03a12a99376 25-27,44,282
+Sources/DevmachineApp/Apps/AppViewsStore.swift
+  s_b7f9e2e780479f::t_5252970b47bf69 56-59,111-112,365-367,371,382,403,446-448,451,486,507,521-522,524-534,541,550-561,572-580,584
+Sources/DevmachineCore/Apps/AppJSON.swift
+  s_b7f9e2e780479f::t_cc79928ac731b9 105-106
+Sources/DevmachineCore/Apps/AppViews.swift
+  s_b7f9e2e780479f::t_5de0d4567535b4 374-375
+Tests/DevmachineAppTests/AppViewsStoreTests.swift
+  s_b7f9e2e780479f::t_737fb6ea546d2c 252,285-322
+Tests/DevmachineCoreTests/Apps/AppViewsTests.swift
+  s_b7f9e2e780479f::t_2d6091c497240d 135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b2ad2e158b79e4a354da9c287c2094e81ec889ba",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
