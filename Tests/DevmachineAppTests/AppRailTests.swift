@@ -25,8 +25,13 @@ final class AppRailTests: XCTestCase {
     }
 
     func testPullRequestsComeAfterAllInOneInTheTopGroup() {
-        XCTAssertEqual(AppRail.Place.top, [.home, .sessions, .chats, .schedule, .focus, .pullRequests])
+        XCTAssertEqual(
+            AppRail.Place.top(pullRequests: true), [.home, .sessions, .chats, .schedule, .focus, .pullRequests])
         XCTAssertEqual(AppRail.Place.pullRequests.title, "PRs")
+    }
+
+    func testPullRequestsLeaveTheRailWhenTurnedOff() {
+        XCTAssertEqual(AppRail.Place.top(pullRequests: false), [.home, .sessions, .chats, .schedule, .focus])
     }
 
     func testPublishIsListedOnlyWithAMachineThatPublishes() {

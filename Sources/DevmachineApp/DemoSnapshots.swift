@@ -212,6 +212,17 @@ enum DemoSnapshots {
         Screen(id: "operator-chooser-again", fileName: "204-operator-chooser-again.png", settleNanoseconds: 700_000_000),
     ]
 
+    /// The Pull requests walk (`DEVMACHINE_DEMO_WALK=pull-requests-place`):
+    /// Settings → General with the Pull requests switch on, then off, where
+    /// the rail has no PRs, then Home with it off.
+    static let pullRequestsPlaceScreens: [Screen] = [
+        Screen(id: "pull-requests-general", fileName: "210-pull-requests-general.png", settleNanoseconds: 500_000_000),
+        Screen(
+            id: "pull-requests-general-off", fileName: "211-pull-requests-general-off.png",
+            settleNanoseconds: 500_000_000),
+        Screen(id: "pull-requests-off-home", fileName: "212-pull-requests-off-home.png", settleNanoseconds: 700_000_000),
+    ]
+
     /// The harness icon walk (`DEVMACHINE_DEMO_WALK=harness-icons`): acme's
     /// session grid with Settings → Coding agents → "Show coding agent icon" on.
     static let harnessIconScreens: [Screen] = [
@@ -492,6 +503,7 @@ enum DemoSnapshots {
         case "packages": return packagesScreens
         case "host-key": return DemoHostKey.screens
         case "operator": return operatorScreens
+        case "pull-requests-place": return pullRequestsPlaceScreens
         #if DEBUG
         case "machines": return DemoAddMachine.screens
         case "machines-map": return DemoMachinesMap.screens
@@ -794,6 +806,8 @@ enum DemoSnapshots {
         case "operator-chooser", "operator-general", "operator-general-off", "operator-harnesses",
              "operator-chooser-again":
             prepareOperator(screen.id, model: model, settingsStore: environment.settingsStore)
+        case "pull-requests-general", "pull-requests-general-off", "pull-requests-off-home":
+            preparePullRequestsPlace(screen.id, model: model, settingsStore: environment.settingsStore)
         case "subdomains-sites":
             subdomainsInitialTab = .sites
             model.showPage(.subdomains)
@@ -917,6 +931,19 @@ enum DemoSnapshots {
             model.showPage(.subdomains)
         default:
             break
+        }
+    }
+
+    private static func preparePullRequestsPlace(_ id: String, model: AppModel, settingsStore: SettingsStore) {
+        guard var settings = settingsStore.settings else { return }
+        settings.pullRequestsEnabled = id == "pull-requests-general"
+        settingsStore.settings = settings
+        model.settings = settings
+        if id == "pull-requests-off-home" {
+            model.goHome()
+        } else {
+            setupInitialSection = .general
+            model.showPage(.setup)
         }
     }
 

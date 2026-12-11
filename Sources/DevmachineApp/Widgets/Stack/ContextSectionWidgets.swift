@@ -333,7 +333,7 @@ struct ContextSectionWidgetView: View {
     /// lists every open one and not only this session's.
     @ViewBuilder
     private var pullRequestsLabel: some View {
-        if floats {
+        if floats, model.pullRequestsEnabled {
             sectionLabel("PULL REQUESTS")
                 .contentShape(Rectangle())
                 .onTapGesture { model.showPage(.pullRequests) }

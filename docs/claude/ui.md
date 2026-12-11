@@ -21,6 +21,14 @@ When the owner asks for a feature or "a page", he wants something that loads
   sidebar's gear, the palette, menus and every remedy button set it. The Add
   machine wizard opened from Settings → Machines closes back there
   (`AppModel.closeAddMachine`); opened from anywhere else it just closes.
+- **Settings → General → Enable Pull requests page** (`pullRequestsEnabled`,
+  on by default and for older settings). Off drops PRs from the rail
+  (`AppRail.Place.top(pullRequests:)`), `AppModel.showPage(.pullRequests)`
+  does nothing, back and forward skip the page, and the Context tab's "PULL
+  REQUESTS" title stops opening it. The Context tab's section and the menu
+  bar's tab are boards of their own and stay. Demo walk
+  `DEVMACHINE_DEMO_WALK=pull-requests-place`: `210`/`211` General with the
+  switch on and off, `212` Home with the rail without PRs.
 - Create a new `Window` ONLY when the owner explicitly asks for a separate window.
   Existing exception: the **Files** window is contextual per-workspace (opened
   from the sidebar folder button) and stays a window for now.

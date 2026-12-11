@@ -52,6 +52,7 @@ final class SettingsPageDraft: ObservableObject {
     @Published var workspaceSessionPrograms: [String: SessionLaunchChoice] = [:]
     @Published var operatorProgram: SessionLaunchChoice?
     @Published var operatorSessionEnabled = true
+    @Published var pullRequestsEnabled = true
     @Published var chats = ChatSettings.default
     @Published var chatConfig = ChatCLIConfig()
     @Published var harnessErrors: [HarnessID: String] = [:]
