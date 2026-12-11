@@ -132,7 +132,7 @@ final class AppViewsTests: XCTestCase {
         let made = try JSONDecoder().decode(AppViewResult.self, from: Data(
             #"{"ok": true, "refresh": ["keys"], "url": "https://example.com/signin", "result": {"title": "Your new key", "fields": [{"title": "Key", "value": "k", "copy": true, "secret": true}]}}"#.utf8))
         XCTAssertTrue(made.ok)
-        XCTAssertEqual(made.result?.fields.first?.secret, true)
+        XCTAssertEqual(made.result?.fields?.first?.secret, true)
         XCTAssertEqual(made.webURL?.host, "example.com")
         let refused = try JSONDecoder().decode(AppViewResult.self, from: Data(#"{"ok": false, "errors": {"label": "taken"}, "url": "file:///etc/passwd"}"#.utf8))
         XCTAssertEqual(refused.errors, ["label": "taken"])

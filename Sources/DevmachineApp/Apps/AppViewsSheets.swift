@@ -22,7 +22,9 @@ struct AppViewFormSheet: View {
                     step(session)
                 }
                 if let failure = session.failure {
-                    DMBanner(message: failure, tint: Color.dmDanger, lineLimit: 4) { EmptyView() }
+                    DMBanner(message: failure, tint: Color.dmDanger, lineLimit: 4) {
+                        if session.unread { DMButton("Try again", variant: .outline, size: .small, action: store.retryStep) }
+                    }
                 }
             } footerLeading: {
                 if session.index > 0, session.phase == .editing {
@@ -39,7 +41,7 @@ struct AppViewFormSheet: View {
                         variant: session.isLast && session.form.submit.isDestructive ? .danger : .primary,
                         isLoading: session.phase == .submitting, action: store.advance)
                         .keyboardShortcut(.defaultAction)
-                        .disabled(session.phase != .editing || session.loadingStep)
+                        .disabled(session.phase != .editing || session.loadingStep || session.unread)
                 }
             }
         }
@@ -277,7 +279,7 @@ struct AppViewResultSheet: View {
 
     var body: some View {
         DMDialogShell(systemImage: "checkmark.seal", tone: .success, title: shown.title, subtitle: shown.note, onClose: onClose) {
-            AppViewLines(lines: shown.fields, item: .object([:]), onCopy: { value in
+            AppViewLines(lines: shown.fields ?? [], item: .object([:]), onCopy: { value in
                 AppModel.copyToClipboard(value)
                 copied = value
             })

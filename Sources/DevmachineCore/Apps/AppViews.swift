@@ -371,7 +371,8 @@ public struct AppViewResult: Equatable, Sendable, Decodable {
     public struct Shown: Equatable, Sendable, Decodable {
         public var title: String
         public var note: String?
-        public var fields: [AppViews.Line]
+        /// Nil from a command that only had a title and a note to show.
+        public var fields: [AppViews.Line]?
     }
 
     public init(ok: Bool, message: String? = nil, errors: [String: String]? = nil) {
