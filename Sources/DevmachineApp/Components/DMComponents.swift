@@ -94,6 +94,8 @@ struct DMRowBackground: View {
 /// list of workspaces can be told apart at a glance.
 struct DMInitialTile: View {
     let name: String
+    /// A smaller tile, for a row that names its workspace beside its own marks.
+    var compact = false
     @Environment(\.dmMetrics) private var m
 
     /// The tints a tile takes, in the order a name picks from.
@@ -109,10 +111,11 @@ struct DMInitialTile: View {
 
     var body: some View {
         let tint = Self.tints[Self.tintIndex(for: name, count: Self.tints.count)]
+        let side = compact ? m.pt(DMIconSize.sessionGlyphLine) : m.size(DMHitSize.compact).width
         Text(verbatim: String(name.prefix(1)).uppercased())
-            .font(.dm(10, weight: .bold))
+            .font(.dm(compact ? 9 : 10, weight: .bold))
             .foregroundStyle(Color.dmInk.opacity(0.9))
-            .frame(width: m.size(DMHitSize.compact).width, height: m.size(DMHitSize.compact).height)
+            .frame(width: side, height: compact ? side : m.size(DMHitSize.compact).height)
             .background(tint.opacity(0.28), in: RoundedRectangle(cornerRadius: m.radius.keyCap, style: .continuous))
             .accessibilityHidden(true)
     }

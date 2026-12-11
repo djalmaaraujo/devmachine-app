@@ -227,47 +227,77 @@ final class SidebarGroupsTests: XCTestCase {
         return projects
     }
 
-    func testAProjectDrawsItsSessionsThatAreListedInItsOwnOrder() {
-        let result = SidebarGroups.projectSections(
-            projects(), shown: ["acme", "beta", "gamma", "local"], present: ["acme/web", "local/claude", "acme/api"])
-        XCTAssertEqual(result.map(\.project.id), ["one", "two"])
-        XCTAssertEqual(result[0].keys, ["acme/web", "local/claude"])
-        XCTAssertEqual(result[1].keys, [])
+    private let listed = [
+        SidebarWorkspaceSessions(alias: "acme", keys: ["acme/web", "acme/api"]),
+        SidebarWorkspaceSessions(alias: "beta", keys: ["beta/api", "beta/web"]),
+        SidebarWorkspaceSessions(alias: "gamma", keys: ["gamma/api"]),
+        SidebarWorkspaceSessions(alias: "local", keys: ["local/Operator", "local/claude"]),
+    ]
+
+    func testWithNoProjectEverySessionIsUnderAllInWorkspaceThenSessionOrder() {
+        let flat = SidebarGroups.flat(SidebarProjects(), workspaces: listed)
+        XCTAssertEqual(flat.all, [
+            "acme/web", "acme/api", "beta/api", "beta/web", "gamma/api", "local/Operator", "local/claude",
+        ])
+        XCTAssertTrue(flat.projects.isEmpty)
     }
 
-    func testASessionThatIsNotListedStaysAssigned() {
+    func testAProjectListsItsOwnSessionsInItsOrderThenItsWorkspacesSessions() {
+        let flat = SidebarGroups.flat(projects(), workspaces: listed)
+        XCTAssertEqual(flat.projects.map(\.project.id), ["one", "two"])
+        XCTAssertEqual(flat.projects[0].keys, ["beta/api", "acme/web", "local/claude"])
+        // gamma before acme: the project's order of workspaces.
+        XCTAssertEqual(flat.projects[1].keys, ["gamma/api", "acme/api"])
+    }
+
+    func testAllHoldsOnlyWhatIsInNoProject() {
+        XCTAssertEqual(SidebarGroups.flat(projects(), workspaces: listed).all, ["beta/web", "local/Operator"])
+    }
+
+    func testASessionOfItsOwnWinsOverItsWorkspacesProject() {
+        // acme is in "two" as a whole; acme/web went to "one" by itself.
+        let flat = SidebarGroups.flat(projects(), workspaces: listed)
+        XCTAssertTrue(flat.projects[0].keys.contains("acme/web"))
+        XCTAssertFalse(flat.projects[1].keys.contains("acme/web"))
+    }
+
+    func testEverySessionIsDrawnExactlyOnce() {
+        let flat = SidebarGroups.flat(projects(), workspaces: listed)
+        let drawn = flat.all + flat.projects.flatMap(\.keys)
+        XCTAssertEqual(drawn.sorted(), listed.flatMap(\.keys).sorted())
+    }
+
+    func testANewSessionInAProjectsWorkspaceLandsInTheProject() {
+        var more = listed
+        more[2] = SidebarWorkspaceSessions(alias: "gamma", keys: ["gamma/api", "gamma/new"])
+        XCTAssertEqual(SidebarGroups.flat(projects(), workspaces: more).projects[1].keys, ["gamma/api", "gamma/new", "acme/api"])
+    }
+
+    func testWhatIsNotListedIsNotDrawnAndStaysAssigned() {
         let all = projects()
-        let result = SidebarGroups.projectSections(all, shown: ["acme"], present: [])
-        XCTAssertEqual(result[0].keys, [])
+        // Only beta is listed: the focus, or the others offline.
+        let flat = SidebarGroups.flat(all, workspaces: [listed[1]])
+        XCTAssertEqual(flat.all, ["beta/web"])
+        XCTAssertEqual(flat.projects[0].keys, ["beta/api"])
+        XCTAssertEqual(flat.projects[1].keys, [])
         XCTAssertEqual(all.sessions(of: "one"), ["beta/api", "acme/web", "local/claude"])
-    }
-
-    func testAProjectDrawsItsWorkspacesTheSidebarShows() {
-        let all = projects()
-        let result = SidebarGroups.projectSections(all, shown: ["acme", "beta"], present: [])
-        XCTAssertEqual(result[1].workspaces, ["acme"])
-        // gamma is gone from the list, not from the project.
         XCTAssertEqual(all.workspaces(of: "two"), ["gamma", "acme"])
     }
 
     func testAProjectWithNothingToDrawIsStillASection() {
         var empty = SidebarProjects()
         empty.add(name: "Storefront", id: "one")
-        let result = SidebarGroups.projectSections(empty, shown: ["acme"], present: ["acme/web"])
-        XCTAssertEqual(result.count, 1)
-        XCTAssertEqual(result[0].keys, [])
-        XCTAssertEqual(result[0].workspaces, [])
+        let flat = SidebarGroups.flat(empty, workspaces: listed)
+        XCTAssertEqual(flat.projects.map(\.keys), [[]])
     }
 
-    func testTheWorkspacesInNoProjectAreLeftInTheirOwnOrder() {
-        XCTAssertEqual(
-            SidebarGroups.unassignedWorkspaces(["local", "acme", "beta", "gamma"], in: projects()), ["local", "beta"])
-        XCTAssertEqual(SidebarGroups.unassignedWorkspaces(["acme", "beta"], in: SidebarProjects()), ["acme", "beta"])
-    }
-
-    func testAWorkspaceGroupLeavesOutTheSessionsPutInAProjectByThemselves() {
-        // acme is in a project as a whole; acme/web went to another by itself.
-        XCTAssertEqual(SidebarGroups.unassigned(["acme/web", "acme/api", "beta/api"], in: projects()), ["acme/api"])
+    func testAllIsEmptyWhenEverythingIsInAProject() {
+        var all = SidebarProjects()
+        all.add(name: "Storefront", id: "one")
+        all.moveWorkspaces(["acme", "beta", "gamma", "local"], to: "one")
+        let flat = SidebarGroups.flat(all, workspaces: listed)
+        XCTAssertEqual(flat.all, [])
+        XCTAssertEqual(flat.projects[0].keys.count, 7)
     }
 }
 

@@ -39,6 +39,7 @@ struct WorkspacesWidgetView: View {
     /// and shut.
     private var collapsedGroups: [Bool] {
         listed.map { model.workspaceCollapse.isCollapsed($0.alias) }
+            + (grouping == .projects ? [SidebarProjectRow.allCollapseKey] : []).map(model.workspaceCollapse.isCollapsed)
             + (grouping == .projects ? projects.projects.projects : []).map {
                 model.workspaceCollapse.isCollapsed(SidebarProjectRow.collapseKey($0.id))
             }
@@ -94,42 +95,21 @@ struct WorkspacesWidgetView: View {
         }
     }
 
-    /// The person's projects, then the workspaces that are in none. A
-    /// session put in a project by itself is drawn there only.
+    /// One flat list with no workspace headers: what asks for something,
+    /// then "All" (the sessions in no project), then each project. Every
+    /// row names its workspace.
     @ViewBuilder
     private var projectSections: some View {
         let store = projects.projects
         let entries = projectEntries
-        let aliases = listed.map(\.alias)
-        let sections = SidebarGroups.projectSections(store, shown: aliases, present: Set(entries.keys))
-        let shows: (String) -> Bool = { store.project(of: $0) == nil }
+        let flat = SidebarGroups.flat(store, workspaces: flatWorkspaces)
         NewProjectSidebarButton(showsHelp: store.isEmpty) { model.pendingProjectName = .new() }
-        ForEach(sections, id: \.project.id) { section in
-            let folded = model.workspaceCollapse.isCollapsed(SidebarProjectRow.collapseKey(section.project.id))
-            projectHeader(section, entries: entries, shows: shows, folded: folded)
-            if !folded {
-                ForEach(section.keys, id: \.self) { key in
-                    switch entries[key] {
-                    case let .remote(ws, session): sessionRow(alias: ws.alias, session: session, place: ws.name)
-                    case let .local(session): localSessionRow(session: session, place: Workspace.local.name)
-                    case nil: EmptyView()
-                    }
-                }
-            }
-            // A folded project folds its workspaces' sessions; their
-            // headers stay, with any card that asks for something.
-            ForEach(Array(section.workspaces.enumerated()), id: \.element) { index, alias in
-                if let ws = listed.first(where: { $0.alias == alias }) {
-                    workspaceGroup(ws, index: index, shows: shows, folded: folded)
-                }
-            }
+        ForEach(Array(listed.enumerated()), id: \.element.id) { index, ws in
+            workspaceNotices(ws, index: index)
         }
-        let rest = SidebarGroups.unassignedWorkspaces(aliases, in: store)
-        if !store.isEmpty, !rest.isEmpty {
-            SidebarGroupLabel(text: "Not in a project", systemImage: "tray")
-        }
-        ForEach(Array(listed.filter { rest.contains($0.alias) }.enumerated()), id: \.element.id) { index, ws in
-            workspaceGroup(ws, index: index, shows: shows)
+        flatSection(nil, keys: flat.all, entries: entries)
+        ForEach(flat.projects, id: \.project.id) { section in
+            flatSection(section.project, keys: section.keys, entries: entries)
         }
     }
 
@@ -138,8 +118,20 @@ struct WorkspacesWidgetView: View {
         case local(LocalSession)
     }
 
-    /// Every session listed right now in a workspace the sidebar shows, by
-    /// key. A project draws the ones it names; the rest of its keys wait.
+    /// The listed workspaces whose sessions are drawn, with their keys. One
+    /// that waits for its first sync draws none, as under its own header.
+    private var flatWorkspaces: [SidebarWorkspaceSessions] {
+        listed.filter { $0.isLocal || (firstSyncActivity(for: $0) == nil && firstSyncMachine(for: $0) == nil) }
+            .map { SidebarWorkspaceSessions(alias: $0.alias, keys: sessionKeys(in: $0.alias)) }
+    }
+
+    private func sessionKeys(in alias: String) -> [String] {
+        alias == Workspace.local.alias
+            ? model.localSessions.map { SessionTurns.key(alias: alias, session: $0.handle) }
+            : model.sessions(in: alias).map { SessionTurns.key(alias: alias, session: $0.name) }
+    }
+
+    /// Every session listed right now in a workspace the sidebar shows, by key.
     private var projectEntries: [String: ProjectEntry] {
         var entries: [String: ProjectEntry] = [:]
         for ws in listed {
@@ -156,52 +148,127 @@ struct WorkspacesWidgetView: View {
         return entries
     }
 
-    private func projectHeader(
-        _ section: SidebarProjectSection, entries: [String: ProjectEntry], shows: @escaping (String) -> Bool,
-        folded: Bool
-    ) -> some View {
-        let project = section.project
-        let collapseKey = SidebarProjectRow.collapseKey(project.id)
-        let own: [SessionIndicators?] = section.keys.compactMap { key in
+    /// "All" (`project` nil) or one project: its header, then its sessions
+    /// as flat rows.
+    @ViewBuilder
+    private func flatSection(_ project: SidebarProject?, keys: [String], entries: [String: ProjectEntry]) -> some View {
+        let collapseKey = project.map { SidebarProjectRow.collapseKey($0.id) } ?? SidebarProjectRow.allCollapseKey
+        let folded = model.workspaceCollapse.isCollapsed(collapseKey)
+        let marks: [SessionIndicators?] = keys.compactMap { key in
             switch entries[key] {
             case let .remote(_, session): return .some(session.indicators)
             case let .local(session): return .some(model.indicators(for: session))
             case nil: return nil
             }
         }
-        let all = own + section.workspaces.flatMap { indicators(alias: $0, shows) }
-        return DMSection(
-            padding: EdgeInsets(top: 16, leading: 10, bottom: 4, trailing: 10),
-            label: {
-                WorkspaceGroupTitle(
-                    title: project.name, collapsed: folded, count: all.count, disabled: false, need: need(all),
-                    systemImage: "folder"
-                ) {
-                    model.toggleWorkspaceCollapsed(collapseKey)
+        GroupHover { hovering in
+            DMSection(
+                padding: EdgeInsets(top: 16, leading: 10, bottom: 4, trailing: 10),
+                label: {
+                    WorkspaceGroupTitle(
+                        title: project?.name ?? "All", collapsed: folded, count: marks.count, disabled: false,
+                        need: need(marks), systemImage: project == nil ? "tray" : "folder"
+                    ) {
+                        model.toggleWorkspaceCollapsed(collapseKey)
+                    }
+                },
+                trailing: {
+                    newSessionPicker(project: project?.id)
+                        .opacity(WorkspaceGroupActions.shows(floats: floats, hovering: hovering, holdsSelection: false) ? 1 : 0)
+                        .animation(.easeOut(duration: 0.15), value: hovering)
                 }
-            },
-            trailing: { Color.clear.frame(width: m.hit.header.width, height: m.hit.header.height) }
-        )
+            )
+        }
         .contentShape(Rectangle())
         .contextMenu {
             Button(folded ? "Expand" : "Collapse") { model.toggleWorkspaceCollapsed(collapseKey) }
-            Divider()
-            Button("Rename…") { model.pendingProjectName = .rename(id: project.id, current: project.name) }
-            Button("Delete project", role: .destructive) { model.deleteProject(project.id) }
+            if let project {
+                Divider()
+                Button("Rename…") { model.pendingProjectName = .rename(id: project.id, current: project.name) }
+                Button("Delete project", role: .destructive) { model.deleteProject(project.id) }
+            }
+        }
+        if !folded {
+            if keys.isEmpty, project == nil {
+                Text(verbatim: "Every session is in a project. Right-click one and choose Move to project to move it.")
+                    .font(.dm(11))
+                    .foregroundStyle(Color.dmMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, m.row.horizontal + m.row.outer)
+                    .padding(.vertical, m.space.xs)
+            }
+            ForEach(keys, id: \.self) { key in
+                switch entries[key] {
+                case let .remote(ws, session): sessionRow(alias: ws.alias, session: session, place: ws.name)
+                case let .local(session): localSessionRow(session: session, place: Workspace.local.name)
+                case nil: EmptyView()
+                }
+            }
         }
     }
 
-    /// "Move to project" for sessions or whole workspaces, only while the
-    /// sidebar is grouped by project.
+    /// What a workspace's header would carry under it, for the grouping
+    /// that has no workspace headers: its cards, a list that could not be
+    /// read, the first load. Named, since nothing above it says whose it is.
     @ViewBuilder
-    private func projectMenu(sessions keys: [String] = [], workspaces aliases: [String] = []) -> some View {
+    private func workspaceNotices(_ ws: Workspace, index: Int) -> some View {
+        addMachinePrompt(ws)
+        let activity = firstSyncActivity(for: ws)
+        let rows = rowsNotice(for: ws, activity: activity)
+        if hasCards(ws, activity: activity) || rows != nil {
+            SidebarWorkspaceTag(name: ws.name)
+                .padding(.leading, m.pt(DMSectionInset.sidebarGroup.leading))
+                .padding(.top, m.space.lg)
+                .padding(.bottom, m.space.xs)
+            workspaceCards(ws, activity: activity)
+            switch rows {
+            case let .problem(problem):
+                SessionProblemView(
+                    presentation: problem.presentation(workspace: ws.name),
+                    retry: { model.retry(alias: ws.alias) })
+            case .skeleton:
+                SidebarSkeleton.sessionRows(count: 2, seed: index)
+                    .transition(.opacity)
+            case nil:
+                EmptyView()
+            }
+        }
+    }
+
+    private enum RowsNotice {
+        case problem(SessionProblem)
+        case skeleton
+    }
+
+    /// What `workspaceGroup` draws in place of a workspace's rows, in the
+    /// same order it decides it.
+    private func rowsNotice(for ws: Workspace, activity: FirstSyncActivity?) -> RowsNotice? {
+        guard !ws.isLocal, activity == nil, firstSyncMachine(for: ws) == nil,
+              model.loginHold(alias: ws.alias) == nil else { return nil }
+        if let problem = listProblem(for: ws) { return .problem(problem) }
+        return model.showsSessionSkeleton(alias: ws.alias) ? .skeleton : nil
+    }
+
+    private func hasCards(_ ws: Workspace, activity: FirstSyncActivity?) -> Bool {
+        activity != nil || readinessCardMachine(for: ws) != nil
+            || loginHoldCardMachine(for: ws).flatMap { model.loginHolds.hold(for: $0) } != nil
+            || pollPauseCard(for: ws) != nil || loginWaitingCardMachine(for: ws) != nil
+            || hostKeyCardMachine(for: ws) != nil
+    }
+
+    /// "Move to project" for sessions or for whole workspaces, only while
+    /// the sidebar is grouped by project.
+    @ViewBuilder
+    private func projectMenu(
+        sessions keys: [String] = [], workspaces aliases: [String] = [],
+        title: String = "Move to project", removeTitle: String = "Remove from project"
+    ) -> some View {
         if grouping == .projects {
             let store = projects.projects
             let current = store.commonProject(sessions: keys, workspaces: aliases)
             let assigned = keys.contains { store.project(of: $0) != nil }
                 || aliases.contains { store.project(ofWorkspace: $0) != nil }
-            Divider()
-            Menu("Move to project") {
+            Menu {
                 ForEach(store.projects) { project in
                     Toggle(isOn: Binding(
                         get: { current == project.id },
@@ -215,59 +282,104 @@ struct WorkspacesWidgetView: View {
                 Button("New project…") { model.pendingProjectName = .new(sessions: keys, workspaces: aliases) }
                 if assigned {
                     Divider()
-                    Button("Remove from project") {
+                    Button(removeTitle) {
                         projects.remove(keys)
                         projects.removeWorkspaces(aliases)
                     }
                 }
+            } label: {
+                Text(verbatim: title)
             }
         }
     }
 
-    /// A workspace's sessions, without the ones `shows` leaves out (those
-    /// drawn under a project). Nil draws them all.
-    private func localSessions(_ shows: ((String) -> Bool)?) -> [LocalSession] {
-        guard let shows else { return model.localSessions }
-        return model.localSessions.filter { shows(SessionTurns.key(alias: Workspace.local.alias, session: $0.handle)) }
-    }
-
-    private func sessions(in alias: String, _ shows: ((String) -> Bool)?) -> [TmuxSession] {
-        guard let shows else { return model.sessions(in: alias) }
-        return model.sessions(in: alias).filter { shows(SessionTurns.key(alias: alias, session: $0.name)) }
-    }
-
-    private func shownCount(_ workspace: Workspace, _ shows: ((String) -> Bool)?) -> Int {
-        workspace.isLocal ? localSessions(shows).count : sessions(in: workspace.alias, shows).count
-    }
-
-    /// One workspace's group: its header, the cards it carries and its
-    /// sessions. Every grouping draws a workspace through this; `shows`
-    /// leaves out sessions drawn elsewhere, and `folded` hides the rows of
-    /// a workspace inside a folded project.
+    /// On a row with no workspace header over it: its whole workspace into
+    /// a project, and what that header's menu offers.
     @ViewBuilder
-    private func workspaceGroup(
-        _ ws: Workspace, index: Int, shows: ((String) -> Bool)? = nil, folded: Bool = false
-    ) -> some View {
+    private func workspaceMenus(alias: String, name: String) -> some View {
+        projectMenu(
+            workspaces: [alias], title: "Move workspace \(name) to project",
+            removeTitle: "Remove workspace from project")
+        Divider()
+        Menu {
+            workspaceActions(alias: alias, title: name)
+        } label: {
+            Text(verbatim: name)
+        }
+    }
+
+    /// What a workspace's header offers about the workspace itself.
+    @ViewBuilder
+    private func workspaceActions(alias: String, title: String) -> some View {
+        Button(focus.contains(alias) ? "Take out of the focus" : "Focus on this workspace") { focus.toggle(alias) }
+        Button("Open session grid") { model.openSessionGrid(alias) }
+        Button("Browse files…") { openFiles(alias: alias) }
+        if alias != Workspace.local.alias, model.hasCaddyMachine {
+            Button("Publish a port…") {
+                model.requestPublish(workspace: title)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func addMachinePrompt(_ ws: Workspace) -> some View {
         if ws.isLocal, AddMachinePrompt.shows(remoteMachines: machines.remoteMachineNames) {
             AddMachineSidebarButton { model.showPage(.addMachine) }
                 .padding(.horizontal, m.space.md)
                 .padding(.top, m.space.sm)
         }
+    }
+
+    /// One workspace's group: its header, the cards it carries and its
+    /// sessions. The groupings with workspace headers draw it through this.
+    @ViewBuilder
+    private func workspaceGroup(_ ws: Workspace, index: Int) -> some View {
+        addMachinePrompt(ws)
         let activity = firstSyncActivity(for: ws)
-        let showsSessions = !folded && !model.workspaceCollapse.isCollapsed(ws.alias)
+        let showsSessions = !model.workspaceCollapse.isCollapsed(ws.alias)
         groupHeader(
             ws.name,
             alias: ws.alias,
             offline: !ws.isLocal && model.offlineAliases.contains(ws.alias),
             collapsed: !showsSessions,
-            count: shows == nil ? model.sessionCount(alias: ws.alias) : shownCount(ws, shows),
+            count: model.sessionCount(alias: ws.alias),
             action: ws.isLocal ? pickLocalFolder : { model.newSession(alias: ws.alias) },
             filesButton: !ws.isLocal,
             extraTopSpacing: index > 0,
-            disabled: activity != nil,
-            shows: shows
+            disabled: activity != nil
         )
         .sidebarDraggable(.workspace(ws.alias), dragging: $dragging, model: model)
+        workspaceCards(ws, activity: activity)
+        if !showsSessions {
+            EmptyView()
+        } else if ws.isLocal {
+            ForEach(model.localSessions) { s in
+                localSessionRow(session: s)
+            }
+        } else if activity != nil || firstSyncMachine(for: ws) != nil {
+            EmptyView()
+        } else if model.loginHold(alias: ws.alias) != nil {
+            ForEach(model.sessions(in: ws.alias)) { s in
+                sessionRow(alias: ws.alias, session: s)
+            }
+        } else if let problem = listProblem(for: ws) {
+            SessionProblemView(
+                presentation: problem.presentation(workspace: ws.name),
+                retry: { model.retry(alias: ws.alias) })
+        } else if model.showsSessionSkeleton(alias: ws.alias) {
+            SidebarSkeleton.sessionRows(count: 2, seed: index)
+                .transition(.opacity)
+        } else {
+            ForEach(model.sessions(in: ws.alias)) { s in
+                sessionRow(alias: ws.alias, session: s)
+            }
+        }
+    }
+
+    /// The cards a workspace carries: its first sync, what its machine
+    /// needs, a refused or waiting login, a pause, a changed host key.
+    @ViewBuilder
+    private func workspaceCards(_ ws: Workspace, activity: FirstSyncActivity?) -> some View {
         if let activity {
             FirstSyncActivityRow(activity: activity)
                 .transition(.opacity)
@@ -304,35 +416,17 @@ struct WorkspacesWidgetView: View {
                 .padding(.horizontal, m.space.md)
                 .padding(.vertical, m.space.xs)
         }
-        if !showsSessions {
-            EmptyView()
-        } else if ws.isLocal {
-            ForEach(localSessions(shows)) { s in
-                localSessionRow(session: s)
-            }
-        } else if activity != nil || firstSyncMachine(for: ws) != nil {
-            EmptyView()
-        } else if model.loginHold(alias: ws.alias) != nil {
-            ForEach(sessions(in: ws.alias, shows)) { s in
-                sessionRow(alias: ws.alias, session: s)
-            }
-        } else if let problem = model.sessionProblems[ws.alias], model.pollPauses[ws.alias] == nil,
-                  !(problem.isHostKeyRejected && hostKeyMachine(for: ws) != nil),
-                  !(problem.isLoginWaiting && loginWaitingMachine(for: ws) != nil),
-                  (model.sessionsByAlias[ws.alias] ?? []).isEmpty {
-            // A refused host key with no machine to review it under
-            // (the configuration unread) still says why.
-            SessionProblemView(
-                presentation: problem.presentation(workspace: ws.name),
-                retry: { model.retry(alias: ws.alias) })
-        } else if model.showsSessionSkeleton(alias: ws.alias) {
-            SidebarSkeleton.sessionRows(count: 2, seed: index)
-                .transition(.opacity)
-        } else {
-            ForEach(sessions(in: ws.alias, shows)) { s in
-                sessionRow(alias: ws.alias, session: s)
-            }
-        }
+    }
+
+    /// A workspace whose list could not be read and has nothing to show. A
+    /// refused host key with no machine to review it under (the
+    /// configuration unread) still says why.
+    private func listProblem(for ws: Workspace) -> SessionProblem? {
+        guard let problem = model.sessionProblems[ws.alias], model.pollPauses[ws.alias] == nil,
+              !(problem.isHostKeyRejected && hostKeyMachine(for: ws) != nil),
+              !(problem.isLoginWaiting && loginWaitingMachine(for: ws) != nil),
+              (model.sessionsByAlias[ws.alias] ?? []).isEmpty else { return nil }
+        return problem
     }
 
     /// A sync on its way for a workspace that waits for its first one.
@@ -433,8 +527,7 @@ struct WorkspacesWidgetView: View {
         action: (() -> Void)?,
         filesButton: Bool = true,
         extraTopSpacing: Bool,
-        disabled: Bool = false,
-        shows: ((String) -> Bool)? = nil
+        disabled: Bool = false
     ) -> some View {
         // With floating panels the header's buttons show under the pointer,
         // and stay for the workspace whose session is open.
@@ -444,7 +537,7 @@ struct WorkspacesWidgetView: View {
             padding: EdgeInsets(top: extraTopSpacing ? 16 : 4, leading: 10, bottom: 4, trailing: 10),
             label: {
                 WorkspaceGroupTitle(
-                    title: title, collapsed: collapsed, count: count, disabled: disabled, need: need(indicators(alias: alias, shows))
+                    title: title, collapsed: collapsed, count: count, disabled: disabled, need: need(indicators(alias: alias))
                 ) {
                     model.toggleWorkspaceCollapsed(alias)
                 }
@@ -496,15 +589,7 @@ struct WorkspacesWidgetView: View {
         .contextMenu {
             Button(collapsed ? "Expand" : "Collapse") { model.toggleWorkspaceCollapsed(alias) }
             Divider()
-            Button(focus.contains(alias) ? "Take out of the focus" : "Focus on this workspace") { focus.toggle(alias) }
-            Button("Open session grid") { model.openSessionGrid(alias) }
-            Button("Browse files…") { openFiles(alias: alias) }
-            if alias != Workspace.local.alias, model.hasCaddyMachine {
-                Button("Publish a port…") {
-                    model.requestPublish(workspace: title)
-                }
-            }
-            projectMenu(workspaces: [alias])
+            workspaceActions(alias: alias, title: title)
         }
     }
 
@@ -516,10 +601,10 @@ struct WorkspacesWidgetView: View {
         return SidebarNeed(asking: shown.filter { $0 == .attention }.count, running: shown.filter { $0 == .spinner }.count)
     }
 
-    private func indicators(alias: String, _ shows: ((String) -> Bool)?) -> [SessionIndicators?] {
+    private func indicators(alias: String) -> [SessionIndicators?] {
         alias == Workspace.local.alias
-            ? localSessions(shows).map { model.indicators(for: $0) }
-            : sessions(in: alias, shows).map(\.indicators)
+            ? model.localSessions.map { model.indicators(for: $0) }
+            : model.sessions(in: alias).map(\.indicators)
     }
 
     /// Picks what the new session runs: a plain shell, one of the enabled
@@ -527,36 +612,30 @@ struct WorkspacesWidgetView: View {
     /// keeps the named, folder-first flow that runs the workspace's
     /// configured program.
     private func newSessionButton(alias: String, action: @escaping () -> Void) -> some View {
-        Menu {
-            ForEach(harnessSettingsFacade.launchOptions(
-                for: settingsStore.settings ?? .empty,
-                on: alias == Workspace.local.alias ? .thisMac : .remote)) { option in
-                Button {
-                    model.openSession(in: alias, startup: .program(option.choice))
+        plusMenu { newSessionItems(alias: alias, action: action) }
+    }
+
+    /// The same choice from a header that belongs to no workspace: the
+    /// workspace first, then what the session runs. A session made from a
+    /// project's "+" goes into that project.
+    private func newSessionPicker(project: String?) -> some View {
+        plusMenu {
+            ForEach(listed) { ws in
+                Menu {
+                    newSessionItems(
+                        alias: ws.alias, action: ws.isLocal ? pickLocalFolder : { model.newSession(alias: ws.alias) },
+                        project: project)
                 } label: {
-                    Label(option.title, systemImage: option.systemImage)
+                    Text(verbatim: ws.name)
                 }
+                .disabled(firstSyncActivity(for: ws) != nil)
             }
-            let commands = savedCommands.recents(for: alias)
-            if !commands.isEmpty {
-                Divider()
-                ForEach(commands, id: \.self) { command in
-                    Button {
-                        savedCommands.record(command, for: alias)
-                        model.openSession(in: alias, startup: .command(command))
-                    } label: {
-                        Label(command, systemImage: "chevron.forward.square")
-                    }
-                }
-            }
-            Divider()
-            Button {
-                model.pendingCustomCommandAlias = alias
-            } label: {
-                Label("Custom command…", systemImage: "square.and.pencil")
-            }
-            Divider()
-            Button(alias == Workspace.local.alias ? "New session in folder…" : "New named session…", action: action)
+        }
+    }
+
+    private func plusMenu<Items: View>(@ViewBuilder _ items: () -> Items) -> some View {
+        Menu {
+            items()
         } label: {
             Image(systemName: "plus")
                 .font(.dm(11))
@@ -568,13 +647,58 @@ struct WorkspacesWidgetView: View {
         .help("New session…")
     }
 
+    @ViewBuilder
+    private func newSessionItems(alias: String, action: @escaping () -> Void, project: String? = nil) -> some View {
+        ForEach(harnessSettingsFacade.launchOptions(
+            for: settingsStore.settings ?? .empty,
+            on: alias == Workspace.local.alias ? .thisMac : .remote)) { option in
+            Button {
+                open(in: alias, startup: .program(option.choice), project: project)
+            } label: {
+                Label(option.title, systemImage: option.systemImage)
+            }
+        }
+        let commands = savedCommands.recents(for: alias)
+        if !commands.isEmpty {
+            Divider()
+            ForEach(commands, id: \.self) { command in
+                Button {
+                    savedCommands.record(command, for: alias)
+                    open(in: alias, startup: .command(command), project: project)
+                } label: {
+                    Label(command, systemImage: "chevron.forward.square")
+                }
+            }
+        }
+        Divider()
+        Button {
+            model.pendingCustomCommandAlias = alias
+        } label: {
+            Label("Custom command…", systemImage: "square.and.pencil")
+        }
+        Divider()
+        Button(alias == Workspace.local.alias ? "New session in folder…" : "New named session…") {
+            // The folder picker answers at once, so its session is known
+            // here; a sheet's is not, and stays where its workspace puts it.
+            let before = Set(sessionKeys(in: alias))
+            action()
+            if let project { projects.move(sessionKeys(in: alias).filter { !before.contains($0) }, to: project) }
+        }
+    }
+
+    private func open(in alias: String, startup: SessionStartup, project: String?) {
+        let key = model.openSession(in: alias, startup: startup)
+        if let project, let key { projects.move([key], to: project) }
+    }
+
     private func openFiles(alias: String) {
         filesStore.open(.host(alias: alias))
         openWindow(id: "files")
     }
 
-    /// `place` names the workspace on a row drawn under a project, where
-    /// the row is not dragged: its order there is the project's.
+    /// `place` names the workspace on a row with no workspace header over
+    /// it (the list grouped by project). Such a row is not dragged: its
+    /// order there is not the workspace's.
     private func localSessionRow(session s: LocalSession, place: String? = nil) -> some View {
         let item = SidebarItem.localSession(name: s.handle, path: s.path)
         let isOpen = model.activePage == nil && model.selection == item
@@ -605,7 +729,11 @@ struct WorkspacesWidgetView: View {
                         model.askToEndSession(.localSession(name: s.handle, path: s.path))
                     }
                 }
-                projectMenu(sessions: [SessionTurns.key(alias: Workspace.local.alias, session: s.handle)])
+                if let place {
+                    Divider()
+                    projectMenu(sessions: [SessionTurns.key(alias: Workspace.local.alias, session: s.handle)])
+                    workspaceMenus(alias: Workspace.local.alias, name: place)
+                }
             }
     }
 
@@ -660,7 +788,10 @@ struct WorkspacesWidgetView: View {
                 Button("End \(model.selectedSessions.count) sessions", role: .destructive) {
                     model.pendingBulkDelete = Array(model.selectedSessions)
                 }
-                projectMenu(sessions: model.selectedSessions.map { SessionTurns.key(alias: $0.alias, session: $0.name) }.sorted())
+                if place != nil {
+                    Divider()
+                    projectMenu(sessions: model.selectedSessions.map { SessionTurns.key(alias: $0.alias, session: $0.name) }.sorted())
+                }
             } else {
                 Button("Open") {
                     model.clickSession(ref)
@@ -683,7 +814,11 @@ struct WorkspacesWidgetView: View {
                 Button("End session", role: .destructive) {
                     model.askToEndSession(.session(alias: alias, name: s.name))
                 }
-                projectMenu(sessions: [SessionTurns.key(alias: alias, session: s.name)])
+                if let place {
+                    Divider()
+                    projectMenu(sessions: [SessionTurns.key(alias: alias, session: s.name)])
+                    workspaceMenus(alias: alias, name: place)
+                }
             }
         }
     }
@@ -725,7 +860,7 @@ struct WorkspacesWidgetView: View {
         let done = floats && leading == .none && turns.turns.ended.contains(turnKey)
         let guide = m.pt(DMSectionInset.sidebarGroup.leading) + m.size(DMHitSize.compact).width / 2
         return DMRow(
-            leading: reservesSlot ? AnyView(
+            leading: tagged(place, reservesSlot ? AnyView(
                 Group {
                     switch leading {
                     case .spinner:
@@ -749,18 +884,14 @@ struct WorkspacesWidgetView: View {
                     }
                 }
                 .frame(width: m.pt(DMIconSize.sessionGlyph), height: m.pt(DMIconSize.sessionGlyph))
-            ) : nil,
+            ) : nil),
             title: title,
-            subtitle: shown.subtitle,
+            subtitle: SidebarProjectRow.subtitle(place: place, shown.subtitle),
             titleColor: floats && leading == .attention ? .dmInk : .dmRowText,
             selected: selected,
             contentLeading: DMRowInset.horizontal - DMRowInset.outer,
-            trailing: (windows != nil || shared != nil || shown.age != nil || done || place != nil || (floats && state != nil)) ? AnyView(
+            trailing: (windows != nil || shared != nil || shown.age != nil || done || (floats && state != nil)) ? AnyView(
                 HStack(spacing: m.space.xs) {
-                    if let place {
-                        // Two workspaces can have a session of the same name.
-                        Text(verbatim: place).font(.dm(11)).foregroundStyle(Color.dmMuted).lineLimit(1)
-                    }
                     if let shared { SessionShareBadge(record: shared) }
                     if done {
                         Circle()
@@ -821,6 +952,19 @@ struct WorkspacesWidgetView: View {
                 .padding(.vertical, -1)
                 .opacity(floats ? 1 : 0)
         }
+    }
+}
+
+private extension WorkspacesWidgetView {
+    /// A row that names its workspace starts with that workspace's tile,
+    /// before its own glyph, so the state marks keep their places.
+    func tagged(_ place: String?, _ glyph: AnyView?) -> AnyView? {
+        guard let place else { return glyph }
+        let space = DMMetrics.current.space.sm
+        return AnyView(HStack(spacing: space) {
+            DMInitialTile(name: place, compact: true)
+            if let glyph { glyph }
+        })
     }
 }
 

@@ -1026,22 +1026,27 @@ final class AppModel: ObservableObject {
 
     /// Opens a brand new session in one workspace from the sidebar's "+"
     /// menu, running the program or command picked there instead of the
-    /// configured default.
-    func openSession(in alias: String, startup: SessionStartup) {
-        if case let .command(raw) = startup, CustomSessionCommand.normalized(raw) == nil { return }
+    /// configured default. Returns the new session's key
+    /// (`SessionTurns.key`), known before a remote one exists, so the
+    /// sidebar can put it in a project.
+    @discardableResult
+    func openSession(in alias: String, startup: SessionStartup) -> String? {
+        if case let .command(raw) = startup, CustomSessionCommand.normalized(raw) == nil { return nil }
         if alias == Workspace.local.alias {
-            openLocalSession(startup: startup)
+            return SessionTurns.key(alias: alias, session: openLocalSession(startup: startup))
         } else {
             let directory = "~"
             let name = automaticSessionName(
                 directory: directory, existing: Set(sessionsByAlias[alias]?.map(\.name) ?? []))
             createRemoteSession(alias: alias, name: name, directory: directory, startup: startup)
+            return SessionTurns.key(alias: alias, session: name)
         }
     }
 
     /// Starts in the current local session's own folder when there is one
-    /// (mirroring a duplicated session), else the home directory.
-    private func openLocalSession(startup: SessionStartup) {
+    /// (mirroring a duplicated session), else the home directory. Returns
+    /// the new session's handle.
+    private func openLocalSession(startup: SessionStartup) -> String {
         let path: String
         if case let .localSession(name, _) = selection,
            let existing = localSessions.first(where: { $0.handle == name }) {
@@ -1053,6 +1058,7 @@ final class AppModel: ObservableObject {
         addedLocalSessions.append(LocalSession(name: handle, path: path))
         selection = .localSession(name: handle, path: path)
         startProgram(in: .local(session: handle, path: path), startup: startup)
+        return handle
     }
 
     /// A new local session in `path`, shown at once in place of the page

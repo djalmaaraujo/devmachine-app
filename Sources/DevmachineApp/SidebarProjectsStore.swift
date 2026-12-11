@@ -83,7 +83,8 @@ enum ProjectNameRequest: Equatable {
 
 /// `DEVMACHINE_DEMO_GROUPING=projects|machines` starts a demo with the
 /// sidebar grouped that way, to check how it draws; `projects` comes with
-/// two invented projects, one of single sessions and one of a whole workspace.
+/// two invented projects, one of single sessions and one of a whole
+/// workspace; the rest is under "All".
 enum SidebarGroupingDemo {
     static var grouping: SidebarGrouping? {
         #if DEBUG
@@ -211,7 +212,7 @@ extension AppModel {
         pendingProjectName = nil
     }
 
-    /// The project goes; its workspaces and sessions return to the list under the projects.
+    /// The project goes; its workspaces and sessions are under "All" again.
     /// Nothing is ended.
     func deleteProject(_ id: String) {
         sidebarProjects.delete(id)
@@ -222,10 +223,20 @@ extension AppModel {
 enum SidebarProjectRow {
     /// A project folds like a workspace, under a key no ssh alias can be.
     static func collapseKey(_ id: String) -> String { "project:\(id)" }
+
+    /// The line under a row's name: its workspace, where no header over
+    /// the row says it, then what the row already said there. Two
+    /// workspaces can have a session of the same name.
+    static func subtitle(place: String?, _ own: String?) -> String? {
+        guard let place else { return own }
+        return own.map { "\(place) · \($0)" } ?? place
+    }
+
+    /// "All", the sessions in no project, folds the same way.
+    static let allCollapseKey = "projects:all"
 }
 
-/// A quiet label over a set of groups in the sidebar: a machine's name, or
-/// what is in no project.
+/// A quiet label over a set of groups in the sidebar: a machine's name.
 struct SidebarGroupLabel: View {
     @Environment(\.dmMetrics) private var m
     let text: String
@@ -261,7 +272,7 @@ struct NewProjectSidebarButton: View {
         VStack(alignment: .leading, spacing: m.space.xs) {
             DMButton("New project…", systemImage: "plus", variant: .ghost, size: .small, action: action)
             if showsHelp {
-                Text(verbatim: "Right-click a session or a workspace and choose Move to project to put it in one.")
+                Text(verbatim: "Right-click a session and choose Move to project to put it in one.")
                     .font(.dm(11))
                     .foregroundStyle(Color.dmMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -269,5 +280,24 @@ struct NewProjectSidebarButton: View {
             }
         }
         .padding(.horizontal, m.space.sm)
+    }
+}
+
+/// Which workspace something in the sidebar is about, where no workspace
+/// header says so: its coloured initial and its name.
+struct SidebarWorkspaceTag: View {
+    @Environment(\.dmMetrics) private var m
+    let name: String
+
+    var body: some View {
+        HStack(spacing: m.space.sm) {
+            DMInitialTile(name: name, compact: true)
+            Text(verbatim: name)
+                .font(.dm(11, weight: .medium))
+                .foregroundStyle(Color.dmMuted)
+                .lineLimit(1)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
     }
 }

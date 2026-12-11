@@ -148,44 +148,63 @@ holds the rules that apply everywhere; this file is binding for its area.
   list as it always was), `projects` or `machines`. It is
   `AppSettings.sidebarGrouping`; the picker saves at once
   (`SettingsStore.setSidebarGrouping`), with no wait for Save.
-- **Every grouping draws a workspace through `workspaceGroup`**, the one
-  builder with the header, its buttons, the cards (readiness, login, host
-  key, poll pause, problems, skeleton) and the rows. A new grouping calls
-  it; it never copies it. `shows` leaves out sessions drawn elsewhere.
-- **What goes where is decided in Core** (`SidebarGroups`: `byMachine`,
-  `projectSections`, `unassignedWorkspaces`, `unassigned`), pure and
-  tested without a view. The view only draws the answer.
-- **Machines:** one quiet `SidebarGroupLabel` per machine, in the order the
-  machines first appear in the list; the local workspace under "This Mac";
-  a workspace with no known machine under "Other", last.
-- **Projects** are the person's own groups (`SidebarProjects`, Core). A
-  project holds whole workspaces, by alias, and single sessions, by
-  `SessionTurns.key` (`<alias>/<name>`; a local session's name is its
-  `handle`). Each is in one project at most. A session put in a project by
-  itself wins over its workspace's project: it is a single row there, with
-  its workspace named in muted text, and is left out of its workspace's
-  group wherever that group is drawn. Under the projects come the
-  workspaces in none.
+- **What goes where is decided in Core** (`SidebarGroups.byMachine`,
+  `SidebarGroups.flat`), pure and tested without a view. The view only
+  draws the answer.
+- **Workspaces and Machines draw a workspace through `workspaceGroup`**:
+  its header and buttons, `workspaceCards` and the rows. Machines puts one
+  quiet `SidebarGroupLabel` over each machine's groups, in the order the
+  machines first appear; the local workspace under "This Mac"; a workspace
+  with no known machine under "Other", last.
+- **Projects is one flat list and never shows a workspace header.** The
+  owner asked for this: workspace groups under projects read as a mix. The
+  sections are "All" (every session in no project, by workspace order then
+  session order), then each project. "All" folds and counts like a project
+  but is not one: no rename, no delete, always shown.
+- **A project holds single sessions and whole workspaces** (`SidebarProjects`,
+  Core): sessions by `SessionTurns.key` (`<alias>/<name>`; a local
+  session's name is its `handle`), workspaces by alias, each in one project
+  at most. A session put in a project by itself wins over its workspace's
+  project. A whole workspace's sessions are flat rows in the project, so a
+  new session there lands in the project by itself.
+- **Every row in Projects names its workspace**: its `DMInitialTile`
+  (`compact`) before the row's own glyph and its name first on the muted
+  second line (`SidebarProjectRow.subtitle`). The trailing side stays for
+  the state marks; a name there squeezed "Running" and the title.
+- **What the workspace header carried moves, it is not dropped**
+  (`workspaceNotices`, above "All"): the same `workspaceCards`, the list
+  problem and the first-load skeleton, by the same "first of its
+  workspaces" rules, each under a `SidebarWorkspaceTag` naming the
+  workspace. A new card goes in `workspaceCards`, so both places get it.
+  The header's menu (focus, grid, files, publish: `workspaceActions`) is a
+  submenu named after the workspace on each row, beside "Move workspace …
+  to project". The "+" of "All" and of each project picks the workspace,
+  then offers the header's own new-session items (`newSessionItems`).
+- **A session made from a project's "+" goes into that project** when its
+  name is known at once: a program or a saved command
+  (`AppModel.openSession` answers the key before a remote session exists)
+  and the local folder picker. One made through a sheet (Custom command…,
+  New named session…) goes where its workspace puts it.
 - **Never prune by absence.** A session or workspace that is not listed
-  (offline, not read yet, gone from the configuration) stays assigned and
-  is simply not drawn. An assignment ends only when the person takes it
-  out, deletes the project, or ends the session through the app
-  (`forgetDeletedSession`, `removeLocalSession`); a remote rename through
-  the app carries it over (`AppModel.renameSession`, on success).
+  (offline, not read yet, filtered by the focus, gone from the
+  configuration) stays assigned and is simply not drawn. An assignment
+  ends only when the person takes it out, deletes the project, or ends the
+  session through the app (`forgetDeletedSession`, `removeLocalSession`);
+  a remote rename through the app carries it over
+  (`AppModel.renameSession`, on success).
 - **Stored in `UserDefaults`** under `sidebarProjects` as JSON
-  (`SidebarProjectsStore`), never in a demo or under XCTest. A project
-  folds through `WorkspaceCollapse` under the key `project:<id>`. A folded
-  project hides its rows and its workspaces' rows; those workspaces'
-  headers and cards stay, since a card asks for something.
-- **A row under a project is not a drag source**: `moveInSidebar` orders a
+  (`SidebarProjectsStore`), never in a demo or under XCTest. A section
+  folds through `WorkspaceCollapse` under `project:<id>`, "All" under
+  `projects:all`.
+- **A row in Projects is not a drag source**: `moveInSidebar` orders a
   session inside its workspace, which is not what a drag there would mean.
-- **The focus still applies.** A session or workspace the focus filters
-  out is not drawn under a project either.
+- **The focus still applies**: a workspace it filters out has no row and
+  no notice in Projects either.
 - A project name is trimmed; an empty one cancels and one another project
   has (whatever its case) is refused, in the sheet and in Core.
 - `DEVMACHINE_DEMO_GROUPING=projects|machines` (debug builds) starts a demo
-  in that grouping, with two invented projects or a machine per workspace
-  (`SidebarGroupingDemo`).
+  in that grouping, with two invented projects (single sessions; a whole
+  workspace) or a machine per workspace (`SidebarGroupingDemo`).
 
 ## Menubar
 `MenuBarExtra` uses `.menuBarExtraStyle(.window)`: an interactive popover. The

@@ -162,4 +162,30 @@ final class SidebarProjectsStoreTests: XCTestCase {
         let sessions = try await renamed(exitCode: 1)
         XCTAssertEqual(sessions, ["acme-devmachine/web", "acme-devmachine/api"])
     }
+
+    func testARowNamesItsWorkspaceBeforeWhatItAlreadySaid() {
+        XCTAssertEqual(SidebarProjectRow.subtitle(place: "acme", "main"), "acme · main")
+        XCTAssertEqual(SidebarProjectRow.subtitle(place: "acme", nil), "acme")
+        XCTAssertEqual(SidebarProjectRow.subtitle(place: nil, "main"), "main")
+        XCTAssertNil(SidebarProjectRow.subtitle(place: nil, nil))
+    }
+
+    func testOpeningASessionAnswersItsKeySoAProjectCanTakeIt() throws {
+        let (model, projects) = model()
+        let before = Set(model.localSessions.map(\.handle))
+        let key = try XCTUnwrap(model.openSession(in: Workspace.local.alias, startup: .program(.terminal)))
+        let handle = try XCTUnwrap(model.localSessions.map(\.handle).first { !before.contains($0) })
+        XCTAssertEqual(key, SessionTurns.key(alias: Workspace.local.alias, session: handle))
+        let id = try XCTUnwrap(projects.add(name: "Storefront", moving: [key]))
+        XCTAssertEqual(projects.projects.sessions(of: id), [key])
+        model.removeLocalSession(handle: handle)
+        XCTAssertEqual(projects.projects.sessions(of: id), [])
+    }
+
+    func testARemoteSessionsKeyIsKnownBeforeItExists() throws {
+        let (model, _) = model()
+        let key = try XCTUnwrap(model.openSession(in: "acme-devmachine", startup: .program(.terminal)))
+        XCTAssertTrue(key.hasPrefix("acme-devmachine/"))
+        XCTAssertNil(model.openSession(in: "acme-devmachine", startup: .command("   ")))
+    }
 }

@@ -23,8 +23,8 @@ public enum SidebarGrouping: String, Codable, CaseIterable, Sendable {
         case .workspaces:
             return "Each workspace lists its own sessions."
         case .projects:
-            return "Sessions you move into a project are listed under it, whatever workspace they run in. "
-                + "The rest stay under their workspace."
+            return "One list with no workspace headers: All, then the projects you make. "
+                + "Each row says which workspace it is from."
         case .machines:
             return "Workspaces are gathered under the machine they run on."
         }
@@ -214,13 +214,28 @@ public struct SidebarMachineSection<Item> {
 
 extension SidebarMachineSection: Equatable where Item: Equatable {}
 
-/// A project with what the sidebar draws of it.
+/// A workspace's sessions that are listed right now, by key, in its order.
+public struct SidebarWorkspaceSessions: Equatable, Sendable {
+    public let alias: String
+    public let keys: [String]
+
+    public init(alias: String, keys: [String]) {
+        self.alias = alias
+        self.keys = keys
+    }
+}
+
+/// A project with the sessions the sidebar draws under it.
 public struct SidebarProjectSection: Equatable, Sendable {
     public let project: SidebarProject
-    /// Its single sessions that are listed right now, in the project's order.
     public let keys: [String]
-    /// Its workspaces the sidebar shows, in the project's order.
-    public let workspaces: [String]
+}
+
+/// The sidebar grouped by project: one flat list of sessions per section.
+public struct SidebarFlatList: Equatable, Sendable {
+    /// The sessions in no project, by workspace order then session order.
+    public let all: [String]
+    public let projects: [SidebarProjectSection]
 }
 
 /// What the sidebar draws under each grouping.
@@ -242,30 +257,25 @@ public enum SidebarGroups {
         return order.map { SidebarMachineSection(group: $0, items: members[$0] ?? []) }
     }
 
-    /// Every project, with the members the sidebar draws. `shown` is the
-    /// aliases of the workspaces in the list (after the focus); `present`
-    /// is the keys of the sessions listed right now in those workspaces. A
-    /// project with nothing to draw is still a section.
-    public static func projectSections(
-        _ projects: SidebarProjects, shown: [String], present: Set<String>
-    ) -> [SidebarProjectSection] {
-        projects.projects.map { project in
+    /// Where each listed session goes while the sidebar is grouped by
+    /// project. A session put in a project by itself is there; else it is
+    /// in its workspace's project; else in `all`. A project lists its own
+    /// sessions first, in its order, then those of its whole workspaces.
+    /// `workspaces` is what the sidebar shows (after the focus), in order;
+    /// a member that is not in it is not drawn and stays assigned.
+    public static func flat(_ projects: SidebarProjects, workspaces: [SidebarWorkspaceSessions]) -> SidebarFlatList {
+        let present = Set(workspaces.flatMap(\.keys))
+        func loose(_ workspace: SidebarWorkspaceSessions) -> [String] {
+            workspace.keys.filter { projects.project(of: $0) == nil }
+        }
+        let sections = projects.projects.map { project in
             SidebarProjectSection(
                 project: project,
-                keys: project.sessions.filter(present.contains),
-                workspaces: project.workspaces.filter(shown.contains))
+                keys: project.sessions.filter(present.contains) + project.workspaces.flatMap { alias in
+                    workspaces.filter { $0.alias == alias }.flatMap(loose)
+                })
         }
-    }
-
-    /// The workspaces left for the section under the projects: those in
-    /// no project, in their own order.
-    public static func unassignedWorkspaces(_ shown: [String], in projects: SidebarProjects) -> [String] {
-        shown.filter { projects.project(ofWorkspace: $0) == nil }
-    }
-
-    /// The sessions a workspace group draws: those not put in a project by
-    /// themselves, wherever the group is drawn.
-    public static func unassigned(_ keys: [String], in projects: SidebarProjects) -> [String] {
-        keys.filter { projects.project(of: $0) == nil }
+        let all = workspaces.filter { projects.project(ofWorkspace: $0.alias) == nil }.flatMap(loose)
+        return SidebarFlatList(all: all, projects: sections)
     }
 }
