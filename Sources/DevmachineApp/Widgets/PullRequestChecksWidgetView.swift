@@ -64,7 +64,7 @@ struct PullRequestChecksContent: View {
     }
 
     var body: some View {
-        let showsRows = AgentWidgetDensity.showsRows(width: size.width / m.pt(1), height: size.height / m.pt(1), hugs: hugs)
+        let showsRows = AgentWidgetDensity.showsRows(width: m.room(size.width), height: m.room(size.height), hugs: hugs)
         AgentWidgetCard(
             icon: "checklist", title: Self.title, detail: checks.rows.isEmpty ? nil : "\(checks.rows.count)", hugs: hugs
         ) {
@@ -111,7 +111,7 @@ struct PullRequestChecksContent: View {
     }
 
     @ViewBuilder private var list: some View {
-        let shown = hugs ? checks.rows.count : Self.shown(of: checks.rows.count, boardHeight: size.height / m.pt(1))
+        let shown = hugs ? checks.rows.count : Self.shown(of: checks.rows.count, boardHeight: m.room(size.height))
         VStack(alignment: .leading, spacing: m.pt(Self.rowSpacing)) {
             Text(verbatim: checks.counts)
                 .font(.dm(11))

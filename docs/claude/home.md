@@ -111,6 +111,18 @@ holds the rules that apply everywhere; this file is binding for its area.
   byte-identical to `internal/widgets/testdata/contract.json` in the CLI repo.
   Change one, copy it to the other. `widgets schema --json` prints the same
   document re-indented, so the live test compares it as sorted-key JSON.
+- **A view measures its box back with `DMMetrics.base`, never `x / m.pt(1)`.**
+  `pt` snaps to half points, so `m.pt(1)` is 1 at 110% and 1.5 at 125%: a
+  layout made from it was drawn 10% wider than its card (the grid's last
+  column over the border), or a sixth narrower. Parts laid side by side in a
+  box are drawn with `m.fit`, which snaps down, so their widths never add up
+  to more than it. A count of rows, or a threshold for showing controls,
+  takes `m.room` instead: rows do not shrink in step below 100%, so there it
+  is the box as it is. A source card also clips its content to its rounded shape
+  (`SourceWidgetContent.card`): a last line of defence, not the layout.
+  `MetricWidgetViewsTests` draws the grid and the heatmap alone, with no card
+  to clip them, at every step of the text size slider; the preset fit tests
+  only ever ran at 100%.
 - **Frames are points at 100% text size** (`CanvasLayout`). The canvas
   multiplies by the text scale to draw and divides to store, so the file reads
   the same at any setting. A window smaller than the layout moves widgets in on

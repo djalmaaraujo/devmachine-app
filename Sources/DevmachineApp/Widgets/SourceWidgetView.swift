@@ -80,7 +80,7 @@ struct SourceWidgetContent: View {
     @Environment(\.dmMetrics) private var m
 
     private var density: WidgetDensity {
-        WidgetDensity.of(width: size.width / m.pt(1), height: hugs ? 0 : size.height / m.pt(1))
+        WidgetDensity.of(width: m.room(size.width), height: hugs ? 0 : m.room(size.height))
     }
 
     /// A web page with `border: false` is the page alone, to the edges of
@@ -115,6 +115,10 @@ struct SourceWidgetContent: View {
         }
         .padding(m.space.lg)
         .frame(width: size.width, height: hugs ? nil : size.height, alignment: .topLeading)
+        // The last line of defence, not the layout: a view that draws past
+        // its box is still wrong, but it no longer paints over the board.
+        .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
+        .contentShape(RoundedRectangle(cornerRadius: m.radius.card))
         .dmGlass(radius: DMRadius.card)
     }
 
