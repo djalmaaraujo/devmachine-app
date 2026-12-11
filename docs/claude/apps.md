@@ -172,6 +172,15 @@ holds the rules that apply everywhere; this file is binding for its area.
   `required` is the only rule checked here (`AppViewFormState.missing`);
   everything else is the command's answer, `errors` by field drawn under
   each field, and the sheet goes to the first step that has one.
+- **Which item a `{field}` means** (`AppViewContext.lookup`): the pick when
+  a form has one, else the row; `{item.x}` is always the row, `{pick.x}` the
+  pick, `{form.x}` a value, `{step.x}` what a note step's `source` printed.
+  A source read for a form (`pick`, `fields_from`, a note's `source`) is
+  sent the form's values without its secrets (`without`).
+- **A filter is a menu, or with `style: segmented` a `DMTabStrip`**; an
+  option with its own `when` is matched by that and not by the field
+  (`AppViews.Filter.passes`). A detail panel's `lists` are read for its item
+  when it opens and drawn as plain rows.
 - **A secret is the command's once it is sent**: after any answer, yes or
   no, the secret fields are emptied (`submit`). The value only ever
   travels in the input of the CLI call, never in an argument.

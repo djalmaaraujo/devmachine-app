@@ -79,20 +79,47 @@ public indirect enum AppJSON: Equatable, Sendable, Codable {
 /// What a screen has at hand when it draws text or runs a command: the item
 /// it is about and, in a form, the values typed into it.
 public struct AppViewContext: Equatable, Sendable, Encodable {
+    /// The row an action or a form was opened on.
     public var item: AppJSON
     public var values: [String: AppJSON]
+    /// What a form's pick step chose: a plain `{field}` then reads it, and
+    /// `{item.field}` still reads the row.
+    public var pick: AppJSON?
+    /// What a note step's source printed, read as `{step.field}`. It is the
+    /// app's own and is never sent to a command.
+    public var step: AppJSON?
 
-    public init(item: AppJSON = .object([:]), values: [String: AppJSON] = [:]) {
+    private enum CodingKeys: String, CodingKey { case item, values, pick }
+
+    public init(item: AppJSON = .object([:]), values: [String: AppJSON] = [:], pick: AppJSON? = nil, step: AppJSON? = nil) {
         self.item = item.object == nil ? .object([:]) : item
         self.values = values
+        self.pick = pick
+        self.step = step
     }
 
-    /// The text of a field: of the item, or with `form.` of the values.
+    /// The text of a field: of the item at hand, or by its prefix of the
+    /// form's values, the row, the pick or a note's source.
     public func lookup(_ name: String) -> String {
-        if name == "form" || name.hasPrefix("form.") {
-            return AppJSON.object(values).value(at: String(name.dropFirst(5)))?.text ?? ""
+        let parts = name.split(separator: ".", maxSplits: 1).map(String.init)
+        if parts.count == 2 {
+            switch parts[0] {
+            case "form": return AppJSON.object(values).value(at: parts[1])?.text ?? ""
+            case "item": return item.value(at: parts[1])?.text ?? ""
+            case "pick": return pick?.value(at: parts[1])?.text ?? ""
+            case "step": return step?.value(at: parts[1])?.text ?? ""
+            default: break
+            }
         }
-        return item.value(at: name)?.text ?? ""
+        return (pick ?? item).value(at: name)?.text ?? ""
+    }
+
+    /// The same without these fields of the form: what a source is sent,
+    /// which never includes a secret.
+    public func without(_ fields: Set<String>) -> AppViewContext {
+        var copy = self
+        copy.values = values.filter { !fields.contains($0.key) }
+        return copy
     }
 
     /// Text with every `{field}` filled in. A name that is not there is

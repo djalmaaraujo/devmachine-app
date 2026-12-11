@@ -57,18 +57,33 @@ public struct AppViews: Equatable, Sendable, Decodable {
     public struct Option: Equatable, Sendable, Decodable, Hashable {
         public var value: String
         public var title: String
+        /// A filter option's own condition, used in place of the field.
+        public var when: String?
 
-        public init(value: String, title: String) {
+        public init(value: String, title: String, when: String? = nil) {
             self.value = value
             self.title = title
+            self.when = when
         }
     }
 
     public struct Filter: Equatable, Sendable, Decodable {
-        public var field: String
+        public var field: String?
         public var title: String?
+        public var style: String?
         public var options: [Option]
         public var `default`: String?
+
+        /// What the chosen values are kept under: the field, else the title.
+        public var key: String { field ?? title ?? "filter" }
+        public var isSegmented: Bool { style == "segmented" }
+
+        /// Whether an item shows with this value chosen. No value shows all.
+        public func passes(_ value: String, item: AppViewContext) -> Bool {
+            guard !value.isEmpty, let option = options.first(where: { $0.value == value }) else { return true }
+            if let when = option.when { return item.holds(when) }
+            return field.map { item.lookup($0) == value } ?? true
+        }
     }
 
     public struct Row: Equatable, Sendable, Decodable {
@@ -105,8 +120,18 @@ public struct AppViews: Equatable, Sendable, Decodable {
     public struct Detail: Equatable, Sendable, Decodable {
         public var title: String
         public var source: String?
-        public var fields: [Line]
+        public var fields: [Line]?
+        public var lists: [Sublist]?
         public var actions: [Action]?
+    }
+
+    /// A short list inside a detail panel: what a source prints for the
+    /// panel's item. Its rows are read, not pressed.
+    public struct Sublist: Equatable, Sendable, Decodable {
+        public var title: String
+        public var source: String
+        public var row: Row
+        public var empty: Empty?
     }
 
     public struct Form: Equatable, Sendable, Decodable {
@@ -128,9 +153,11 @@ public struct AppViews: Equatable, Sendable, Decodable {
         public var fields: [Input]?
         public var fieldsFrom: String?
         public var note: String?
+        /// Read when a note's step opens, for its `{step.field}`.
+        public var source: String?
 
         enum CodingKeys: String, CodingKey {
-            case title, when, pick, fields, note
+            case title, when, pick, fields, note, source
             case fieldsFrom = "fields_from"
         }
     }
@@ -147,7 +174,9 @@ public struct AppViews: Equatable, Sendable, Decodable {
         public var title: String
         public var type: String
         public var required: Bool?
-        public var `default`: String?
+        /// Text, or from a command a list of the values a multi-select
+        /// starts with.
+        public var `default`: AppJSON?
         public var placeholder: String?
         public var help: String?
         public var options: [Option]?
@@ -277,11 +306,19 @@ public enum AppViewList {
 
     /// The rows a search and the chosen filter values leave. A filter with
     /// no value chosen leaves every row.
-    public static func narrowed(_ rows: [AppViewRow], search: String, filters: [String: String]) -> [AppViewRow] {
+    public static func narrowed(
+        _ rows: [AppViewRow], search: String, filters: [String: String], definitions: [AppViews.Filter] = []
+    ) -> [AppViewRow] {
         let words = search.lowercased().split(separator: " ")
         return rows.filter { row in
             let context = AppViewContext(item: row.item)
-            for (field, value) in filters where !value.isEmpty && context.lookup(field) != value { return false }
+            for (key, value) in filters where !value.isEmpty {
+                if let filter = definitions.first(where: { $0.key == key }) {
+                    if !filter.passes(value, item: context) { return false }
+                } else if context.lookup(key) != value {
+                    return false
+                }
+            }
             guard !words.isEmpty else { return true }
             let text = ([row.title, row.detail] + row.badges.map(\.text)).joined(separator: " ").lowercased()
             return words.allSatisfy(text.contains)
@@ -370,7 +407,7 @@ public struct AppViewFormState: Equatable, Sendable {
 
     /// What a field starts as: its default, with the item's fields filled in.
     public static func initial(_ input: AppViews.Input, context: AppViewContext) -> AppJSON {
-        let text = context.fill(input.default ?? "")
+        let text = context.fill(input.default?.list.map { $0.map(\.text).joined(separator: ",") } ?? input.default?.text ?? "")
         switch input.type {
         case "toggle": return .bool(text == "true")
         case "multi-select": return .list(text.isEmpty ? [] : text.split(separator: ",").map { .string($0.trimmingCharacters(in: .whitespaces)) })

@@ -50,7 +50,7 @@ struct AppViewFormSession: Identifiable, Equatable {
     let form: AppViews.Form
     /// The path of the action that ends it, for `apps run`.
     let path: String
-    /// The row it was opened on, replaced by what a pick step chose.
+    /// The row it was opened on. A pick step's choice is kept beside it.
     var item: AppJSON
     var steps: [AppViews.Step]
     var index = 0
@@ -59,9 +59,18 @@ struct AppViewFormSession: Identifiable, Equatable {
     var failure: String?
     /// The fields a `fields_from` source printed, by step.
     var fetched: [Int: [AppViews.Input]] = [:]
+    /// What a note step's source printed, by step.
+    var noted: [Int: AppJSON] = [:]
     var loadingStep = false
 
-    var context: AppViewContext { AppViewContext(item: state.picked ?? item, values: state.values) }
+    var context: AppViewContext {
+        AppViewContext(item: item, values: state.values, pick: state.picked, step: noted[index])
+    }
+
+    /// The ids of every secret field met so far: never sent to a source.
+    var secrets: Set<String> {
+        Set((0..<steps.count).flatMap { inputs(at: $0) }.filter(\.isSecret).map(\.id))
+    }
     var step: AppViews.Step? { steps.indices.contains(index) ? steps[index] : nil }
     var isLast: Bool { index >= steps.count - 1 }
 
@@ -91,6 +100,10 @@ struct AppViewOpenDetail: Equatable {
     var item: AppJSON
     var loading = false
     var failure: String?
+    /// What each of the panel's lists printed, by its place; nil while it
+    /// is being read.
+    var lists: [Int: [AppJSON]] = [:]
+    var listFailures: [Int: String] = [:]
 }
 
 /// One views screen while its app is listed: what its sources printed, what
@@ -147,7 +160,7 @@ final class AppViewsStore: ObservableObject {
         approval = Self.state(app: app, views: views, approvals: approvals)
         for tab in views.tabs {
             for filter in tab.filters ?? [] where filter.default != nil {
-                filters[tab.id, default: [:]][filter.field] = filter.default
+                filters[tab.id, default: [:]][filter.key] = filter.default
             }
         }
     }
@@ -262,6 +275,15 @@ final class AppViewsStore: ObservableObject {
         }
     }
 
+    /// A read that replaces what the source held, for a source whose
+    /// command takes a field: what it prints depends on who asks.
+    private func reads_(_ name: String, context: AppViewContext) {
+        reads[name]?.cancel()
+        reads[name] = nil
+        sources[name] = SourceState()
+        read(name, context: context)
+    }
+
     func refresh(_ names: [String]?) {
         let all = names == nil || names?.contains("*") == true
         for name in all ? Array(visibleSources) : names ?? [] {
@@ -277,7 +299,7 @@ final class AppViewsStore: ObservableObject {
     func rows(of tab: AppViews.Tab) -> [AppViewRow] {
         AppViewList.narrowed(
             AppViewList.rows(tab, items: state(of: tab.source).items), search: search[tab.id] ?? "",
-            filters: filters[tab.id] ?? [:])
+            filters: filters[tab.id] ?? [:], definitions: tab.filters ?? [])
     }
 
     func count(for tab: AppViews.Tab) -> Int {
@@ -335,6 +357,17 @@ final class AppViewsStore: ObservableObject {
     private func loadDetail(_ name: String, item: AppJSON) {
         guard let panel = views.details?[name] else { return }
         detail = AppViewOpenDetail(name: name, detail: panel, item: item, loading: panel.source != nil)
+        for (index, list) in (panel.lists ?? []).enumerated() {
+            Task { [weak self, runner, app] in
+                let result = await AppViewsRunner.attempt { try await runner.data(app, list.source, AppViewContext(item: item)) }
+                guard let self, self.detail?.name == name, self.detail?.item.value(at: "id") == item.value(at: "id") else { return }
+                switch result {
+                case let .success(data) where data.ok: self.detail?.lists[index] = data.items
+                case let .success(data): self.detail?.listFailures[index] = data.message ?? "The source did not answer."
+                case let .failure(error): self.detail?.listFailures[index] = error.localizedDescription
+                }
+            }
+        }
         guard let source = panel.source else { return }
         Task { [weak self, runner, app] in
             let result = await AppViewsRunner.attempt { try await runner.data(app, source, AppViewContext(item: item)) }
@@ -421,11 +454,33 @@ final class AppViewsStore: ObservableObject {
     private func enterStep() {
         guard var session = form, let step = session.step else { return }
         if let pick = step.pick {
-            read(pick.source)
+            // A source that takes a field of the form is read for this form.
+            let reads = views.sources[pick.source]?.run.contains("{") == true
+            if reads {
+                reads_(pick.source, context: session.context.without(session.secrets))
+            } else {
+                read(pick.source)
+            }
+        } else if let source = step.source, step.note != nil, session.noted[session.index] == nil {
+            session.loadingStep = true
+            form = session
+            let index = session.index, id = session.id, context = session.context.without(session.secrets)
+            Task { [weak self, runner, app] in
+                let result = await AppViewsRunner.attempt { try await runner.data(app, source, context) }
+                guard let self, var current = self.form, current.id == id else { return }
+                current.loadingStep = false
+                if case let .success(data) = result, data.ok, let first = data.items.first {
+                    current.noted[index] = first
+                } else {
+                    current.failure = (try? result.get())?.message ?? "This step could not be read."
+                }
+                self.form = current
+            }
+            return
         } else if let source = step.fieldsFrom, session.fetched[session.index] == nil {
             session.loadingStep = true
             form = session
-            let index = session.index, id = session.id, context = session.context
+            let index = session.index, id = session.id, context = session.context.without(session.secrets)
             Task { [weak self, runner, app] in
                 let result = await AppViewsRunner.attempt { try await runner.data(app, source, context) }
                 guard let self, var current = self.form, current.id == id else { return }
@@ -451,7 +506,7 @@ final class AppViewsStore: ObservableObject {
         guard var session = form else { return }
         session.state.picked = item
         // What is picked decides which of the later steps apply.
-        let context = AppViewContext(item: item)
+        let context = AppViewContext(item: session.item, values: session.state.values, pick: item)
         let later = (session.form.steps ?? []).filter { $0.pick == nil && context.holds($0.when ?? "") }
         session.steps = Array(session.steps.prefix(session.index + 1)) + later
         form = session

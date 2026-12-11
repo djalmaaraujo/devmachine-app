@@ -257,6 +257,29 @@ final class AppViewsStoreTests: XCTestCase {
         store.pick(item(store, "wiki"))
         XCTAssertEqual(store.form?.index, 1)
         XCTAssertEqual(store.form?.context.lookup("id"), "wiki")
+        XCTAssertEqual(store.form?.context.lookup("pick.id"), "wiki")
+    }
+
+    func testAPanelsListsAndANotesSourceAreReadForTheirItem() async throws {
+        var (entry, views) = try app()
+        views.details?["connector"]?.lists = [try JSONDecoder().decode(AppViews.Sublist.self, from: Data(
+            #"{"title": "Keys", "source": "keys", "row": {"title": "{label}", "badges": [{"text": "{scope}"}]}}"#.utf8))]
+        views.forms?["connect"]?.steps = [try JSONDecoder().decode(AppViews.Step.self, from: Data(
+            #"{"note": "Paste {step.label} for {name}.", "source": "keys"}"#.utf8))]
+        entry = AppEntry(id: entry.id, package: "acme-hub", title: "Hub", icon: "", trust: "official", screen: .views(views), machine: "main")
+        let store = AppViewsStore(
+            app: entry, views: views, runner: hub.runner, approvals: nil, open: { _ in }, copy: { _ in },
+            sleep: { _ in await Task.yield() })
+        store.appeared()
+        await until { store.state(of: "connectors").loaded }
+        let tab = store.views.tabs[0]
+        store.openRow(store.rows(of: tab)[0], in: tab)
+        await until("the panel's list") { store.detail?.lists[0] != nil }
+        XCTAssertEqual(store.detail?.lists[0]?.first?.value(at: "label")?.text, "laptop")
+
+        rowAction(store, 0, on: "mail")
+        await until("the note") { store.form?.loadingStep == false && store.form?.noted[0] != nil }
+        XCTAssertEqual(store.form.map { $0.context.fill($0.step?.note ?? "") }, "Paste laptop for Mail.")
     }
 
     func testAPackagesPageIsDrawnAloneAndYourOwnUnderABar() throws {

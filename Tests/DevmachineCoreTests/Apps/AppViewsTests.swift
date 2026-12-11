@@ -142,4 +142,44 @@ final class AppViewsTests: XCTestCase {
         XCTAssertEqual(AppActionPath.row(tab: "keys", index: 2), "tabs.keys.row.2")
         XCTAssertEqual(AppActionPath.submit(form: "connect"), "forms.connect.submit")
     }
+
+    func testAFormOpenedOnARowKeepsTheRowBesideWhatWasPicked() throws {
+        let context = AppViewContext(
+            item: .object(["id": .string("g1"), "name": .string("Engineering")]), values: ["connection": .string("mail"), "token": .string("s3cret")],
+            pick: .object(["id": .string("mail"), "name": .string("Mail")]), step: .object(["redirect": .string("https://hub.example.com/cb")]))
+        XCTAssertEqual(context.fill("{name} {id} / {item.name} {item.id} / {pick.name} / {form.connection} / {step.redirect}"),
+                       "Mail mail / Engineering g1 / Mail / mail / https://hub.example.com/cb")
+        XCTAssertTrue(context.holds("item.id == g1"))
+        let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(context.without(["token"]))) as? [String: Any]
+        XCTAssertEqual(Set(sent?.keys.map { $0 } ?? []), ["item", "values", "pick"])
+        XCTAssertEqual((sent?["values"] as? [String: String]), ["connection": "mail"])
+        XCTAssertEqual(AppViewContext(item: .object(["id": .string("g1")])).lookup("pick.id"), "")
+    }
+
+    func testAFilterOptionCanCarryItsOwnCondition() throws {
+        let filter = try JSONDecoder().decode(AppViews.Filter.self, from: Data(#"""
+        {"title": "Show", "style": "segmented", "options": [
+          {"value": "installed", "title": "Installed", "when": "installed == true"},
+          {"value": "custom", "title": "Custom", "when": "origin == custom"}]}
+        """#.utf8))
+        XCTAssertTrue(filter.isSegmented)
+        XCTAssertEqual(filter.key, "Show")
+        let installed = AppViewContext(item: .object(["installed": .bool(true), "origin": .string("catalog")]))
+        XCTAssertTrue(filter.passes("installed", item: installed))
+        XCTAssertFalse(filter.passes("custom", item: installed))
+        XCTAssertTrue(filter.passes("", item: installed))
+        let (_, views) = try hub()
+        let rows = AppViewList.rows(views.tabs[0], items: [
+            item("tracker", installed: true, status: "connected"), item("mail", installed: false, status: "none"),
+        ])
+        XCTAssertEqual(AppViewList.narrowed(rows, search: "", filters: ["Show": "installed"], definitions: [filter]).map(\.id), ["tracker"])
+    }
+
+    func testAMultiSelectStartsWithTheListItsDefaultNames() throws {
+        let fromYAML = try JSONDecoder().decode(AppViews.Input.self, from: Data(#"{"id": "tools", "title": "Tools", "type": "multi-select", "default": "read,write"}"#.utf8))
+        let fromACommand = try JSONDecoder().decode(AppViews.Input.self, from: Data(#"{"id": "tools", "title": "Tools", "type": "multi-select", "default": ["read", "write"]}"#.utf8))
+        for input in [fromYAML, fromACommand] {
+            XCTAssertEqual(AppViewFormState.initial(input, context: AppViewContext()), .list([.string("read"), .string("write")]))
+        }
+    }
 }
