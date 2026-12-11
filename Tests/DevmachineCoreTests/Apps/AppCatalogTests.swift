@@ -63,6 +63,15 @@ final class AppCatalogTests: XCTestCase {
         XCTAssertEqual(catalog.shown.map(\.id), ["chat"])
     }
 
+    func testSidebarIsReadAndItsOldNameRailStillIs() throws {
+        let named = try catalog([
+            app("new", screen: web, more: #", "sidebar": false, "rail": true"#),
+            app("old", screen: web, more: #", "rail": false"#),
+            app("neither", screen: web),
+        ].joined(separator: ","))
+        XCTAssertEqual(named.apps.map(\.rail), [false, false, true])
+    }
+
     func testAPackagesAppShowsOnlyOnceThePackageIsInUse() throws {
         let catalog = try catalog(app(
             "acme-desk/console", screen: web,

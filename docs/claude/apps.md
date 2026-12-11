@@ -4,6 +4,12 @@ Part of the devmachine-app guidelines. `CLAUDE.md` is the index and
 holds the rules that apply everywhere; this file is binding for its area.
 
 ## What an app is
+- **People call the rail "the sidebar".** Nobody outside the code knows the
+  word rail, so every string a person reads says sidebar: the dialogs, the
+  menus, ⌘K, Settings, the Operator's prompt, and the CLI's key (`sidebar`),
+  flag (`--sidebar`) and help. `AppRail`, `rail` properties and this file
+  keep the word, for the column of icons as opposed to the workspaces list
+  beside it.
 - **An app is a named place that opens one full-page screen**: a web page
   that stays logged in (`web`) or a board of widgets (`board`). The CLI owns
   them: a person's are `<config>/apps/<name>.yml`, written by `devmachine
@@ -33,10 +39,10 @@ holds the rules that apply everywhere; this file is binding for its area.
 
 ## Where apps show
 - **On the rail after the built-in places**, in the CLI's order, the ones
-  with `rail: true` (`AppRail.appItem`). With floating panels off they are
+  with `sidebar: true` (`rail` in the first CLI that listed apps; `AppEntry` reads both) (`AppRail.appItem`). With floating panels off they are
   rows after "All in one" (`SidebarNavView.appRow`). Every app, on the rail
   or not, is a "Go to" in ⌘K (`CommandRegistry.appCommands`, `go.app.<id>`):
-  that is the only way to an app with `rail: false`.
+  that is the only way to an app with `sidebar: false`.
 - **One place is lit at a time** (`AppPlaces.selection`). A web app is lit
   on its page. A board app is lit while Home shows its page, and Home is
   then not; pressing Home there goes back to the first page.

@@ -54,7 +54,7 @@ enum AppFormKind: String, CaseIterable, Identifiable {
 enum AppFormCopy {
     static let operatorOff = "The Operator session is turned off, so there is nobody to hand this to. "
         + "Turn it on in Settings \u{2192} General \u{2192} Enable Operator session."
-    static let customHint = "Say what you want on the rail: a dashboard of widgets, a page for a tool you run, "
+    static let customHint = "Say what you want in the sidebar: a dashboard of widgets, a page for a tool you run, "
         + "anything the devmachine CLI can describe. The Operator session opens with your request and makes the "
         + "app with `devmachine apps`."
     static let iconHint = "Left on Site icon, the app shows the site's own icon, or its initials until one is found."
@@ -113,7 +113,7 @@ struct AppFormSheet: View {
         DMDialogShell(
             systemImage: editing == nil ? "plus.app" : "square.and.pencil",
             title: editing.map { "Edit \($0.title)" } ?? "Add an app",
-            subtitle: editing == nil ? "A place of its own on the rail." : nil, onClose: onClose
+            subtitle: editing == nil ? "A place of its own in the sidebar." : nil, onClose: onClose
         ) {
             if editing == nil {
                 Picker("", selection: $kind) {
@@ -154,7 +154,7 @@ struct AppFormSheet: View {
             }
         }
         DMDialogField(label: "Title") {
-            TextField("What the rail calls it", text: $draft.title)
+            TextField("What the sidebar calls it", text: $draft.title)
                 .font(.dm(13))
                 .dmField()
                 .focused($focus, equals: .title)
@@ -177,7 +177,7 @@ struct AppFormSheet: View {
             if picksSymbol { symbolPicker }
         }
         Toggle(isOn: $draft.rail) {
-            Text(verbatim: "Show on the rail")
+            Text(verbatim: "Show in the sidebar")
                 .font(.dm(12.5))
                 .foregroundStyle(Color.dmRowText)
         }
@@ -268,9 +268,9 @@ struct AppRemoveSheet: View {
 
     static func message(for app: AppEntry) -> String {
         if app.webProfile != nil {
-            return "It leaves the rail, and its cookies and storage are deleted: adding it again starts signed out."
+            return "It leaves the sidebar, and its cookies and storage are deleted: adding it again starts signed out."
         }
-        return "It leaves the rail. Its page of Home stays, with every widget on it."
+        return "It leaves the sidebar. Its page of Home stays, with every widget on it."
     }
 
     var body: some View {

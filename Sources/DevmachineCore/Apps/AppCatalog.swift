@@ -51,7 +51,7 @@ public struct AppEntry: Equatable, Sendable, Identifiable, Decodable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, package, title, summary, icon, rail, order, origin, trust, screen, available
+        case id, package, title, summary, icon, sidebar, rail, order, origin, trust, screen, available
         case unavailableReason = "unavailable_reason"
     }
 
@@ -67,7 +67,9 @@ public struct AppEntry: Equatable, Sendable, Identifiable, Decodable {
         title = try values.decode(String.self, forKey: .title)
         summary = try values.decodeIfPresent(String.self, forKey: .summary) ?? ""
         icon = try values.decodeIfPresent(String.self, forKey: .icon) ?? ""
-        rail = try values.decodeIfPresent(Bool.self, forKey: .rail) ?? true
+        // `sidebar` was `rail` in the CLI that first listed apps.
+        rail = try values.decodeIfPresent(Bool.self, forKey: .sidebar)
+            ?? values.decodeIfPresent(Bool.self, forKey: .rail) ?? true
         order = try values.decodeIfPresent(Int.self, forKey: .order) ?? 0
         origin = try values.decodeIfPresent(String.self, forKey: .origin) ?? ""
         trust = try values.decodeIfPresent(String.self, forKey: .trust) ?? ""
