@@ -115,17 +115,10 @@ private struct AppViewTabBody: View {
                         .padding(.vertical, m.pt(5))
                         .dmSurface(Color.dmSelection, radius: DMRadius.control, style: .continuous)
                 }
-                ForEach(tab.filters ?? [], id: \.field) { filter in
-                    Picker(filter.title ?? filter.field.capitalized, selection: Binding(
-                        get: { store.filters[tab.id]?[filter.field] ?? "" },
-                        set: { store.filters[tab.id, default: [:]][filter.field] = $0 })
-                    ) {
-                        Text(verbatim: "All").tag("")
-                        ForEach(filter.options, id: \.value) { Text(verbatim: $0.title).tag($0.value) }
-                    }
-                    .pickerStyle(.menu)
-                    .fixedSize()
-                    .font(.dm(12))
+                ForEach(tab.filters ?? [], id: \.key) { filter in
+                    AppViewFilterControl(filter: filter, value: Binding(
+                        get: { store.filters[tab.id]?[filter.key] ?? "" },
+                        set: { store.filters[tab.id, default: [:]][filter.key] = $0 }))
                 }
                 Spacer(minLength: m.space.md)
                 if state.loading { ProgressView().controlSize(.small) }
@@ -252,6 +245,86 @@ private struct AppViewRowView: View {
     }
 }
 
+/// One filter of a list: a menu, or a row of buttons when it is segmented.
+private struct AppViewFilterControl: View {
+    let filter: AppViews.Filter
+    @Binding var value: String
+    @Environment(\.dmMetrics) private var m
+
+    private var title: String { filter.title ?? (filter.field ?? "").capitalized }
+
+    var body: some View {
+        if filter.isSegmented {
+            DMTabStrip(
+                tabs: [""] + filter.options.map(\.value), selection: $value,
+                title: { chosen in chosen.isEmpty ? "All" : filter.options.first { $0.value == chosen }?.title ?? chosen },
+                fontSize: 12, horizontalPadding: 10, verticalPadding: 3, grouped: true)
+                .fixedSize()
+                .accessibilityLabel(title)
+        } else {
+            Picker(title, selection: $value) {
+                Text(verbatim: "All").tag("")
+                ForEach(filter.options, id: \.value) { Text(verbatim: $0.title).tag($0.value) }
+            }
+            .pickerStyle(.menu)
+            .fixedSize()
+            .font(.dm(12))
+        }
+    }
+}
+
+/// A short list inside a detail panel.
+private struct AppViewSublistView: View {
+    let list: AppViews.Sublist
+    let items: [AppJSON]?
+    let failure: String?
+    @Environment(\.dmMetrics) private var m
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: m.space.sm) {
+            Text(verbatim: list.title)
+                .font(.dm(11, weight: .semibold))
+                .foregroundStyle(Color.dmMuted)
+            if let failure {
+                Text(verbatim: failure).font(.dm(11.5)).foregroundStyle(Color.dmDanger)
+            } else if let items {
+                if items.isEmpty {
+                    Text(verbatim: list.empty?.title ?? "None")
+                        .font(.dm(12))
+                        .foregroundStyle(Color.dmMuted)
+                }
+                ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                    let context = AppViewContext(item: item)
+                    let detail = context.fill(list.row.detail ?? "")
+                    HStack(spacing: m.space.sm) {
+                        VStack(alignment: .leading, spacing: m.pt(1)) {
+                            Text(verbatim: context.fill(list.row.title))
+                                .font(.dm(12.5, weight: .medium))
+                                .foregroundStyle(Color.dmInk)
+                                .lineLimit(1)
+                            if !detail.isEmpty {
+                                Text(verbatim: detail).font(.dm(11)).foregroundStyle(Color.dmMuted).lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: m.space.sm)
+                        ForEach(Array((list.row.badges ?? []).enumerated()), id: \.offset) { _, badge in
+                            let text = context.fill(badge.text)
+                            if context.holds(badge.when ?? ""), !text.isEmpty {
+                                DMPill(text: text, color: AppViewTone.color(badge.tones?[text] ?? "neutral"))
+                            }
+                        }
+                    }
+                    .padding(.horizontal, m.space.md)
+                    .padding(.vertical, m.pt(6))
+                    .background(Color.dmStripe, in: RoundedRectangle(cornerRadius: m.radius.row, style: .continuous))
+                }
+            } else {
+                ProgressView().controlSize(.small)
+            }
+        }
+    }
+}
+
 enum AppViewTone {
     static func color(_ tone: String) -> Color {
         switch tone {
@@ -363,7 +436,12 @@ private struct AppViewDetailPanel: View {
                 DMBanner(message: failure, tint: Color.dmDanger, lineLimit: 3) { EmptyView() }
             }
             ScrollView {
-                AppViewLines(lines: open.detail.fields, item: open.item, store: store)
+                VStack(alignment: .leading, spacing: m.pt(18)) {
+                    AppViewLines(lines: open.detail.fields ?? [], item: open.item, store: store)
+                    ForEach(Array((open.detail.lists ?? []).enumerated()), id: \.offset) { index, list in
+                        AppViewSublistView(list: list, items: open.lists[index], failure: open.listFailures[index])
+                    }
+                }
             }
             let actions = Array((open.detail.actions ?? []).enumerated()).filter { context.holds($0.element.when ?? "") }
             if !actions.isEmpty {
