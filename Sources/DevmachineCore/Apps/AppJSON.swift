@@ -102,6 +102,8 @@ public struct AppViewContext: Equatable, Sendable, Encodable {
     /// form's values, the row, the pick or a note's source.
     public func lookup(_ name: String) -> String {
         let parts = name.split(separator: ".", maxSplits: 1).map(String.init)
+        // The whole of the form, the row or the pick is never text.
+        if ["form", "item", "pick", "step"].contains(name) { return "" }
         if parts.count == 2 {
             switch parts[0] {
             case "form": return AppJSON.object(values).value(at: parts[1])?.text ?? ""

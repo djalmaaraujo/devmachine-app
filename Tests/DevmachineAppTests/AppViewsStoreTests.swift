@@ -249,7 +249,7 @@ final class AppViewsStoreTests: XCTestCase {
         store.form?.state.values["label"] = .string("phone")
         store.advance()
         await until("the key") { store.shown != nil }
-        XCTAssertEqual(store.shown?.fields.first?.value, "hub_live")
+        XCTAssertEqual(store.shown?.fields?.first?.value, "hub_live")
         XCTAssertNil(store.notice)
 
         store.perform(store.views.tabs[0].actions!.primary!, path: "tabs.connectors.primary", item: .object([:]))
@@ -280,6 +280,44 @@ final class AppViewsStoreTests: XCTestCase {
         rowAction(store, 0, on: "mail")
         await until("the note") { store.form?.loadingStep == false && store.form?.noted[0] != nil }
         XCTAssertEqual(store.form.map { $0.context.fill($0.step?.note ?? "") }, "Paste laptop for Mail.")
+    }
+
+    func testAPanelOpenedOnAnotherRowDropsTheFirstRowsAnswer() async throws {
+        let store = try store()
+        store.appeared()
+        await until { store.state(of: "connectors").loaded }
+        let tab = store.views.tabs[0]
+        let rows = store.rows(of: tab)
+        store.openRow(rows[0], in: tab)
+        store.openRow(rows[1], in: tab)
+        await until("the panel") { store.detail?.loading == false }
+        try await Task.sleep(nanoseconds: 50_000_000)
+        XCTAssertEqual(store.detail?.item.value(at: "id")?.text, rows[1].id)
+    }
+
+    func testASecondTryAsksAgainForTheSecretThatWasForgotten() async throws {
+        let store = try store()
+        store.appeared()
+        await until { store.state(of: "connectors").loaded }
+        rowAction(store, 0, on: "wiki")
+        await until("the fields") { store.form?.visibleInputs.count == 2 }
+        store.form?.state.values["endpoint"] = .string("wiki.example.com")
+        store.form?.state.values["token"] = .string("s3cret")
+        hub.answer("forms.connect.submit", #"{"ok": false, "errors": {"endpoint": "The address starts with https://."}}"#)
+        store.advance()
+        await until("the refusal") { store.form?.state.errors["endpoint"] != nil }
+        let sent = hub.ran.filter { !$0.waits }.count
+        store.form?.state.values["endpoint"] = .string("https://wiki.example.com")
+        store.advance()
+        XCTAssertEqual(store.form?.state.errors, ["token": "API token is needed."])
+        XCTAssertEqual(hub.ran.filter { !$0.waits }.count, sent)
+    }
+
+    func testAnswersWithOnlyATitleToShowAndTheWholeFormAsTextAreHandled() throws {
+        let shown = try JSONDecoder().decode(AppViewResult.self, from: Data(#"{"ok": true, "result": {"title": "Done", "fields": null}}"#.utf8))
+        XCTAssertEqual(shown.result?.title, "Done")
+        let context = AppViewContext(values: ["token": .string("s3cret")])
+        XCTAssertEqual(context.fill("{form}{item}{pick}"), "")
     }
 
     func testAPackagesPageIsDrawnAloneAndYourOwnUnderABar() throws {
