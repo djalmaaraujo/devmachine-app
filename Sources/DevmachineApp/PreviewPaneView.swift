@@ -40,30 +40,41 @@ private struct PreviewLoadedView: View {
     var body: some View {
         VStack(spacing: 0) {
             PreviewToolbar(page: page, fallbackAddress: tab.title)
-            ZStack(alignment: .top) {
-                PreviewWebViewHost(page: page)
-                if let failure = page.failure {
-                    DMErrorStateView(
-                        state: DMErrorState(title: "The page didn't load", message: failure),
-                        retry: { page.reload() })
-                        .padding(m.space.xxl)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.dmContentBg)
-                }
-                if let notice = page.notice {
-                    DMBanner(message: notice, lineLimit: 2) {
-                        DMIconButton(systemImage: "xmark", size: 10, weight: .semibold) { page.dismissNotice() }
-                            .help("Dismiss")
-                    }
-                    .background(Color.dmSidebarBg)
-                }
-            }
-            .overlay(alignment: .topTrailing) {
-                if page.isFinding { PreviewFindBar(page: page) }
-            }
+            PreviewPageBody(page: page)
         }
         .onAppear { page.show(tab.state) }
         .onChange(of: tab.state) { _, state in page.show(state) }
+    }
+}
+
+/// A page under its toolbar: the web view, what it says when a load fails
+/// or a link is refused, and ⌘F. Shared by a preview tab and an app's screen.
+struct PreviewPageBody: View {
+    @Environment(\.dmMetrics) private var m
+    @ObservedObject var page: PreviewPage
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            PreviewWebViewHost(page: page)
+            if let failure = page.failure {
+                DMErrorStateView(
+                    state: DMErrorState(title: "The page didn't load", message: failure),
+                    retry: { page.reload() })
+                    .padding(m.space.xxl)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.dmContentBg)
+            }
+            if let notice = page.notice {
+                DMBanner(message: notice, lineLimit: 2) {
+                    DMIconButton(systemImage: "xmark", size: 10, weight: .semibold) { page.dismissNotice() }
+                        .help("Dismiss")
+                }
+                .background(Color.dmSidebarBg)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if page.isFinding { PreviewFindBar(page: page) }
+        }
     }
 }
 

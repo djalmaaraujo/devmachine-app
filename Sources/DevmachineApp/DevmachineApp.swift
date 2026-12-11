@@ -71,6 +71,7 @@ struct DevmachineApp: App {
         let usage = HarnessUsageStore(providers: providers)
         _usageStore = StateObject(wrappedValue: usage)
         MenubarController.shared.start(prs: prs, providers: AppWidgetProviders(usage: usage, stats: stats, prs: prs))
+        if NSClassFromString("XCTestCase") == nil { AppCatalogStore.shared.start() }
         if !DemoMode.isActive, NSClassFromString("XCTestCase") == nil {
             QuickChatPanelController.shared.start()
             FocusIslandController.shared.start()

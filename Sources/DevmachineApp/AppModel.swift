@@ -273,6 +273,34 @@ final class AppModel: ObservableObject {
 
     var pullRequestsEnabled: Bool { settings?.pullRequestsEnabled ?? true }
 
+    /// Opens an app's place. A web app has a page of its own; a board app
+    /// is a page of Home, made from the package's board the first time.
+    func openApp(_ app: AppEntry) {
+        switch app.screen {
+        case .web:
+            showPage(.app(app.id))
+        case let .board(page, board, defaultBoard):
+            do {
+                try AppBoardPage.prepare(board: board, defaultBoard: defaultBoard)
+            } catch {
+                return flashToast(error.localizedDescription)
+            }
+            if DetachedPlaces.shared.isDetached(.home) {
+                DetachedWindows.shared.show(.home)
+            } else {
+                goHome()
+            }
+            HomeBoardController.shared.show(pageNamed: page)
+        case .unknown:
+            break
+        }
+    }
+
+    /// An app that is not listed any more leaves its page for what is under it.
+    func leaveMissingApp(listed: [AppEntry]) {
+        if case let .app(id) = activePage, !listed.contains(where: { $0.id == id }) { activePage = nil }
+    }
+
     /// The context users behind the workspaces still on: what Stats and the
     /// subdomain list are allowed to show. A row the host cannot attribute to
     /// any of them (a system container, the apex site) is left alone — hiding
@@ -1387,6 +1415,8 @@ final class AppModel: ObservableObject {
             return available.isEmpty ? nil : .page(.sessionGrid(available))
         case .page(.pullRequests):
             return pullRequestsEnabled ? destination : nil
+        case let .page(.app(id)):
+            return AppCatalogStore.shared.app(id) == nil ? nil : destination
         case .page:
             return destination
         }

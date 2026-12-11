@@ -137,6 +137,8 @@ struct PaletteDispatcher {
         case .newHome:
             revealHome()
             HomeBoardController.shared.asksForNewPage = true
+        case let .openApp(id):
+            if let app = AppCatalogStore.shared.app(id) { model.openApp(app) }
         case let .moveDetached(place): DetachedWindows.shared.moveToNextDisplay(place)
         case let .sendFile(kind): system.chooseFileAndSend(to: kind)
         case .endSession: model.requestEndSession()

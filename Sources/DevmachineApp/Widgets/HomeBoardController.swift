@@ -60,6 +60,8 @@ final class HomeBoardController: ObservableObject {
     private let pagesFile: HomePagesFile
     private var pagesState: HomePagesState
     private(set) var configDirectory: String?
+    /// The page an app asked for before any board was open.
+    private var pageToOpen: String?
     private var pagesWatcher: BoardFileWatcher?
     private var mounts = MountCount()
     private static let log = AppLogChannel(category: "widgets")
@@ -177,8 +179,22 @@ final class HomeBoardController: ObservableObject {
         self.configDirectory = configDirectory
         configurationUnknown = false
         refreshPages()
-        let stored = pages.first { $0.name != nil && $0.name == pagesState.current }
+        let wanted = pageToOpen ?? pagesState.current
+        pageToOpen = nil
+        let stored = pages.first { $0.name != nil && $0.name == wanted }
         openStore(for: stored ?? .first)
+    }
+
+    /// Turns Home to the page with this name, reading the folder first: an
+    /// app's page may have been made a moment ago. Before any board is open
+    /// the page is remembered and opened with it.
+    func show(pageNamed name: String) {
+        guard configDirectory != nil else {
+            pageToOpen = name
+            return
+        }
+        refreshPages()
+        show(HomePage(name: name))
     }
 
     /// The first page gets the default board; any other starts empty.

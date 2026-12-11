@@ -444,6 +444,7 @@ private struct PageHost: View {
         // while the website's screenshot walk owns the window.
         case .subdomains: SubdomainsView(initialTab: DemoSnapshots.subdomainsInitialTab)
         case .scheduled: ScheduledView()
+        case let .app(id): AppScreenView(id: id)
         case .sessionGrid(let refs): SessionGridView(refs: refs).ignoresSafeArea(edges: .top)
         case .addMachine: AddMachinePage()
         case let .operatorChooser(harnesses, last): OperatorChooserPage(harnesses: harnesses, last: last)

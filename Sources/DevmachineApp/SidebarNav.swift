@@ -63,6 +63,8 @@ enum SidebarNav {
 
 struct SidebarNavView: View {
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var apps = AppCatalogStore.shared
+    @ObservedObject private var homeBoard = HomeBoardController.shared
     @Environment(\.dmMetrics) private var m
 
     var body: some View {
@@ -71,6 +73,7 @@ struct SidebarNavView: View {
                 row(item)
             }
             allInOneRow
+            ForEach(apps.rail) { appRow($0) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Places")
@@ -78,6 +81,34 @@ struct SidebarNavView: View {
     }
 
     private var showsAllInOne: Bool { model.activePage == .focus }
+
+    /// The app whose place is on screen: with one lit, no mode's row is.
+    private var shownApp: String? {
+        let place = AppRail.Place.current(
+            mode: model.appMode, page: model.activePage, hasSelection: model.selection != nil)
+        let lit = AppPlaces.selection(
+            place: place, page: model.activePage, homePage: homeBoard.current.name, apps: apps.rail)
+        if case let .app(id) = lit { return id }
+        return nil
+    }
+
+    private func appRow(_ app: AppEntry) -> some View {
+        let selected = shownApp == app.id
+        return DMRow(
+            systemImage: AppPlaces.symbol(for: app),
+            iconColor: selected ? Color.dmRowText : Color.dmMuted,
+            iconSize: DMIconSize.navGlyph,
+            title: app.title,
+            selected: selected,
+            trailing: nil,
+            tap: { model.openApp(app) }
+        )
+        .dmHelp(app.sourceLabel.isEmpty ? app.title : "\(app.title): \(app.sourceLabel)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(app.title)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.openApp(app) }
+    }
 
     private var allInOneRow: some View {
         DMRow(
@@ -97,7 +128,7 @@ struct SidebarNavView: View {
     }
 
     private func row(_ item: SidebarNavItem) -> some View {
-        let selected = model.appMode == item.mode && !showsAllInOne
+        let selected = model.appMode == item.mode && !showsAllInOne && shownApp == nil
         let waits = SidebarNav.showsCodeWaits(item: item, mode: model.appMode, codeWaits: model.codeNeedsAttention)
         return DMRow(
             systemImage: item.systemImage,

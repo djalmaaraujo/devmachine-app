@@ -21,6 +21,7 @@ enum CommandRegistry {
             + chatCommands(context)
             + detachedCommands(context)
             + homePageCommands(context)
+            + appCommands(context)
             + logCommands(context)
             + settingsCommands()
     }
@@ -37,6 +38,17 @@ enum CommandRegistry {
         } + [PaletteCommand(
             id: "action.new-home", title: "New Home…", subtitle: "another page of widgets", category: .action,
             systemImage: "plus.rectangle.on.rectangle", keywords: keywords + ["new", "add"], action: .newHome)]
+    }
+
+    /// One "Go to" per app, on the rail or not: an app with `rail: false`
+    /// opens only from here.
+    static func appCommands(_ context: PaletteContext) -> [PaletteCommand] {
+        context.apps.map { app in
+            PaletteCommand(
+                id: "go.app." + app.id, title: app.title, subtitle: app.sourceLabel, category: .goTo,
+                systemImage: AppPlaces.fallbackSymbol(for: app), keywords: ["app", "site", "web", "page", app.id],
+                action: .openApp(app.id))
+        }
     }
 
     /// Open or bring back each place that can live in its own window; the

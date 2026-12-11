@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "packages_release": "v40",
+  "apps": [
+    {
+      "id": "acme-desk/status",
+      "package": "acme-desk",
+      "app": "status",
+      "title": "Status",
+      "summary": "",
+      "icon": "waveform.path.ecg",
+      "rail": false,
+      "order": 0,
+      "origin": "release",
+      "trust": "official",
+      "version": "v40",
+      "path": "/config/cache/packages/v40/packages/acme-desk/apps/status/app.yml",
+      "screen": {
+        "kind": "board",
+        "page": "acme-desk-status",
+        "board": "/config/boards/home/acme-desk-status.yml",
+        "default_board": "/config/cache/packages/v40/packages/acme-desk/apps/status/board.yml"
+      },
+      "available": true,
+      "unavailable_reason": ""
+    },
+    {
+      "id": "chat",
+      "package": "",
+      "app": "chat",
+      "title": "Chat",
+      "summary": "The team chat, signed in once.",
+      "icon": "bubble.left.and.bubble.right",
+      "rail": true,
+      "order": 10,
+      "origin": "config",
+      "trust": "local",
+      "version": "",
+      "path": "/config/apps/chat.yml",
+      "screen": {
+        "kind": "web",
+        "url": "https://chat.example.com",
+        "profile": "0b9d6a1e-6f0c-4c58-9d5e-2f1a7c3b4d5e"
+      },
+      "available": true,
+      "unavailable_reason": ""
+    },
+    {
+      "id": "acme-desk/console",
+      "package": "acme-desk",
+      "app": "console",
+      "title": "Console",
+      "summary": "The Acme console, signed in once.",
+      "icon": "terminal",
+      "rail": true,
+      "order": 20,
+      "origin": "release",
+      "trust": "official",
+      "version": "v40",
+      "path": "/config/cache/packages/v40/packages/acme-desk/apps/console/app.yml",
+      "screen": {
+        "kind": "web",
+        "url": "https://console.example.com",
+        "profile": "64700219-b669-5545-8fa7-06b37c60eb75"
+      },
+      "available": true,
+      "unavailable_reason": ""
+    }
+  ],
+  "problems": [
+    {
+      "path": "/config/apps/broken.yml",
+      "message": "screen is missing: write screen: {kind: web, url: https://example.com}"
+    }
+  ]
+}

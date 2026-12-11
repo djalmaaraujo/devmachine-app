@@ -504,6 +504,7 @@ enum DemoSnapshots {
         case "host-key": return DemoHostKey.screens
         case "operator": return operatorScreens
         case "pull-requests-place": return pullRequestsPlaceScreens
+        case "apps": return DemoApps.screens
         #if DEBUG
         case "machines": return DemoAddMachine.screens
         case "machines-map": return DemoMachinesMap.screens
@@ -806,6 +807,8 @@ enum DemoSnapshots {
         case "operator-chooser", "operator-general", "operator-general-off", "operator-harnesses",
              "operator-chooser-again":
             prepareOperator(screen.id, model: model, settingsStore: environment.settingsStore)
+        case _ where DemoApps.handles(screen.id):
+            await DemoApps.prepare(screen.id, model: model, settingsStore: environment.settingsStore)
         case "pull-requests-general", "pull-requests-general-off", "pull-requests-off-home":
             preparePullRequestsPlace(screen.id, model: model, settingsStore: environment.settingsStore)
         case "subdomains-sites":
