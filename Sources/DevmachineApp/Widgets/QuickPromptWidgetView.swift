@@ -87,7 +87,7 @@ struct QuickPromptContent: View {
 
     var body: some View {
         AgentWidgetCard(icon: "text.bubble", title: Self.title, onTitle: onOpen) {
-            if QuickPrompt.showsControls(width: size.width / m.pt(1), height: size.height / m.pt(1)) {
+            if QuickPrompt.showsControls(width: m.room(size.width), height: m.room(size.height)) {
                 field
                 controls
                 answer
@@ -174,7 +174,7 @@ struct QuickPromptContent: View {
                 .font(.dm(11, weight: hasChat ? .medium : .regular))
                 .foregroundStyle(lineColor)
                 .lineLimit(1)
-            let lines = QuickPrompt.excerptLines(height: size.height / m.pt(1))
+            let lines = QuickPrompt.excerptLines(height: m.room(size.height))
             if lines > 0, let excerpt = QuickPrompt.excerpt(phase) {
                 Text(verbatim: excerpt)
                     .font(.dm(12))

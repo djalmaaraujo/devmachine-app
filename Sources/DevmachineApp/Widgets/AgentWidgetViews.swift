@@ -292,7 +292,7 @@ struct AgentApprovalsContent: View {
                     .font(.dm(11))
                     .foregroundStyle(Color.dmMuted)
                     .lineLimit(2)
-            } else if !AgentWidgetDensity.showsRows(width: size.width / m.pt(1), height: size.height / m.pt(1), hugs: hugs) {
+            } else if !AgentWidgetDensity.showsRows(width: m.room(size.width), height: m.room(size.height), hugs: hugs) {
                 compact(cards[0])
             } else if hugs {
                 rows
@@ -469,7 +469,7 @@ struct AgentSessionsContent: View {
 
     var body: some View {
         let counts = AgentStateCounts(sessions.map(\.state))
-        let rows = AgentWidgetDensity.showsRows(width: size.width / m.pt(1), height: size.height / m.pt(1), hugs: hugs)
+        let rows = AgentWidgetDensity.showsRows(width: m.room(size.width), height: m.room(size.height), hugs: hugs)
         AgentWidgetCard(
             icon: "rectangle.stack.person.crop", title: Self.title,
             detail: sessions.isEmpty || rows ? nil : "\(sessions.count)", hugs: hugs, onTitle: onTitle
@@ -514,7 +514,7 @@ struct AgentSessionsContent: View {
 
     @ViewBuilder private var list: some View {
         let ordered = Self.ordered(sessions)
-        let shown = hugs ? ordered.count : Self.shown(of: ordered.count, boardHeight: size.height / m.pt(1))
+        let shown = hugs ? ordered.count : Self.shown(of: ordered.count, boardHeight: m.room(size.height))
         VStack(alignment: .leading, spacing: m.pt(Self.rowSpacing)) {
             ForEach(ordered.prefix(shown)) { session in row(session) }
             if shown < ordered.count {

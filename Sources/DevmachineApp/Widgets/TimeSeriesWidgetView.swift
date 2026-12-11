@@ -43,7 +43,7 @@ struct TimeSeriesWidgetView: View {
             let model = TimeSeriesModel.make(
                 points: series[range.rawValue] ?? [], range: range, view: view, current: number, now: now)
             GeometryReader { proxy in
-                content(model, TimeSeriesLayout.of(width: proxy.size.width / m.pt(1), height: proxy.size.height / m.pt(1)))
+                content(model, TimeSeriesLayout.of(width: m.base(proxy.size.width), height: m.base(proxy.size.height)))
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             }
         case let .failure(error):
