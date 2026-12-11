@@ -133,6 +133,70 @@ holds the rules that apply everywhere; this file is binding for its area.
   when the first list arrives before any web view exists.
   `AppWebViews.removeDataStore` makes a non-persistent store first. Keep it.
 
+## Views apps (`AppViews`, `AppViewsStore`, `AppViewsScreen`)
+- **A views screen is drawn by the app from a closed set of parts**: tabs,
+  a list or the fields of one item, a row's badges and buttons, a detail
+  panel, forms as sheets, a confirm, and a panel for output shown once. The
+  format is the CLI's (`docs/reference/app-format.md`, `devmachine apps
+  schema`); `AppViews` (Core) mirrors what `apps list` prints under
+  `screen.views` and adds nothing. A part the format does not have is not
+  added here: that screen is `kind: web`.
+- **Every piece of data and every button goes through the CLI**
+  (`AppViewsRunner`: `apps data <app> <source>` and `apps run <app> <action>
+  [--await]`), with `{"item", "values"}` on the command's input
+  (`DevmachineCLI.appsCall`). The app never runs a screen's command itself
+  and never talks to a machine for one. It passes `--machine` when the list
+  named one (`AppEntry.machine`), and the header shows it.
+- **The example is the CLI's own package**:
+  `Tests/DevmachineCoreTests/Fixtures/apps-list-views-1.json` is `apps list`
+  for `internal/apps/testdata/packages/acme-hub`, and `DemoHub` holds the
+  same listing with canned answers. Change the package, print both again.
+- **Text and conditions are `AppViewContext`** (Core): `{field}` of the
+  item, `{form.id}` of the form, and `when` as `==`, `!=` or `in [a, b]`,
+  nothing else. `AppJSON.text` is the CLI's `TextOf`: keep the two alike, or
+  a `when` holds on one side and not the other.
+- **A row's button is the first `style: primary` action whose `when`
+  holds** (`AppViewList.rows`); the rest are in the row's menu. Rows use
+  `.onTapGesture`, never a `Button`, as every row with a menu in a
+  `ScrollView` does.
+- **Nothing blocks and nothing stale lands** (`AppViewsStore`): each read
+  and each run is a task; a read that is no longer wanted is cancelled and
+  dropped when it answers; a source is read once when its tab or its count
+  is on screen, again after an action that names it (or all on screen when
+  the answer names none), and on its `every` only while the screen is on
+  screen (`appeared`/`disappeared`). The store lives while the app is listed
+  with the same screen (`AppViewsStores`).
+- **A form is a sheet of steps** (`AppViewFormSession`): the steps whose
+  `when` holds for the row it was opened on, a `pick` replacing the item and
+  deciding the later steps, `fields_from` read when its step opens.
+  `required` is the only rule checked here (`AppViewFormState.missing`);
+  everything else is the command's answer, `errors` by field drawn under
+  each field, and the sheet goes to the first step that has one.
+- **A secret is the command's once it is sent**: after any answer, yes or
+  no, the secret fields are emptied (`submit`). The value only ever
+  travels in the input of the CLI call, never in an argument.
+- **`await` is the app's loop, the CLI's single look**: the first answer's
+  `url` is opened in the browser, the sheet says it is waiting, and
+  `apps run --await` is called on the action's `every` until `done`, the
+  `timeout`, or Cancel (`closeForm` cancels the task).
+- **Output shown once is a sheet of its own** (`AppViewResultSheet`): a
+  secret line is hidden until asked for, and nothing of it is kept.
+- **One of the person's own apps, and a third-party package's, asks before
+  anything runs** (`AppViewConsent`), with the widget approvals file
+  (`WidgetApprovalsFile`, Application Support, never the config folder). The
+  decision is kept for the hash of the app's id and every command of the
+  screen, so a changed command asks again. Until it is allowed no CLI call
+  is made at all.
+- **`chrome`**: a web app is drawn under `AppWebToolbar` only when
+  `AppEntry.webChrome` is true, which the CLI sets: yes for the person's
+  own, no for a package's. A window the page opened always has the bar.
+- Demo walk `DEVMACHINE_DEMO_WALK=views` (`DemoViews`): `240`–`247` the
+  window (list, a filter set, a row's panel, the other two tabs, no items, a
+  failed source, the consent), `250`–`257` the sheets (every field type,
+  errors by field, a note step, fields from a command, waiting, a pick, a
+  confirm, a result). Run it with `DEVMACHINE_DEMO_THEME` and
+  `DEVMACHINE_DEMO_UI_SCALE=1.1` too.
+
 ## Board apps
 - **A board app is a page of Home with a place of its own**: its board is
   `<config>/boards/home/<page>.yml`, so `HomeBoardController`, the gallery,

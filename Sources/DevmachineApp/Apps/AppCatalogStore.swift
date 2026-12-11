@@ -126,6 +126,7 @@ final class AppCatalogStore: ObservableObject {
         if next != catalog {
             catalog = next
             AppWebViews.shared.keep(only: Set(next.shown.map(\.id)))
+            AppViewsStores.shared.keep(only: Set(next.shown.map(\.id)))
             AppModel.shared?.leaveMissingApp(listed: next.shown)
         }
         defaults?.set(data, forKey: Self.cacheKey)

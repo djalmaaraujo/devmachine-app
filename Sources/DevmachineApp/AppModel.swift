@@ -351,7 +351,7 @@ final class AppModel: ObservableObject {
     /// is a page of Home, made from the package's board the first time.
     func openApp(_ app: AppEntry) {
         switch app.screen {
-        case .web:
+        case .web, .views:
             showPage(.app(app.id))
         case let .board(page, board, defaultBoard):
             do {

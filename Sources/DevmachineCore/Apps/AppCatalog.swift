@@ -8,6 +8,8 @@ public enum AppScreen: Equatable, Sendable {
     /// A page of Home: its name, its file, and the board a package ships
     /// for it to start as.
     case board(page: String, board: String, defaultBoard: String?)
+    /// A screen the app draws itself from tabs, lists and forms.
+    case views(AppViews)
     case unknown(kind: String)
 }
 
@@ -29,11 +31,18 @@ public struct AppEntry: Equatable, Sendable, Identifiable, Decodable {
     /// The profile a web screen names, kept even when the rest of the screen
     /// does not read: an address this build refuses must not cost a login.
     public let webProfile: UUID?
+    /// Whether a web screen is drawn under an address bar. A list from a
+    /// CLI that does not say keeps the bar.
+    public let webChrome: Bool
+    /// The machine a package's views screen runs its commands on, and every
+    /// one that could; empty for one of the person's own apps.
+    public let machine: String
+    public let machines: [String]
 
     public init(
         id: String, package: String = "", title: String, summary: String = "", icon: String, rail: Bool = true,
         order: Int = 0, origin: String = "config", trust: String = "local", screen: AppScreen,
-        available: Bool = true, unavailableReason: String = ""
+        available: Bool = true, unavailableReason: String = "", webChrome: Bool = true, machine: String = ""
     ) {
         self.id = id
         self.package = package
@@ -48,6 +57,9 @@ public struct AppEntry: Equatable, Sendable, Identifiable, Decodable {
         self.available = available
         self.unavailableReason = unavailableReason
         if case let .web(_, profile) = screen { webProfile = profile } else { webProfile = nil }
+        self.webChrome = webChrome
+        self.machine = machine
+        self.machines = machine.isEmpty ? [] : [machine]
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -56,7 +68,7 @@ public struct AppEntry: Equatable, Sendable, Identifiable, Decodable {
     }
 
     private enum ScreenKeys: String, CodingKey {
-        case kind, url, profile, page, board
+        case kind, url, profile, page, board, chrome, views, machine, machines
         case defaultBoard = "default_board"
     }
 
@@ -80,7 +92,16 @@ public struct AppEntry: Equatable, Sendable, Identifiable, Decodable {
         let kind = try screen.decode(String.self, forKey: .kind)
         let profile = UUID(uuidString: (try? screen.decodeIfPresent(String.self, forKey: .profile)) ?? "")
         webProfile = kind == "web" ? profile : nil
+        webChrome = (try? screen.decodeIfPresent(Bool.self, forKey: .chrome)) ?? true
+        machine = (try? screen.decodeIfPresent(String.self, forKey: .machine)) ?? ""
+        machines = (try? screen.decodeIfPresent([String].self, forKey: .machines)) ?? []
         switch kind {
+        case "views":
+            if let views = try? screen.decode(AppViews.self, forKey: .views), !views.tabs.isEmpty {
+                self.screen = .views(views)
+            } else {
+                self.screen = .unknown(kind: kind)
+            }
         case "web":
             let address = try screen.decodeIfPresent(String.self, forKey: .url) ?? ""
             if let url = URL(string: address), ["http", "https"].contains(url.scheme?.lowercased() ?? ""),

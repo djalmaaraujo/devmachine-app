@@ -10,7 +10,10 @@ struct AppScreenView: View {
     let id: String
 
     var body: some View {
-        if let app = catalog.app(id), let session = AppWebViews.shared.session(for: app) {
+        if let app = catalog.app(id), let store = AppViewsStores.shared.store(for: app) {
+            AppViewsScreen(store: store)
+                .id(ObjectIdentifier(store))
+        } else if let app = catalog.app(id), let session = AppWebViews.shared.session(for: app) {
             AppWebScreen(app: app, session: session)
                 .id(session.profile)
         } else {
@@ -29,7 +32,12 @@ private struct AppWebScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            AppWebToolbar(app: app, session: session, page: session.front)
+            // A package ships a screen, not a browser: its page is drawn
+            // alone unless it asks for the bar. A window the page opened
+            // always has one, to be closed with.
+            if app.webChrome || session.front.isPopup {
+                AppWebToolbar(app: app, session: session, page: session.front)
+            }
             PreviewPageBody(page: session.front)
                 .id(ObjectIdentifier(session.front))
         }
