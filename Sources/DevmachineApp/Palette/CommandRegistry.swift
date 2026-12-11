@@ -49,8 +49,8 @@ enum CommandRegistry {
                 systemImage: AppPlaces.fallbackSymbol(for: app), keywords: ["app", "site", "web", "page", app.id],
                 action: .openApp(app.id))
         } + [PaletteCommand(
-            id: "action.add-app", title: "Add App\u{2026}", subtitle: "a site or a board on the rail", category: .action,
-            systemImage: "plus.app", keywords: ["app", "site", "web", "rail", "new", "add", "browser"],
+            id: "action.add-app", title: "Add App\u{2026}", subtitle: "a site or a board in the sidebar", category: .action,
+            systemImage: "plus.app", keywords: ["app", "site", "web", "sidebar", "rail", "new", "add", "browser"],
             action: .addApp)]
     }
 

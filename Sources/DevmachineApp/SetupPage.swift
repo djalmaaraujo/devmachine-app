@@ -1353,8 +1353,8 @@ struct SetupPage: View {
         }
     }
 
-    static let pullRequestsNote = "Every open pull request as a page of its own, under PRs on the rail. "
-        + "Turning it off takes the page and its rail item away; a session's Context tab and the menu bar "
+    static let pullRequestsNote = "Every open pull request as a page of its own, under PRs in the sidebar. "
+        + "Turning it off takes the page and its sidebar item away; a session's Context tab and the menu bar "
         + "keep their own lists."
 
     private var pullRequestsToggle: some View {

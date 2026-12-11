@@ -32,7 +32,7 @@ public struct AppDraft: Equatable, Sendable {
 
         public var errorDescription: String? {
             switch self {
-            case .noTitle: "Give it a title: it is what the rail calls the app."
+            case .noTitle: "Give it a title: it is what the sidebar calls the app."
             case .noAddress: "Type the address the app opens on."
             case .notAnAddress: "That is not a web address. Write it like https://example.com."
             case .notASymbol: "That is not an SF Symbol name. Write it like globe or chart.bar."
@@ -93,7 +93,7 @@ public struct AppDraft: Equatable, Sendable {
         var arguments = ["apps", "add", Self.name(from: trimmedTitle, taken: taken), "--title", trimmedTitle,
                          "--url", url.absoluteString]
         if !trimmedIcon.isEmpty { arguments += ["--icon", trimmedIcon] }
-        if !rail { arguments.append("--rail=false") }
+        if !rail { arguments.append("--sidebar=false") }
         return arguments
     }
 
@@ -107,7 +107,7 @@ public struct AppDraft: Equatable, Sendable {
         if trimmedTitle != old.title { arguments += ["--title", trimmedTitle] }
         if isWeb, let url, url.absoluteString != old.address { arguments += ["--url", url.absoluteString] }
         if trimmedIcon != old.icon { arguments += ["--icon", trimmedIcon] }
-        if rail != old.rail { arguments.append("--rail=\(rail)") }
+        if rail != old.rail { arguments.append("--sidebar=\(rail)") }
         return arguments.isEmpty ? nil : ["apps", "edit", app.id] + arguments
     }
 

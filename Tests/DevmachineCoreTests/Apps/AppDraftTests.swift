@@ -19,7 +19,7 @@ final class AppDraftTests: XCTestCase {
         let draft = AppDraft(title: "Docs", address: "http://docs.example.com/start", icon: "book", rail: false)
         XCTAssertEqual(draft.addArguments(taken: []), [
             "apps", "add", "docs", "--title", "Docs", "--url", "http://docs.example.com/start", "--icon", "book",
-            "--rail=false",
+            "--sidebar=false",
         ])
     }
 
@@ -48,7 +48,7 @@ final class AppDraftTests: XCTestCase {
         draft.title = "Talk"
         draft.icon = ""
         draft.rail = false
-        XCTAssertEqual(draft.editArguments(for: app), ["apps", "edit", "chat", "--title", "Talk", "--icon", "", "--rail=false"])
+        XCTAssertEqual(draft.editArguments(for: app), ["apps", "edit", "chat", "--title", "Talk", "--icon", "", "--sidebar=false"])
         draft = AppDraft(app)
         draft.address = "talk.example.com"
         XCTAssertEqual(draft.editArguments(for: app), ["apps", "edit", "chat", "--url", "https://talk.example.com"])

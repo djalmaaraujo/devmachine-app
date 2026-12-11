@@ -10,7 +10,7 @@ public enum HarnessPrompt {
     /// One line: typed into a session, a line break would send what came
     /// before it.
     public static func newApp(_ description: String) -> String {
-        "Add an app to my Devmachine rail with the devmachine CLI. Run `devmachine apps schema` and "
+        "Add an app to my Devmachine sidebar with the devmachine CLI. Run `devmachine apps schema` and "
             + "`devmachine apps --help` first, then make it with `devmachine apps add` (a web page) or as a board of "
             + "widgets (`devmachine apps add <name> --board`, then `devmachine widgets add ... --board home --page "
             + "<name>`). Do not write the app file by hand. What I want: "
