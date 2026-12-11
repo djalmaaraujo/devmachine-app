@@ -1,0 +1,71 @@
+CLAUDE.md
+  s_b7f9e2e780479f::t_7dc9e5519b6f43 86-90
+Sources/DevmachineApp/AppModel.swift
+  s_b7f9e2e780479f::t_a2a7fcc6f9f20d 276-303,1418-1419
+Sources/DevmachineApp/AppPage.swift
+  s_b7f9e2e780479f::t_0d83016514fbad 11-12
+Sources/DevmachineApp/AppRail.swift
+  s_b7f9e2e780479f::t_935c294cb4d287 59-61,63,87-88,99,107,115-123,128-132,172-221
+Sources/DevmachineApp/Apps/AppCatalogStore.swift
+  s_b7f9e2e780479f::t_3699867416f629 1-154
+Sources/DevmachineApp/Apps/AppScreenView.swift
+  s_b7f9e2e780479f::t_57f5c97201062e 1-93
+Sources/DevmachineApp/Apps/AppWebViews.swift
+  s_b7f9e2e780479f::t_f1ff2512e56389 1-154
+Sources/DevmachineApp/Apps/DemoApps.swift
+  s_b7f9e2e780479f::t_3f2dd6c0993fb9 1-98
+Sources/DevmachineApp/CommandPaletteView.swift
+  s_b7f9e2e780479f::t_a57ffce044ada7 43
+Sources/DevmachineApp/ContentView.swift
+  s_b7f9e2e780479f::t_c956167bf0f015 447
+Sources/DevmachineApp/DemoSnapshots.swift
+  s_b7f9e2e780479f::t_60d483ce9ef041 507,810-811
+Sources/DevmachineApp/DevmachineApp.swift
+  s_b7f9e2e780479f::t_8a384bdf52c4d9 74
+Sources/DevmachineApp/DevmachineCLI.swift
+  s_b7f9e2e780479f::t_d81c5b9b2e5e6e 810-820
+Sources/DevmachineApp/Palette/CommandRegistry.swift
+  s_b7f9e2e780479f::t_eff4f0ee094a01 24,43-53
+Sources/DevmachineApp/Palette/PaletteCommand.swift
+  s_b7f9e2e780479f::t_653c62381e0059 51,114
+Sources/DevmachineApp/Palette/PaletteDispatcher.swift
+  s_b7f9e2e780479f::t_eb1831725ce9a4 140-141
+Sources/DevmachineApp/PreviewPaneView.swift
+  s_b7f9e2e780479f::t_c587c505a8e263 43,50-80
+Sources/DevmachineApp/SidebarNav.swift
+  s_b7f9e2e780479f::t_f1f5552b3595e2 66-67,76,85-112,131
+Sources/DevmachineApp/Widgets/HomeBoardController.swift
+  s_b7f9e2e780479f::t_6477d6c7d35809 63-64,182-184,188-199
+Sources/DevmachineCore/Apps/AppBoardPage.swift
+  s_b7f9e2e780479f::t_e7840715340306 1-39
+Sources/DevmachineCore/Apps/AppCatalog.swift
+  s_b7f9e2e780479f::t_8dcdf93cbe411e 1-188
+Tests/DevmachineAppTests/AppsTests.swift
+  s_b7f9e2e780479f::t_ab1a186fd08fa0 1-286
+Tests/DevmachineCoreTests/Apps/AppBoardPageTests.swift
+  s_b7f9e2e780479f::t_ae585dd3b38ed4 1-63
+Tests/DevmachineCoreTests/Apps/AppCatalogTests.swift
+  s_b7f9e2e780479f::t_9d2a65dd33aa5a 1-89
+Tests/DevmachineCoreTests/Fixtures/apps-list-format-1.json
+  s_b7f9e2e780479f::t_2dbb6e41b3d935 1-76
+docs/claude/apps.md
+  s_b7f9e2e780479f::t_c433562c849011 1-104
+docs/claude/ui.md
+  s_b7f9e2e780479f::t_b131e9673300dc 32-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "18037e3d9e77f5f8ae14b4c621f70c3160c5a158",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
