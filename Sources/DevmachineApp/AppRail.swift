@@ -46,7 +46,11 @@ struct AppRail: View {
             }
         }
 
-        static let top: [Place] = [.home, .sessions, .chats, .schedule, .focus, .pullRequests]
+        static func top(pullRequests: Bool) -> [Place] {
+            pullRequests
+                ? [.home, .sessions, .chats, .schedule, .focus, .pullRequests]
+                : [.home, .sessions, .chats, .schedule, .focus]
+        }
 
         static func bottom(publishes: Bool) -> [Place] {
             publishes ? [.usage, .network, .settings] : [.usage, .settings]
@@ -87,7 +91,7 @@ struct AppRail: View {
             // closed sidebar parks it here.
             Color.clear.frame(height: max(titlebarHeight, m.pt(28)) + m.space.md
                 + (model.sidebarCollapsed ? m.pt(SidebarTogglePlacement.hit + SidebarTogglePlacement.railGap) : 0))
-            ForEach(Place.top, id: \.self) { item($0) }
+            ForEach(Place.top(pullRequests: model.pullRequestsEnabled), id: \.self) { item($0) }
             Spacer(minLength: m.space.lg)
             ForEach(Place.bottom(publishes: model.hasCaddyMachine), id: \.self) { item($0) }
             Color.clear.frame(height: m.space.md)

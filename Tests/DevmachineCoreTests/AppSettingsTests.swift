@@ -31,6 +31,19 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(try JSONDecoder().decode(AppSettings.self, from: old).showsSessionTabs)
     }
 
+    func testPullRequestsDefaultOnAndRoundTrip() throws {
+        XCTAssertTrue(goodSettings.pullRequestsEnabled)
+        var settings = goodSettings
+        settings.pullRequestsEnabled = false
+        let data = try JSONEncoder().encode(settings)
+        XCTAssertFalse(try JSONDecoder().decode(AppSettings.self, from: data).pullRequestsEnabled)
+        let old = try JSONSerialization.data(withJSONObject: [
+            "opsRepoPath": "/Users/alice/.config/devmachine", "hostAlias": "devmachine",
+            "publicIP": "203.0.113.7", "baseDomain": "example.com",
+        ])
+        XCTAssertTrue(try JSONDecoder().decode(AppSettings.self, from: old).pullRequestsEnabled)
+    }
+
     func testWorkspaceSuffixIsDashPlusAlias() {
         XCTAssertEqual(goodSettings.workspaceSuffix, "-devmachine")
     }
