@@ -50,7 +50,7 @@ struct StatWidgetView: View {
         case let .success(number):
             let model = StatModel.make(value: number, history: history, view: view, now: now)
             GeometryReader { proxy in
-                content(model, StatLayout.of(width: proxy.size.width / m.pt(1), height: proxy.size.height / m.pt(1)))
+                content(model, StatLayout.of(width: m.base(proxy.size.width), height: m.base(proxy.size.height)))
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             }
             .accessibilityElement(children: .ignore)
@@ -167,7 +167,7 @@ struct ProgressWidgetView: View {
         switch Result(catching: { try Self.model(output: output, view: view) }) {
         case let .success(model):
             GeometryReader { proxy in
-                content(model, ProgressLayout.of(width: proxy.size.width / m.pt(1), height: proxy.size.height / m.pt(1)))
+                content(model, ProgressLayout.of(width: m.base(proxy.size.width), height: m.base(proxy.size.height)))
                     .frame(width: proxy.size.width, height: proxy.size.height)
             }
             .accessibilityElement(children: .ignore)
@@ -225,7 +225,7 @@ struct ProgressWidgetView: View {
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
                 Text(verbatim: model.percentText)
-                    .font(.dm(Double(side / m.pt(1)) * 0.24, weight: .semibold, design: .rounded))
+                    .font(.dm(Double(m.base(side)) * 0.24, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .foregroundStyle(Color.dmInk)
                 if caption {
@@ -265,7 +265,7 @@ struct UptimeWidgetView: View {
                 stacked(model, stripHeight: m.pt(Self.stripHeight))
             } else {
                 GeometryReader { proxy in
-                    if proxy.size.height / m.pt(1) < Self.rowMaximum {
+                    if m.base(proxy.size.height) < Self.rowMaximum {
                         HStack(spacing: m.space.sm) {
                             percent(model, size: 15)
                             strip(model).frame(height: min(proxy.size.height, m.pt(Self.stripHeight)))
@@ -367,7 +367,7 @@ struct StatusGridWidgetView: View {
         switch Result(catching: { try StatusGridModel.make(output: output, view: view) }) {
         case let .success(model):
             GeometryReader { proxy in
-                content(model, width: proxy.size.width / m.pt(1), height: proxy.size.height / m.pt(1))
+                content(model, width: m.base(proxy.size.width), height: m.base(proxy.size.height))
                     .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
             }
             .accessibilityElement(children: .contain)
@@ -439,12 +439,19 @@ struct StatusGridWidgetView: View {
         }
     }
 
+    /// How wide a full row is drawn: what must never be more than the box
+    /// the layout was made for.
+    static func rowWidth(_ layout: StatusGridLayout, _ m: DMMetrics) -> CGFloat {
+        let columns = CGFloat(max(1, layout.columns))
+        return columns * m.fit(layout.cellWidth) + (columns - 1) * m.fit(layout.gap)
+    }
+
     private func cells(_ model: StatusGridModel, _ layout: StatusGridLayout) -> some View {
         let drawn = Array(model.cells.prefix(layout.shown))
         let columns = max(1, layout.columns)
         return VStack(alignment: .leading, spacing: m.pt(layout.gap)) {
             ForEach(0..<max(0, layout.rows), id: \.self) { row in
-                HStack(spacing: m.pt(layout.gap)) {
+                HStack(spacing: m.fit(layout.gap)) {
                     ForEach(0..<columns, id: \.self) { column in
                         let index = row * columns + column
                         if index < drawn.count {
@@ -480,7 +487,7 @@ struct StatusGridWidgetView: View {
                 RoundedRectangle(cornerRadius: radius).strokeBorder(Color.dmInk, lineWidth: m.pt(1.5))
             }
         }
-        .frame(width: m.pt(layout.cellWidth), height: m.pt(layout.cellHeight))
+        .frame(width: m.fit(layout.cellWidth), height: m.pt(layout.cellHeight))
         .contentShape(Rectangle())
         .onTapGesture { selected = isSelected ? nil : cell.id }
         .accessibilityElement(children: .ignore)
@@ -494,7 +501,7 @@ struct StatusGridWidgetView: View {
             .foregroundStyle(Color.dmMuted)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .frame(width: m.pt(layout.moreWidth), height: m.pt(layout.cellHeight), alignment: .leading)
+            .frame(width: m.fit(layout.moreWidth), height: m.pt(layout.cellHeight), alignment: .leading)
             .accessibilityLabel(Text(verbatim: "\(layout.more) more"))
     }
 }

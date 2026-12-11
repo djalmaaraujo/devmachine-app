@@ -22,6 +22,13 @@ final class MetricWidgetViewsTests: XCTestCase {
         }
     }
 
+    static func services(_ count: Int) -> SourceOutput {
+        .json(.list((0..<count).map { index in
+            let state = index % 11 == 3 ? "exited" : index % 7 == 2 ? "degraded" : "running"
+            return .object(["name": .string("service-\(index + 1)"), "state": .string(state)])
+        }))
+    }
+
     static var samples: [Sample] {
         var stat = WidgetView(kind: MetricViews.stat)
         stat.unit = "req/s"
@@ -58,12 +65,6 @@ final class MetricWidgetViewsTests: XCTestCase {
             }
         }
         let grid = WidgetView(kind: MetricViews.grid)
-        func services(_ count: Int) -> SourceOutput {
-            .json(.list((0..<count).map { index in
-                let state = index % 11 == 3 ? "exited" : index % 7 == 2 ? "degraded" : "running"
-                return .object(["name": .string("service-\(index + 1)"), "state": .string(state)])
-            }))
-        }
         var top = WidgetView(kind: MetricViews.top)
         top.value = "{{item.cpu}}"
         top.unit = "%"
@@ -125,6 +126,55 @@ final class MetricWidgetViewsTests: XCTestCase {
                 let result = DMFitCheck.render(width: size.width, scale: 1) { card(sample, size: size) }
                 XCTAssertEqual(result.spilledPixels, 0, "\(sample.name) spills out of \(name)")
                 XCTAssertEqual(result.size.height, size.height, accuracy: 1, "\(sample.name) height in \(name)")
+            }
+        }
+    }
+
+    /// Every step of Settings' text size slider. The presets were only ever
+    /// drawn at 100%, which is how a grid 10% wider than its card shipped.
+    static let sliderScales: [Double] = (0...16).map { 0.8 + 0.05 * Double($0) }
+
+    func testABoxIsMeasuredBackToTheSamePointsAtEveryTextSize() {
+        for scale in Self.sliderScales {
+            let m = DMMetrics(scale: scale)
+            XCTAssertEqual(m.base(541.5) * scale, 541.5, accuracy: 0.001, "x\(scale)")
+            XCTAssertLessThanOrEqual(m.fit(108.3), 108.3 * scale, "x\(scale)")
+        }
+    }
+
+    func testAGridsRowStaysInsideItsBoxAtEveryTextSize() {
+        for scale in Self.sliderScales {
+            let m = DMMetrics(scale: scale)
+            for box in [300.0, 541.5, 900.0] {
+                for count in [3, 7, 24] {
+                    let layout = StatusGridLayout.of(count: count, width: m.base(box), height: m.base(220))
+                    let row = StatusGridWidgetView.rowWidth(layout, m)
+                    XCTAssertLessThanOrEqual(row, box + 0.001, "\(count) items in \(box) x\(scale)")
+                    if layout.named, layout.columns < count {
+                        XCTAssertGreaterThan(row, box * 0.97, "\(count) items fill \(box) x\(scale)")
+                    }
+                }
+            }
+        }
+    }
+
+    /// The views alone, with no card to clip them: what they draw past
+    /// their box is counted.
+    func testAGridAndAHeatmapDrawInsideTheirBoxAtEveryTextSize() {
+        let grid = WidgetView(kind: MetricViews.grid)
+        let heatmap = WidgetView(kind: MetricViews.heatmap)
+        for scale in Self.sliderScales {
+            for size in [CGSize(width: 300, height: 120), CGSize(width: 541.5, height: 200)] {
+                let drawn = DMFitCheck.render(scale: scale) {
+                    StatusGridWidgetView(view: grid, output: Self.services(7), density: .full)
+                        .frame(width: size.width, height: size.height)
+                }
+                XCTAssertEqual(drawn.spilledPixels, 0, "a grid spills out of \(size) x\(scale)")
+                let days = DMFitCheck.render(scale: scale) {
+                    HeatmapWidgetView(view: heatmap, output: DataWidgetViewsTests.activity(days: 400, times: false), density: .full)
+                        .frame(width: size.width, height: size.height)
+                }
+                XCTAssertEqual(days.spilledPixels, 0, "a heatmap spills out of \(size) x\(scale)")
             }
         }
     }

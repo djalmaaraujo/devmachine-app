@@ -33,9 +33,26 @@ struct DMMetrics: Equatable, Sendable {
         snap(base * scale)
     }
 
-    /// The 100% points of a scaled value, to store a size the user dragged.
+    /// The 100% points of a scaled value: to store a size the user dragged,
+    /// and to lay a view out in the box it was given. Never `x / pt(1)`:
+    /// `pt` snaps to half points, so `pt(1)` is 1 at 110% and 1.5 at 125%,
+    /// and a layout made from it is drawn 10% too wide or a sixth too narrow.
     func base(_ scaled: CGFloat) -> CGFloat {
         scale > 0 ? scaled / scale : scaled
+    }
+
+    /// The room a box has for rows and controls, in 100% points: `base`
+    /// from 100% up, and the box as it is below that. Rows do not shrink in
+    /// step with the text under 100% (a control keeps its smallest height),
+    /// so counting them by `base` there fits one row too many.
+    func room(_ scaled: CGFloat) -> CGFloat {
+        scale > 1 ? scaled / scale : scaled
+    }
+
+    /// `pt` snapped down, for parts laid side by side in a box they must
+    /// not leave: several widths each snapped up would add to more than it.
+    func fit(_ base: CGFloat) -> CGFloat {
+        (base * scale * 2).rounded(.down) / 2
     }
 
     func size(_ base: CGSize) -> CGSize {

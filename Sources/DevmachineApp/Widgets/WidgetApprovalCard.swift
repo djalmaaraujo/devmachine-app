@@ -152,7 +152,7 @@ struct WidgetApprovalCard: View {
                 }
                 .font(.dm(10, weight: .semibold))
                 .foregroundStyle(Color.dmInk.opacity(0.9))
-            } else if !denied, WidgetDensity.of(width: size.width / m.pt(1), height: hugs ? 0 : size.height / m.pt(1)) == .full {
+            } else if !denied, WidgetDensity.of(width: m.room(size.width), height: hugs ? 0 : m.room(size.height)) == .full {
                 Text(verbatim: WidgetApprovalText.warning(surface: surface))
                     .font(.dm(10))
                     .foregroundStyle(Color.dmMuted)

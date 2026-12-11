@@ -67,7 +67,7 @@ struct AgentUsageSummaryContent: View {
         AgentWidgetCard(icon: "sum", title: Self.title) {
             if case let .summary(summary) = state {
                 totals(summary)
-                let rows = summary.rows(limit: Self.rowLimit(boardHeight: size.height / m.pt(1)))
+                let rows = summary.rows(limit: Self.rowLimit(boardHeight: m.room(size.height)))
                 if !rows.isEmpty {
                     VStack(spacing: 0) {
                         ForEach(rows) { row in line(row) }

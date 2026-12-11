@@ -64,7 +64,7 @@ struct HeatmapWidgetView: View {
             } else {
                 GeometryReader { proxy in
                     let layout = HeatmapLayout.plan(
-                        width: Double(proxy.size.width / m.pt(1)), height: Double(proxy.size.height / m.pt(1)),
+                        width: Double(m.base(proxy.size.width)), height: Double(m.base(proxy.size.height)),
                         hasTimes: data.hasTimes)
                     content(HeatmapModel.make(data, layout: layout, calendar: calendar, now: now), layout)
                         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
@@ -95,7 +95,7 @@ struct HeatmapWidgetView: View {
     }
 
     private func grid(_ model: HeatmapModel, _ layout: HeatmapLayout) -> some View {
-        let scale = m.pt(1)
+        let scale = m.scale
         let radius = m.pt(2)
         let picked = selected.flatMap { date in model.cells.first { $0.start == date } }
         return ZStack(alignment: .topLeading) {
@@ -121,7 +121,7 @@ struct HeatmapWidgetView: View {
                 }
             }
         }
-        .frame(width: m.pt(layout.gridWidth), height: m.pt(layout.gridHeight), alignment: .topLeading)
+        .frame(width: m.fit(layout.gridWidth), height: m.fit(layout.gridHeight), alignment: .topLeading)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)

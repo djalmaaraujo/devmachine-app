@@ -24,7 +24,7 @@ struct ClockWidgetView: View {
             VStack(spacing: m.space.sm) {
                 Text(context.date, format: .dateTime.hour().minute())
                     .font(.dm(
-                        ClockWidgetSizing.fontSize(width: size.width / m.pt(1), height: size.height / m.pt(1)),
+                        ClockWidgetSizing.fontSize(width: m.base(size.width), height: m.base(size.height)),
                         weight: .thin, design: .rounded))
                     .foregroundStyle(Color.dmOnWallpaper)
                     .lineLimit(1)
@@ -302,7 +302,7 @@ struct HarnessUsageWidgetView: View {
         let descriptor = facade.descriptor(for: HarnessID(rawValue: harness))
         if let descriptor, let state = usage.state(for: harness) {
             Group {
-                if hugs || UsageWidgetLayout.showsFullCard(boardHeight: size.height / m.pt(1)) {
+                if hugs || UsageWidgetLayout.showsFullCard(boardHeight: m.room(size.height)) {
                     HarnessUsageCardContent(
                         state: state,
                         title: "\(descriptor.shortTitle) Usage",
@@ -318,7 +318,7 @@ struct HarnessUsageWidgetView: View {
                     CompactUsageView(
                         state: state, title: "\(descriptor.shortTitle) Usage", systemImage: descriptor.systemImage,
                         accent: descriptor.color,
-                        showsReset: UsageWidgetLayout.showsResetTime(boardWidth: size.width / m.pt(1)),
+                        showsReset: UsageWidgetLayout.showsResetTime(boardWidth: m.room(size.width)),
                         onRefresh: refresh)
                 }
             }

@@ -90,7 +90,7 @@ struct ScheduledTasksContent: View {
     }
 
     var body: some View {
-        let showsRows = AgentWidgetDensity.showsRows(width: size.width / m.pt(1), height: size.height / m.pt(1), hugs: hugs)
+        let showsRows = AgentWidgetDensity.showsRows(width: m.room(size.width), height: m.room(size.height), hugs: hugs)
         AgentWidgetCard(
             icon: "calendar.badge.clock", title: Self.title, detail: rows.isEmpty ? nil : "\(rows.count)", hugs: hugs,
             onTitle: { onOpen(nil) }
@@ -126,7 +126,7 @@ struct ScheduledTasksContent: View {
     }
 
     @ViewBuilder private var list: some View {
-        let shown = hugs ? rows.count : Self.shown(of: rows.count, boardHeight: size.height / m.pt(1))
+        let shown = hugs ? rows.count : Self.shown(of: rows.count, boardHeight: m.room(size.height))
         VStack(alignment: .leading, spacing: m.pt(Self.rowSpacing)) {
             ForEach(rows.prefix(shown)) { row in line(row) }
             if shown < rows.count {
