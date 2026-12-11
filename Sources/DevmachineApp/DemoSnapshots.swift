@@ -76,7 +76,7 @@ enum DemoSnapshots {
              "packages-update-toast-running", "packages-update-toast-done", "packages-update-toast-failed",
              "update-dialog-steps":
             return .panel
-        case _ where DemoHostKey.handles(screenID):
+        case _ where DemoHostKey.handles(screenID), _ where DemoApps.sheets.contains(screenID):
             return .panel
         case _ where DemoChats.panelScreens.contains(screenID):
             return .panel
@@ -504,6 +504,7 @@ enum DemoSnapshots {
         case "host-key": return DemoHostKey.screens
         case "operator": return operatorScreens
         case "pull-requests-place": return pullRequestsPlaceScreens
+        case "apps": return DemoApps.screens
         #if DEBUG
         case "machines": return DemoAddMachine.screens
         case "machines-map": return DemoMachinesMap.screens
@@ -694,6 +695,10 @@ enum DemoSnapshots {
             case "install-cli", "install-cli-running", "install-cli-failed":
                 view = await installCLIView(screen.id, environment: environment)
             #endif
+            case _ where DemoApps.sheets.contains(screen.id):
+                view = standaloneView(
+                    DemoApps.sheet(screen.id, model: environment.model), fittingSize: NSSize(width: 520, height: 560))
+                try? await Task.sleep(nanoseconds: 300_000_000)
             default:
                 window.displayIfNeeded()
                 SnapshotChrome.measure(window)
@@ -806,6 +811,8 @@ enum DemoSnapshots {
         case "operator-chooser", "operator-general", "operator-general-off", "operator-harnesses",
              "operator-chooser-again":
             prepareOperator(screen.id, model: model, settingsStore: environment.settingsStore)
+        case _ where DemoApps.handles(screen.id):
+            await DemoApps.prepare(screen.id, model: model, settingsStore: environment.settingsStore)
         case "pull-requests-general", "pull-requests-general-off", "pull-requests-off-home":
             preparePullRequestsPlace(screen.id, model: model, settingsStore: environment.settingsStore)
         case "subdomains-sites":

@@ -29,6 +29,8 @@ When the owner asks for a feature or "a page", he wants something that loads
   bar's tab are boards of their own and stay. Demo walk
   `DEVMACHINE_DEMO_WALK=pull-requests-place`: `210`/`211` General with the
   switch on and off, `212` Home with the rail without PRs.
+- **A web app's screen is a page too** (`AppPage.app(id)`, `AppScreenView`);
+  see `docs/claude/apps.md`.
 - Create a new `Window` ONLY when the owner explicitly asks for a separate window.
   Existing exception: the **Files** window is contextual per-workspace (opened
   from the sidebar folder button) and stays a window for now.

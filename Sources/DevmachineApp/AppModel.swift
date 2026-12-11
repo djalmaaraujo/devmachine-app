@@ -217,6 +217,76 @@ final class AppModel: ObservableObject {
         }
     }
 
+    /// Hands a request to the Operator session: typed at its prompt when it
+    /// is up, as its first message when it starts on a saved coding agent,
+    /// and on the clipboard when neither can be done. False when the Operator
+    /// is turned off, and nothing happens then.
+    @discardableResult
+    func askOperator(_ prompt: String, copy: @escaping @MainActor (String) -> Void = AppModel.copyToClipboard) -> Bool {
+        guard settings?.operatorSessionEnabled != false else { return false }
+        guard let session = localSessions.first(where: { $0.handle == Workspace.operatorSession }) else {
+            copy(prompt)
+            flashToast("Your request is on the clipboard: the Operator session is not listed yet")
+            return true
+        }
+        let item = SidebarItem.localSession(name: session.handle, path: session.path)
+        let kind = TerminalKind.local(session: session.handle, path: session.path)
+        let target = CommandTarget.local(session: session.handle, path: session.path)
+        appMode = .code
+        activePage = nil
+        if TerminalRegistry.shared.isStarted(kind) {
+            selection = item
+            typeInSession(target, text: prompt)
+            return true
+        }
+        let facade = harnessSettingsFacade
+        let saved = settings.flatMap { facade.operatorProgram(for: $0) }
+        let runner = localRunner
+        let zmxPath = DemoMode.isActive ? nil : zmxPath
+        Task.detached {
+            let isRunning = zmxPath.map { Self.multiplexerHolds(session.handle, zmx: $0, runner: runner) } ?? false
+            let plan = OperatorAsk.plan(
+                isRunning: isRunning, saved: saved, installed: facade.installedHarnesses.map(\.id))
+            await MainActor.run {
+                switch plan {
+                case .type:
+                    self.selection = item
+                    self.typeInSession(target, text: prompt)
+                case let .start(choice):
+                    self.selection = item
+                    self.startOperator(item, startup: .asking(
+                        prompt, with: choice, command: facade.startupCommand(for: choice)))
+                case .copy:
+                    copy(prompt)
+                    self.flashToast("Your request is on the clipboard: paste it once the Operator is up")
+                    self.openOperatorSession()
+                }
+            }
+        }
+        return true
+    }
+
+    static func copyToClipboard(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    /// Runs one `devmachine apps` write and reads the list again. The text
+    /// that comes back is what the CLI refused, nil when it worked.
+    func runAppCommand(_ arguments: [String]) async -> String? {
+        let run = appCommand
+        let failure = await Task.detached { () -> String? in
+            do {
+                try run(arguments)
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
+        }.value
+        if failure == nil { await AppCatalogStore.shared.reload() }
+        return failure
+    }
+
     nonisolated private static func multiplexerHolds(_ session: String, zmx: String, runner: any CommandRunner) -> Bool {
         let socketDirectory = Zmx.socketDirectory()
         let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
@@ -272,6 +342,38 @@ final class AppModel: ObservableObject {
     }
 
     var pullRequestsEnabled: Bool { settings?.pullRequestsEnabled ?? true }
+
+    /// The Add, Edit or Remove app dialog on screen.
+    @Published var appSheet: AppSheet?
+    var appCommand: @Sendable ([String]) throws -> Void = { try DevmachineCLI.resolve().apps($0) }
+
+    /// Opens an app's place. A web app has a page of its own; a board app
+    /// is a page of Home, made from the package's board the first time.
+    func openApp(_ app: AppEntry) {
+        switch app.screen {
+        case .web:
+            showPage(.app(app.id))
+        case let .board(page, board, defaultBoard):
+            do {
+                try AppBoardPage.prepare(board: board, defaultBoard: defaultBoard)
+            } catch {
+                return flashToast(error.localizedDescription)
+            }
+            if DetachedPlaces.shared.isDetached(.home) {
+                DetachedWindows.shared.show(.home)
+            } else {
+                goHome()
+            }
+            HomeBoardController.shared.show(pageNamed: page)
+        case .unknown:
+            break
+        }
+    }
+
+    /// An app that is not listed any more leaves its page for what is under it.
+    func leaveMissingApp(listed: [AppEntry]) {
+        if case let .app(id) = activePage, !listed.contains(where: { $0.id == id }) { activePage = nil }
+    }
 
     /// The context users behind the workspaces still on: what Stats and the
     /// subdomain list are allowed to show. A row the host cannot attribute to
@@ -1387,6 +1489,8 @@ final class AppModel: ObservableObject {
             return available.isEmpty ? nil : .page(.sessionGrid(available))
         case .page(.pullRequests):
             return pullRequestsEnabled ? destination : nil
+        case let .page(.app(id)):
+            return AppCatalogStore.shared.app(id) == nil ? nil : destination
         case .page:
             return destination
         }

@@ -40,6 +40,7 @@ struct CommandPaletteView: View {
         context.detached = DetachedPlaces.shared.detached
         context.homePages = HomeBoardController.shared.pages
         context.currentHome = HomeBoardController.shared.current
+        context.apps = AppCatalogStore.shared.apps
         context.cliUpdate = updates.cliNotice
         context.chats = chats.visibleChats
         context.chatSettings = chats.settings

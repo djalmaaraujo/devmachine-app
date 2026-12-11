@@ -1,0 +1,160 @@
+# Apps: places a person or a package adds to the rail
+
+Part of the devmachine-app guidelines. `CLAUDE.md` is the index and
+holds the rules that apply everywhere; this file is binding for its area.
+
+## What an app is
+- **People call the rail "the sidebar".** Nobody outside the code knows the
+  word rail, so every string a person reads says sidebar: the dialogs, the
+  menus, ⌘K, Settings, the Operator's prompt, and the CLI's key (`sidebar`),
+  flag (`--sidebar`) and help. `AppRail`, `rail` properties and this file
+  keep the word, for the column of icons as opposed to the workspaces list
+  beside it.
+- **An app is a named place that opens one full-page screen**: a web page
+  that stays logged in (`web`) or a board of widgets (`board`). The CLI owns
+  them: a person's are `<config>/apps/<name>.yml`, written by `devmachine
+  apps add|edit|remove`, and a package ships its own under `apps:`. The
+  format is the CLI's `docs/reference/app-format.md`. The built-in places
+  (`AppRail.Place`) are not apps.
+- **The app reads `devmachine apps list --format json`, nothing else**
+  (`DevmachineCLI.appsList()`, `AppCatalog`, `AppCatalogStore`). It never
+  parses an app file: the CLI resolves every default, so a web screen always
+  carries its `profile` and a board screen its `page`, its `board` file and
+  the package's `default_board`. `AppCatalog.shown` drops an app whose package
+  is not in use (`available: false`) and one whose screen kind this build
+  does not know; an unknown kind never fails the list.
+- **The golden fixture is the CLI's file.**
+  `Tests/DevmachineCoreTests/Fixtures/apps-list-format-1.json` is a copy of
+  `internal/apps/testdata/apps-list.json` in the CLI repo. Change one, copy
+  it to the other.
+- **The last list is kept** (`UserDefaults` `appCatalog`), so the rail is
+  whole at launch before the CLI answers. A read that fails, a CLI with no
+  `apps` command (`appsList()` answers nil) and a list in another `format`
+  all change nothing. Nothing is kept in demo mode or under XCTest.
+- **The store watches `<config>/apps/` itself** (`BoardFileWatcher` on the
+  folder): the CLI writes an app by rename inside it, which
+  `ConfigDirectoryWatcher` does not see. It also reloads on
+  `ConfigDirectoryWatcher.changed`, which is how the folder's creation and a
+  package added to a machine are noticed.
+
+## Where apps show
+- **On the rail after the built-in places**, in the CLI's order, the ones
+  with `sidebar: true` (`rail` in the first CLI that listed apps; `AppEntry` reads both) (`AppRail.appItem`). With floating panels off they are
+  rows after "All in one" (`SidebarNavView.appRow`). Every app, on the rail
+  or not, is a "Go to" in ⌘K (`CommandRegistry.appCommands`, `go.app.<id>`):
+  that is the only way to an app with `sidebar: false`.
+- **One place is lit at a time** (`AppPlaces.selection`). A web app is lit
+  on its page. A board app is lit while Home shows its page, and Home is
+  then not; pressing Home there goes back to the first page.
+- **The rail scrolls its places, never the bottom group.** The built-in
+  places, the apps and the plus are in one `ScrollView`; Stats, Publish and
+  Settings stay put under it.
+
+## Icons (`RailIcon`, `AppPlaces.icon`, `AppFaviconStore`)
+- **`icon` is an SF Symbol somebody picked, or empty.** Empty means the app
+  finds its own: a web app shows its site's favicon, and until one is there,
+  or for a board, a tile with the title's initials (`AppInitials`). A picked
+  symbol wins over the favicon; a name macOS does not have draws the tile.
+  The CLI writes no `icon` key for an app that picked none.
+- **The rail never waits for the network.** `AppFaviconStore.image(for:)`
+  answers at once with what is in memory and starts the rest in a task: the
+  PNG on disk first (`Application Support/Devmachine/app-icons/`, one file
+  per scheme, host and port), then the site. The page is read for
+  `<link rel="icon">` and `apple-touch-icon` (`AppFavicon.candidates`,
+  Core), `/favicon.ico` last, on an ephemeral `URLSession` with no cookies:
+  it never touches the app's own login. An icon is asked for again after a
+  week, a site with none after a day, and a failed refresh keeps the old
+  icon. Nothing is fetched under XCTest, nor in demo mode unless
+  `DEVMACHINE_DEMO_APP_URL` points the demo at a page of its own.
+- **A row and ⌘K take only a symbol** (`AppPlaces.symbol`,
+  `fallbackSymbol`): with floating panels off, and in the palette, an app
+  with no picked symbol shows its screen kind's own.
+
+## Adding, editing and removing (`AppSheet`, `AppFormSheet`, `AppDraft`)
+- **The app writes through `devmachine apps add|edit|remove`, never the
+  files** (`AppModel.runAppCommand`, `DevmachineCLI.apps`). `AppDraft`
+  (Core) turns the form into the arguments: the name is a slug of the title
+  with a number when taken, `https://` is assumed, an edit sends only what
+  changed, and `--icon ""` goes back to the app's own icon. What the CLI
+  refuses is shown in the dialog. The list is read again after each write.
+- **The plus is the slot after the last place on the rail**, drawn only
+  under the pointer (`RailAddButton`); ⌘K has "Add App…" too, which is the
+  way in with floating panels off. A right click on an app, on the rail or
+  in the sidebar's list, offers Open, Edit and Remove (`AppContextMenu`).
+  A package's app is the package's file: its menu says so and offers
+  neither.
+- **A custom app goes to the Operator** (`AppModel.askOperator`,
+  `OperatorAsk.plan`, `HarnessPrompt.newApp`). The request is typed at its
+  prompt, not sent, when the Operator is up; it is the first message when
+  the Operator starts on a saved coding agent that takes one; otherwise it
+  goes to the clipboard, a toast says so, and the Operator opens the usual
+  way. With `operatorSessionEnabled` off the dialog says so and the button
+  is off.
+- The dialogs are mounted by `AppSheetPresenter` on `ContentView` in
+  `DevmachineApp`, not in `ContentView`'s own chain, which the type checker
+  no longer gets through with one more modifier.
+
+## Web apps
+- **`AppPage.app(id)` is a page like any other**, drawn by `AppScreenView`.
+  The browser is a `PreviewPage`, the same engine wrapper the previews use
+  (dialogs, downloads, logins, camera, Safari's user agent,
+  `PreviewURLPolicy`), under `AppWebToolbar`: back, forward, reload, the
+  address read from the web view, the way back to the app's own address, and
+  "Open in browser". `PreviewPageBody` is shared with the preview tab.
+- **Each web app has a data store of its own, on disk**
+  (`WKWebsiteDataStore(forIdentifier: profile)`, macOS 14, the deployment
+  target). That is what keeps it logged in across launches and apart from
+  every other app. **Web widgets and previews stay on
+  `WKWebsiteDataStore.nonPersistent()`**; never give them a persistent store.
+- **The web view lives as long as the app is listed, not as long as its
+  page is on screen** (`AppWebViews`, `AppWebSession`). `PreviewWebViewHost`
+  re-parents it, so leaving the place and coming back reloads nothing. The
+  address is loaded once, the first time the place opens
+  (`loadIfNeeded`), through `PreviewPage.show(.ready(url))` so Reload and
+  "Try again" load it even when the first load never got anywhere. A changed `url` moves the kept page; a changed `profile`
+  makes a new browser.
+- **A window the page opens sits over it** (`AppWebSession.popups`), built
+  from the configuration WebKit hands over so `window.opener` works and an
+  OAuth window can answer. `window.close()`, or "Close window", takes it
+  away.
+- **Removing an app removes its cookies and storage**
+  (`AppCatalogStore.forgetOrphans`, `AppProfiles.orphans`,
+  `AppWebViews.forget`). The profiles seen are kept in `UserDefaults`
+  (`appWebProfiles`); one the list no longer names is removed with
+  `WKWebsiteDataStore.remove(forIdentifier:)`, after its browser is closed.
+  **Only a whole list forgets**: with any entry in `problems` an app may be
+  missing because its file does not read, and nothing is removed. An app
+  that is only unavailable keeps its profile, and so does one whose address
+  this build refuses. A profile leaves `appWebProfiles` only when WebKit
+  says the data is gone, so a refused removal is asked for again with the
+  next list.
+- **`remove(forIdentifier:)` crashes before WebKit has a main run loop**
+  (`WTF::RunLoop::dispatch` on a null loop), which is the case at launch,
+  when the first list arrives before any web view exists.
+  `AppWebViews.removeDataStore` makes a non-persistent store first. Keep it.
+
+## Board apps
+- **A board app is a page of Home with a place of its own**: its board is
+  `<config>/boards/home/<page>.yml`, so `HomeBoardController`, the gallery,
+  the editor and `devmachine widgets add --board home --page <page>` all
+  work on it unchanged, and no engine or contract change was needed. The
+  page also stays among Home's dots.
+- **`AppModel.openApp` makes the page the first time**
+  (`AppBoardPage.prepare`): a copy of the package's `default_board` when it
+  reads as a `home` board, else an empty page. A file already there is never
+  replaced, so a newer package does not undo what the person moved. With no
+  configuration folder nothing is made and a toast says so.
+- **Home may not be open yet** when an app is pressed:
+  `HomeBoardController.show(pageNamed:)` remembers the page and
+  `open(configDirectory:)` opens on it.
+
+## Demo walk
+- `DEVMACHINE_DEMO_WALK=apps` (`DemoApps`): `220` Home with two apps on the
+  rail, `221` the web app, `222` the package's board as a page of Home,
+  `223` the web app again (not reloaded), `224` the same with floating panels
+  off, `225` the plus under the pointer, `226` more apps than fit, and
+  `227`–`232` the dialogs, each drawn alone (add, a picked symbol, custom,
+  custom with the Operator off, edit, remove). `DEVMACHINE_DEMO_APP_URL=<url>` points the web app at a page that
+  answers, and `DEVMACHINE_DEMO_APP_FORGET=1` removes its data store first:
+  with a local server that sets a cookie, two runs show the cookie outliving
+  a launch and a third, with FORGET, shows it gone.

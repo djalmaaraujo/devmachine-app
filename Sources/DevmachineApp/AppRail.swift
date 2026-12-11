@@ -56,9 +56,11 @@ struct AppRail: View {
             publishes ? [.usage, .network, .settings] : [.usage, .settings]
         }
 
-        /// The place the window is showing. A page wins over the mode under it.
-        static func current(mode: AppMode, page: AppPage?, hasSelection: Bool) -> Place {
+        /// The place the window is showing. A page wins over the mode under
+        /// it, and an app's page is no built-in place at all.
+        static func current(mode: AppMode, page: AppPage?, hasSelection: Bool) -> Place? {
             switch page {
+            case .app: return nil
             case .focus: return .focus
             case .pullRequests: return .pullRequests
             case .stats: return .usage
@@ -82,6 +84,9 @@ struct AppRail: View {
     @Environment(\.dmMetrics) private var m
     @Environment(\.titlebarHeight) private var titlebarHeight
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ObservedObject private var apps = AppCatalogStore.shared
+    @ObservedObject private var homeBoard = HomeBoardController.shared
+    @ObservedObject private var favicons = AppFaviconStore.shared
     @Namespace private var marker
     @State private var lastSession: SidebarItem?
 
@@ -91,15 +96,25 @@ struct AppRail: View {
             // closed sidebar parks it here.
             Color.clear.frame(height: max(titlebarHeight, m.pt(28)) + m.space.md
                 + (model.sidebarCollapsed ? m.pt(SidebarTogglePlacement.hit + SidebarTogglePlacement.railGap) : 0))
-            ForEach(Place.top(pullRequests: model.pullRequestsEnabled), id: \.self) { item($0) }
-            Spacer(minLength: m.space.lg)
+            // The places scroll once the apps no longer fit above the bottom
+            // group, which stays where it is.
+            ScrollView(.vertical) {
+                VStack(spacing: m.space.xs) {
+                    ForEach(Place.top(pullRequests: model.pullRequestsEnabled), id: \.self) { item($0) }
+                    ForEach(apps.rail) { appItem($0) }
+                    RailAddButton { model.appSheet = .add }
+                }
+                .padding(.bottom, m.space.lg)
+            }
+            .scrollIndicators(.never)
+            .padding(.bottom, m.space.md)
             ForEach(Place.bottom(publishes: model.hasCaddyMachine), id: \.self) { item($0) }
             Color.clear.frame(height: m.space.md)
         }
         .frame(width: m.pt(Self.width))
         .frame(maxHeight: .infinity)
         .ignoresSafeArea(edges: .top)
-        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.78), value: current)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.78), value: selection)
         .onChange(of: model.selection, initial: true) { _, selection in
             if let selection { lastSession = selection }
         }
@@ -107,13 +122,26 @@ struct AppRail: View {
         .accessibilityLabel("Places")
     }
 
-    private var current: Place {
-        Place.current(mode: model.appMode, page: model.activePage, hasSelection: model.selection != nil)
+    private var selection: AppPlaces.Selection {
+        AppPlaces.selection(
+            place: Place.current(mode: model.appMode, page: model.activePage, hasSelection: model.selection != nil),
+            page: model.activePage, homePage: homeBoard.current.name, apps: apps.rail)
+    }
+
+    private var current: Place? {
+        if case let .place(place) = selection { return place }
+        return nil
     }
 
     private func select(_ place: Place) {
         switch place {
-        case .home: model.goHome()
+        case .home:
+            // Home on an app's page is that app's place, so Home goes back
+            // to a page of its own.
+            if apps.rail.contains(where: { $0.boardPage != nil && $0.boardPage == homeBoard.current.name }) {
+                homeBoard.show(.first)
+            }
+            model.goHome()
         case .sessions:
             model.appMode = .code
             model.activePage = nil
@@ -140,7 +168,7 @@ struct AppRail: View {
         let selected = current == place
         let waits = place == .sessions && model.codeNeedsAttention && !selected
         return RailItem(
-            title: place.title, systemImage: place.systemImage, selected: selected, waits: waits,
+            title: place.title, icon: .symbol(place.systemImage), selected: selected, waits: waits,
             marker: marker
         ) { select(place) }
         .dmHelp(place.shortcut.map { "\(place.title) (\($0))" } ?? place.title)
@@ -153,9 +181,111 @@ struct AppRail: View {
     }
 }
 
+extension AppRail {
+    fileprivate func appItem(_ app: AppEntry) -> some View {
+        let selected = selection == .app(app.id)
+        let help = app.sourceLabel.isEmpty ? app.title : "\(app.title): \(app.sourceLabel)"
+        return RailItem(
+            title: app.title, icon: AppPlaces.icon(for: app, favicons: favicons), selected: selected, waits: false,
+            marker: marker
+        ) { model.openApp(app) }
+        .contextMenu { AppContextMenu(app: app) }
+        .dmHelp(help)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(app.title)
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction { model.openApp(app) }
+        .demoClickTarget("rail:app:\(app.id)")
+    }
+}
+
+/// Which place is lit when apps share the rail with the built-in places.
+enum AppPlaces {
+    enum Selection: Equatable {
+        case place(AppRail.Place)
+        case app(String)
+        case none
+    }
+
+    /// A web app is lit on its own page. A board app is lit while Home
+    /// shows its page, and Home is then not: one place at a time.
+    static func selection(
+        place: AppRail.Place?, page: AppPage?, homePage: String?, apps: [AppEntry]
+    ) -> Selection {
+        if case let .app(id) = page { return apps.contains { $0.id == id } ? .app(id) : .none }
+        if place == .home, let homePage, let app = apps.first(where: { $0.boardPage == homePage }) {
+            return .app(app.id)
+        }
+        return place.map(Selection.place) ?? .none
+    }
+
+    static func fallbackSymbol(for app: AppEntry) -> String {
+        if case .board = app.screen { return "square.grid.2x2" }
+        return "globe"
+    }
+
+    /// The app's icon when macOS has a symbol of that name, else its screen
+    /// kind's own: the CLI checks how a name is written, not that it exists.
+    @MainActor
+    static func symbol(for app: AppEntry) -> String {
+        NSImage(systemSymbolName: app.icon, accessibilityDescription: nil) == nil ? fallbackSymbol(for: app) : app.icon
+    }
+}
+
+/// What a right click on an app offers, on the rail and in the sidebar's
+/// list. A package's app is the package's file, so it is neither edited nor
+/// removed here.
+struct AppContextMenu: View {
+    @EnvironmentObject private var model: AppModel
+    let app: AppEntry
+
+    var body: some View {
+        Button("Open") { model.openApp(app) }
+        Divider()
+        if app.package.isEmpty {
+            Button("Edit\u{2026}") { model.appSheet = .edit(app) }
+            Button("Remove\u{2026}", role: .destructive) { model.appSheet = .remove(app) }
+        } else {
+            Text(verbatim: "From the package \(app.package)")
+        }
+        Divider()
+        Button("Add App\u{2026}") { model.appSheet = .add }
+    }
+}
+
+/// The slot after the last place: empty until the pointer is over it, then
+/// a plus that adds an app.
+private struct RailAddButton: View {
+    let action: () -> Void
+    @Environment(\.dmMetrics) private var m
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hovering = false
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: m.radius.card, style: .continuous)
+        Image(systemName: "plus")
+            .font(.dm(14, weight: .medium))
+            .foregroundStyle(Color.dmRowText)
+            .frame(width: m.pt(54), height: m.pt(40))
+            .background { shape.fill(Color.dmHover) }
+            .opacity(hovering || DemoApps.showsAddButton ? 1 : 0)
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
+            .onTapGesture(perform: action)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: hovering)
+            .dmHelp("Add an app")
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Add an app")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, action)
+            .demoClickTarget("rail:add-app")
+    }
+}
+
 private struct RailItem: View {
     let title: String
-    let systemImage: String
+    let icon: RailIcon
     let selected: Bool
     let waits: Bool
     let marker: Namespace.ID
@@ -167,8 +297,7 @@ private struct RailItem: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: m.radius.card, style: .continuous)
         VStack(spacing: m.pt(3)) {
-            Image(systemName: systemImage)
-                .font(.dm(15, weight: .regular))
+            RailIconView(icon: icon, selected: selected)
                 .frame(height: m.pt(22), alignment: .bottom)
                 .overlay(alignment: .topTrailing) {
                     if waits {

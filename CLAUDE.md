@@ -83,6 +83,11 @@ comments, commit messages, screenshots or assets.
   publishing through another machine (`--via`); DNS provider setup
   (`DNSSetupStore`, the shared form, Remove); VPS writes (explicit action,
   behind a confirm, never from tests).
+- `docs/claude/apps.md` — apps: the places a person or a package adds to
+  the rail (`devmachine apps list`, `AppCatalogStore`, `AppPlaces`); web apps
+  (`AppPage.app`, `AppWebViews`, a persistent data store per app, popups,
+  forgetting a removed app's data); board apps (a page of Home,
+  `AppBoardPage`); the `apps` demo walk.
 - `docs/claude/testing.md` — tests never spawn ssh; a test that blocks must
   let go (`BlockingRunner`); verifying UI (screenshots, never keystrokes into
   the owner's sessions, `ImageRenderer` and `ScrollView`); website videos
