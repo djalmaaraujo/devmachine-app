@@ -1,0 +1,45 @@
+Sources/DevmachineApp/Components/DMMetrics.swift
+  s_b7f9e2e780479f::t_586bfd99810306 36-39,44-57
+Sources/DevmachineApp/Widgets/AgentUsageSummaryWidgetView.swift
+  s_b7f9e2e780479f::t_dd5dac87fc4fd9 70
+Sources/DevmachineApp/Widgets/AgentWidgetViews.swift
+  s_b7f9e2e780479f::t_f121c6a01d48c2 295,472,517
+Sources/DevmachineApp/Widgets/AppWidgetViews.swift
+  s_b7f9e2e780479f::t_b1a16588d97604 27,305,321
+Sources/DevmachineApp/Widgets/HeatmapWidgetView.swift
+  s_b7f9e2e780479f::t_a798d7d22d94a1 67,98,124
+Sources/DevmachineApp/Widgets/MetricWidgetViews.swift
+  s_b7f9e2e780479f::t_2dcaff14f88490 53,170,228,268,370,442-448,454,490,504
+Sources/DevmachineApp/Widgets/PullRequestChecksWidgetView.swift
+  s_b7f9e2e780479f::t_6d4b73d98c1810 67,114
+Sources/DevmachineApp/Widgets/QuickPromptWidgetView.swift
+  s_b7f9e2e780479f::t_b25044aa44aa10 90,177
+Sources/DevmachineApp/Widgets/ScheduledTasksWidgetView.swift
+  s_b7f9e2e780479f::t_6952cf460a7d26 93,129
+Sources/DevmachineApp/Widgets/SourceWidgetView.swift
+  s_b7f9e2e780479f::t_9f4a3155531d89 83,118-121
+Sources/DevmachineApp/Widgets/TimeSeriesWidgetView.swift
+  s_b7f9e2e780479f::t_6438ee761c4c4c 46
+Sources/DevmachineApp/Widgets/WidgetApprovalCard.swift
+  s_b7f9e2e780479f::t_c34f91e7160d2d 155
+Tests/DevmachineAppTests/MetricWidgetViewsTests.swift
+  s_b7f9e2e780479f::t_ee94105740649b 25-31,133-181
+docs/claude/home.md
+  s_b7f9e2e780479f::t_3b6cee045ea12c 114-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1fc1ccd6a4f435943c380c625c42de0d6c940a7b",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
