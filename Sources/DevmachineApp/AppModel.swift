@@ -271,6 +271,8 @@ final class AppModel: ObservableObject {
         if case .operatorChooser = activePage { activePage = nil }
     }
 
+    var pullRequestsEnabled: Bool { settings?.pullRequestsEnabled ?? true }
+
     /// The context users behind the workspaces still on: what Stats and the
     /// subdomain list are allowed to show. A row the host cannot attribute to
     /// any of them (a system container, the apex site) is left alone — hiding
@@ -1169,6 +1171,7 @@ final class AppModel: ObservableObject {
 
     /// Scheduled is a mode of its own; every other page opens in Code.
     func showPage(_ page: AppPage) {
+        if page == .pullRequests, !pullRequestsEnabled { return }
         if page == .scheduled {
             activePage = nil
             appMode = .schedule
@@ -1382,6 +1385,8 @@ final class AppModel: ObservableObject {
         case let .page(.sessionGrid(refs)):
             let available = refs.filter { sessionNavigationItems.contains(sidebarItem(for: $0)) }
             return available.isEmpty ? nil : .page(.sessionGrid(available))
+        case .page(.pullRequests):
+            return pullRequestsEnabled ? destination : nil
         case .page:
             return destination
         }

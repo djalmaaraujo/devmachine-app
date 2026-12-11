@@ -144,6 +144,7 @@ struct SetupPage: View {
             linkOpening: form.linkOpening,
             operatorProgram: form.operatorProgram,
             operatorSessionEnabled: form.operatorSessionEnabled,
+            pullRequestsEnabled: form.pullRequestsEnabled,
             chats: form.chats
         )
     }
@@ -444,6 +445,7 @@ struct SetupPage: View {
                 connectionBlock
             }
             subsection("Operator session") { operatorSessionToggle }
+            subsection("Pull requests") { pullRequestsToggle }
             subsection("Previews") { previewsBlock }
             subsection("Logging") { debugLoggingBlock }
         }
@@ -1351,6 +1353,23 @@ struct SetupPage: View {
         }
     }
 
+    static let pullRequestsNote = "Every open pull request as a page of its own, under PRs on the rail. "
+        + "Turning it off takes the page and its rail item away; a session's Context tab and the menu bar "
+        + "keep their own lists."
+
+    private var pullRequestsToggle: some View {
+        VStack(alignment: .leading, spacing: m.space.sm) {
+            Toggle(isOn: $form.pullRequestsEnabled) {
+                Text(verbatim: "Enable Pull requests page")
+                    .font(.dm(12))
+                    .foregroundStyle(Color.dmInk.opacity(0.85))
+            }
+            .toggleStyle(DMSettingsSwitchStyle())
+            .controlSize(.small)
+            note(Self.pullRequestsNote)
+        }
+    }
+
     private var copyOnSelectToggle: some View {
         VStack(alignment: .leading, spacing: m.space.sm) {
             Toggle(isOn: $form.copyOnSelect) {
@@ -1781,6 +1800,7 @@ struct SetupPage: View {
             form.hiddenWorkspaces = current.hiddenWorkspaces
             form.operatorProgram = current.operatorProgram
             form.operatorSessionEnabled = current.operatorSessionEnabled
+            form.pullRequestsEnabled = current.pullRequestsEnabled
             form.chats = current.chats
             form.chatConfig = ChatStore.shared.config
             applyHarnessSettings(current)

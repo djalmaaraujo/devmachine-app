@@ -162,6 +162,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
     /// The Operator session in the sidebar and ⌘K. Off hides it; a shell it
     /// already runs keeps running.
     public var operatorSessionEnabled: Bool
+    /// The Pull requests page and its place on the rail. Off takes both away;
+    /// the context panel's section and the menu bar's tab are not this.
+    public var pullRequestsEnabled: Bool
     public var chats: ChatSettings
 
     public var newSessionProgram: NewSessionProgram {
@@ -211,6 +214,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         linkOpening: LinkOpening = .defaultBrowser,
         operatorProgram: SessionLaunchChoice? = nil,
         operatorSessionEnabled: Bool = true,
+        pullRequestsEnabled: Bool = true,
         chats: ChatSettings = .default,
         newSessionProgram: NewSessionProgram? = nil
     ) {
@@ -246,6 +250,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.linkOpening = linkOpening
         self.operatorProgram = operatorProgram
         self.operatorSessionEnabled = operatorSessionEnabled
+        self.pullRequestsEnabled = pullRequestsEnabled
         self.chats = chats
 
         if let newSessionProgram {
@@ -265,7 +270,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case showsBusySpinner, showsBranch, showsSessionAge, showsAttention
         case hiddenWorkspaces, autoConnectWorkspaces, workspaceAliases, enabledHarnesses, localSessionProgram, remoteSessionProgram
         case workspaceSessionPrograms, newSessionProgram, linkOpening
-        case operatorProgram, operatorSessionEnabled, chats
+        case operatorProgram, operatorSessionEnabled, pullRequestsEnabled, chats
     }
 
     public init(from decoder: Decoder) throws {
@@ -306,6 +311,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         linkOpening = (try? values.decodeIfPresent(LinkOpening.self, forKey: .linkOpening)) ?? .defaultBrowser
         operatorProgram = try? values.decodeIfPresent(SessionLaunchChoice.self, forKey: .operatorProgram)
         operatorSessionEnabled = (try? values.decodeIfPresent(Bool.self, forKey: .operatorSessionEnabled)) ?? true
+        pullRequestsEnabled = (try? values.decodeIfPresent(Bool.self, forKey: .pullRequestsEnabled)) ?? true
         chats = (try? values.decodeIfPresent(ChatSettings.self, forKey: .chats)) ?? .default
         hiddenWorkspaces =
             try values.decodeIfPresent([String].self, forKey: .hiddenWorkspaces) ?? []
@@ -380,6 +386,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try values.encode(linkOpening, forKey: .linkOpening)
         try values.encodeIfPresent(operatorProgram, forKey: .operatorProgram)
         try values.encode(operatorSessionEnabled, forKey: .operatorSessionEnabled)
+        try values.encode(pullRequestsEnabled, forKey: .pullRequestsEnabled)
         try values.encode(chats, forKey: .chats)
     }
 
