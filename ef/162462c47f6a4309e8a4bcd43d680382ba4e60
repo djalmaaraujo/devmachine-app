@@ -1,0 +1,39 @@
+Sources/DevmachineApp/AppModel.swift
+  s_b7f9e2e780479f::t_5d0fb4d9b92eaf 274-275,1174,1388-1389
+Sources/DevmachineApp/AppRail.swift
+  s_b7f9e2e780479f::t_88350af88fa63d 49-53,94
+Sources/DevmachineApp/DemoSnapshots.swift
+  s_b7f9e2e780479f::t_af583e1b55beec 215-225,506,809-810,937-949
+Sources/DevmachineApp/SettingsPageDraft.swift
+  s_b7f9e2e780479f::t_8d4fed557cd31e 55
+Sources/DevmachineApp/SetupPage.swift
+  s_b7f9e2e780479f::t_f05b935242b001 147,448,1356-1372,1803
+Sources/DevmachineApp/Widgets/Stack/ContextSectionWidgets.swift
+  s_b7f9e2e780479f::t_54fc159241a582 336
+Sources/DevmachineCore/AppSettings.swift
+  s_b7f9e2e780479f::t_08dc7e837a4544 165-167,217,253,273,314,389
+Tests/DevmachineAppTests/AppRailTests.swift
+  s_b7f9e2e780479f::t_932aa5fbfbd190 28-29,33-36
+Tests/DevmachineAppTests/PullRequestsPlaceTests.swift
+  s_b7f9e2e780479f::t_37b26d8f07b3f2 1-45
+Tests/DevmachineCoreTests/AppSettingsTests.swift
+  s_b7f9e2e780479f::t_d33a8763e252ce 34-46
+docs/claude/ui.md
+  s_b7f9e2e780479f::t_ea3c6e41f543f4 24-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef162462c47f6a4309e8a4bcd43d680382ba4e60",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
