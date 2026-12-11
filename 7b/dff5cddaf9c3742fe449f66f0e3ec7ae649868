@@ -1,0 +1,47 @@
+Sources/DevmachineCore/SidebarProjects.swift
+  s_6d53b8bada73bf::t_6ed9f66ff4fec9 1-210
+  s_6d53b8bada73bf::t_6c72d1c8f042f5 211-271
+Sources/DevmachineApp/SidebarProjectsStore.swift
+  s_6d53b8bada73bf::t_26d08f8d11c1c6 1-241
+  s_6d53b8bada73bf::t_d68fd4b866c5de 242-273
+CLAUDE.md
+  s_6d53b8bada73bf::t_9255300c3306e8 57-58
+Sources/DevmachineApp/AppModel.swift
+  s_6d53b8bada73bf::t_c4dfa346557a5d 499,646-649,1833,1904-1906
+Sources/DevmachineApp/ContentView.swift
+  s_6d53b8bada73bf::t_8422586860862b 242
+Sources/DevmachineApp/DevmachineApp.swift
+  s_6d53b8bada73bf::t_a2de63e2da2b2d 67
+Sources/DevmachineApp/SettingsPageDraft.swift
+  s_6d53b8bada73bf::t_b096c01156344e 47
+Sources/DevmachineApp/SettingsStore.swift
+  s_6d53b8bada73bf::t_81be8cda0478f9 105,190-198
+Sources/DevmachineApp/SetupPage.swift
+  s_6d53b8bada73bf::t_b91a8cfad2252b 138,479-481,571-581,1261-1279,1814
+Sources/DevmachineApp/Widgets/Stack/WorkspacesWidgetView.swift
+  s_6d53b8bada73bf::t_0477cd5f0ab301 18,42-44,47-48,61-64,66-116,118-123,125-148,150-152,154-220,225-335,436-437,447,507,513,519-524,576-578,590-591,597-598,608,625,639-640,654,663,686,702-703,758,760-763,880-881,888-895,974,976,978-985
+Sources/DevmachineCore/AppSettings.swift
+  s_6d53b8bada73bf::t_632002786dd37a 123-125,207,243,273,311-312,380
+Tests/DevmachineAppTests/SidebarProjectsStoreTests.swift
+  s_6d53b8bada73bf::t_2dd2cfab03847e 1-165
+Tests/DevmachineCoreTests/SidebarProjectsTests.swift
+  s_6d53b8bada73bf::t_a528639f65888e 1-306
+docs/claude/widgets.md
+  s_6d53b8bada73bf::t_58724de92cdd55 145-189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7bdff5cddaf9c3742fe449f66f0e3ec7ae649868",
+  "prompts": {},
+  "sessions": {
+    "s_6d53b8bada73bf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57353f24-397b-4318-b68a-c26d58f3b620",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
