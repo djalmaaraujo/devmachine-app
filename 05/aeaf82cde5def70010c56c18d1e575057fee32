@@ -1,0 +1,39 @@
+Sources/DevmachineApp/Apps/AppViewsScreen.swift
+  s_b7f9e2e780479f::t_4a9159f9de2665 112,121,124-130,152-155,157-164,167-176,372-398
+Sources/DevmachineApp/Apps/AppViewsSheets.swift
+  s_b7f9e2e780479f::t_2066c1edc4e275 104
+Sources/DevmachineApp/Apps/AppViewsStore.swift
+  s_b7f9e2e780479f::t_4f9b8eff7e740e 125-134,137-139,160-161,259-261,272,278-344,347,352,356-366,377-378,383-386,396-399,401-413,416-418,540-545,553-571,600-606
+Sources/DevmachineApp/Apps/DemoHub.swift
+  s_b7f9e2e780479f::t_0675be8f388070 8,16,37-39,57-74
+Sources/DevmachineApp/Apps/DemoViews.swift
+  s_b7f9e2e780479f::t_23659b0b7f13eb 16,64-72
+Sources/DevmachineCore/Apps/AppJSON.swift
+  s_b7f9e2e780479f::t_66c404b58f6a7b 91-94,96,110,117-118
+Sources/DevmachineCore/Apps/AppViews.swift
+  s_b7f9e2e780479f::t_434c049935a658 17-20,41-42,51-55,296-338,406-428,447-450
+Tests/DevmachineAppTests/AppViewsStoreTests.swift
+  s_b7f9e2e780479f::t_9c6ac9d28b9d8a 18-23,32,35,38-46,78-93,136,288-289,356-445,453-454
+Tests/DevmachineCoreTests/Apps/AppViewsTests.swift
+  s_b7f9e2e780479f::t_77df5c41a3287f 28-33,191-227
+Tests/DevmachineCoreTests/Fixtures/apps-list-views-1.json
+  s_b7f9e2e780479f::t_6701ead960f565 30-31,78
+docs/claude/apps.md
+  s_b7f9e2e780479f::t_c3edb0ecadea74 169-189,225
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "05aeaf82cde5def70010c56c18d1e575057fee32",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
