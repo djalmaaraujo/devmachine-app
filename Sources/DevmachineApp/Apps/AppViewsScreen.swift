@@ -109,7 +109,7 @@ private struct AppViewTabBody: View {
                 if tab.search == true {
                     DMSearchField(
                         prompt: "Search \(tab.title.lowercased())",
-                        text: Binding(get: { store.search[tab.id] ?? "" }, set: { store.search[tab.id] = $0 }),
+                        text: Binding(get: { store.search[tab.id] ?? "" }, set: { store.setSearch($0, in: tab) }),
                         fieldWidth: 220)
                         .padding(.horizontal, m.space.md)
                         .padding(.vertical, m.pt(5))
@@ -118,9 +118,16 @@ private struct AppViewTabBody: View {
                 ForEach(tab.filters ?? [], id: \.key) { filter in
                     AppViewFilterControl(filter: filter, value: Binding(
                         get: { store.filters[tab.id]?[filter.key] ?? "" },
-                        set: { store.filters[tab.id, default: [:]][filter.key] = $0 }))
+                        set: { store.setFilter($0, for: filter.key, in: tab) }))
                 }
                 Spacer(minLength: m.space.md)
+                if let total = store.total(of: tab) {
+                    Text(verbatim: AppViewCopy.total(total, of: tab.title))
+                        .font(.dm(11.5))
+                        .foregroundStyle(Color.dmMuted)
+                        .lineLimit(1)
+                        .accessibilityLabel(Text(verbatim: AppViewCopy.total(total, of: tab.title)))
+                }
                 if state.loading { ProgressView().controlSize(.small) }
                 if let primary = tab.actions?.primary {
                     AppViewActionButton(action: primary, busy: false, prominent: true) {
@@ -142,15 +149,30 @@ private struct AppViewTabBody: View {
                 text: unfiltered ? [tab.empty?.title ?? "Nothing here yet", tab.empty?.detail].compactMap { $0 }.joined(separator: "\n")
                     : "Nothing matches."))
         } else {
+            // One lazy stack for headings and rows alike: a stack per
+            // section built every row of it at once, which with thousands
+            // of rows took the window seconds to draw.
+            let entries = AppViewEntry.entries(AppViewList.sections(rows, grouped: tab.group != nil))
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: m.space.lg) {
-                    ForEach(AppViewList.sections(rows, grouped: tab.group != nil)) { section in
-                        VStack(alignment: .leading, spacing: m.space.xs) {
-                            if !section.title.isEmpty { DMSectionLabel(text: section.title.uppercased()) }
-                            ForEach(section.rows) { row in
-                                AppViewRowView(store: store, tab: tab, row: row)
-                            }
+                LazyVStack(alignment: .leading, spacing: m.space.xs) {
+                    ForEach(entries) { entry in
+                        switch entry {
+                        case let .heading(title):
+                            DMSectionLabel(text: title.uppercased())
+                                .padding(.top, m.space.md)
+                        case let .row(row):
+                            AppViewRowView(store: store, tab: tab, row: row)
                         }
+                    }
+                    if state.more {
+                        HStack(spacing: m.space.sm) {
+                            ProgressView().controlSize(.small)
+                            Text(verbatim: "Loading more\u{2026}").font(.dm(11.5)).foregroundStyle(Color.dmMuted)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, m.space.md)
+                        .onAppear { store.loadMore(tab) }
+                        .id(state.page)
                     }
                 }
                 .padding(.horizontal, m.pt(24))
@@ -344,6 +366,33 @@ private struct AppViewSublistView: View {
                 ProgressView().controlSize(.small)
             }
         }
+    }
+}
+
+/// One line of a list as the lazy stack takes it: a heading, or a row.
+enum AppViewEntry: Identifiable {
+    case heading(String)
+    case row(AppViewRow)
+
+    var id: String {
+        switch self {
+        case let .heading(title): return "heading." + title
+        case let .row(row): return "row." + row.id
+        }
+    }
+
+    static func entries(_ sections: [AppViewSection]) -> [AppViewEntry] {
+        sections.flatMap { section in
+            (section.title.isEmpty ? [] : [AppViewEntry.heading(section.title)]) + section.rows.map(AppViewEntry.row)
+        }
+    }
+}
+
+enum AppViewCopy {
+    /// "3,486 connectors", grouped the way this Mac writes numbers.
+    static func total(_ total: Int, of title: String) -> String {
+        let number = NumberFormatter.localizedString(from: NSNumber(value: total), number: .decimal)
+        return "\(number) \(title.lowercased())"
     }
 }
 

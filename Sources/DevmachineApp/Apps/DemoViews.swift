@@ -13,7 +13,7 @@ enum DemoViews {
     static let screens: [DemoSnapshots.Screen] = [
         "views-list", "views-filtered", "views-detail", "views-keys", "views-setup", "views-empty", "views-failed",
         "views-consent", "views-form", "views-form-errors", "views-flow-note", "views-flow-fields", "views-waiting",
-        "views-pick", "views-confirm", "views-result",
+        "views-pick", "views-confirm", "views-result", "views-searching", "views-next-page",
     ].enumerated().map { index, id in
         DemoSnapshots.Screen(
             id: id, fileName: "\(240 + index + (index >= 8 ? 2 : 0))-\(id).png", settleNanoseconds: 900_000_000)
@@ -61,6 +61,15 @@ enum DemoViews {
         await settle()
         guard let store = AppViewsStores.shared.store(for: shownApp) else { return }
         switch id {
+        case "views-searching":
+            if let tab = store.currentTab { store.setSearch("feed 1", in: tab) }
+            await settle(0.6)
+        case "views-next-page":
+            if let tab = store.currentTab {
+                store.loadMore(tab)
+                await settle()
+                store.loadMore(tab)
+            }
         case "views-filtered":
             store.filters["connectors", default: [:]]["installed"] = "true"
         case "views-detail":

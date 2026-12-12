@@ -122,7 +122,20 @@ final class AppViewsStore: ObservableObject {
         var loaded = false
         var loading = false
         var failure: String?
+        /// Counts every change of `items`, so what was made of them is made
+        /// again only then.
+        var generation = 0
+        /// A list read a page at a time: the last page read, how many rows
+        /// there are in all, and whether another page follows.
+        var page = 0
+        var total: Int?
+        var more = false
+        var next = ""
+        var loadingMore = false
     }
+
+    /// How long the search field is left alone before a source is asked.
+    static let searchDelay: TimeInterval = 0.25
 
     let app: AppEntry
     let views: AppViews
@@ -144,6 +157,8 @@ final class AppViewsStore: ObservableObject {
     private let copy: @MainActor (String) -> Void
     private let sleep: @Sendable (TimeInterval) async -> Void
     private var reads: [String: Task<Void, Never>] = [:]
+    private var searching: [String: Task<Void, Never>] = [:]
+    private var rowCache: [String: (generation: Int, rows: [AppViewRow])] = [:]
     private var timers: [String: Task<Void, Never>] = [:]
     private var waiting: Task<Void, Never>?
     private var visible = false
@@ -241,7 +256,9 @@ final class AppViewsStore: ObservableObject {
     private func refreshVisible() {
         guard approval.canRun else { return }
         let wanted = visibleSources
-        for name in wanted where !state(of: name).loaded { read(name) }
+        for name in wanted where !state(of: name).loaded {
+            if let tab = listTab(reading: name) { reload(tab) } else { read(name) }
+        }
         for (name, timer) in timers where !wanted.contains(name) {
             timer.cancel()
             timers[name] = nil
@@ -252,25 +269,101 @@ final class AppViewsStore: ObservableObject {
                 while !Task.isCancelled {
                     await sleep(interval)
                     guard !Task.isCancelled, let self else { return }
-                    self.read(name)
+                    if let tab = self.listTab(reading: name) { self.reload(tab, keepingRows: true) } else { self.read(name) }
                 }
             }
         }
     }
 
-    func read(_ name: String, context: AppViewContext = AppViewContext()) {
-        guard approval.canRun, views.sources[name] != nil, reads[name] == nil else { return }
+    // MARK: Lists that ask their source
+
+    func remote(_ tab: AppViews.Tab) -> AppViewRemote { AppViewRemote(tab: tab, source: views.sources[tab.source]) }
+
+    /// The list tab whose source this is, when that list asks its source
+    /// for a page, a search or a filter.
+    private func listTab(reading source: String) -> AppViews.Tab? {
+        views.tabs.first { $0.source == source && $0.isList && remote($0).isRemote }
+    }
+
+    /// Reads a list from its first page with what is typed and chosen now.
+    /// Whatever was on its way is dropped. `keepingRows` asks for as many
+    /// rows as are on screen, so a refresh does not send the list back to
+    /// its top.
+    func reload(_ tab: AppViews.Tab, keepingRows: Bool = false) {
+        let remote = remote(tab)
+        let size = remote.pageSize
+        let held = state(of: tab.source).items.count
+        let limit = size.map { keepingRows ? min(500, max($0, held)) : $0 }
+        reads[tab.source]?.cancel()
+        reads[tab.source] = nil
+        let context = remote.context(
+            search: search[tab.id] ?? "", chosen: filters[tab.id] ?? [:], page: 1, limit: limit, cursor: "")
+        read(tab.source, context: context, limit: limit, page: size.map { max(1, (limit ?? $0) / $0) } ?? 0)
+    }
+
+    /// The next page, when the last row came on screen and there is one.
+    func loadMore(_ tab: AppViews.Tab) {
+        let remote = remote(tab)
+        let state = state(of: tab.source)
+        guard let size = remote.pageSize, state.loaded, state.more, !state.loading, reads[tab.source] == nil else { return }
+        let context = remote.context(
+            search: search[tab.id] ?? "", chosen: filters[tab.id] ?? [:], page: state.page + 1, limit: size, cursor: state.next)
+        sources[tab.source]?.loadingMore = true
+        read(tab.source, context: context, limit: size, page: state.page + 1, appending: true)
+    }
+
+    /// What is typed in a list's search field. A list whose source searches
+    /// asks it a moment after the last key, and drops the answer to what
+    /// was typed before.
+    func setSearch(_ text: String, in tab: AppViews.Tab) {
+        guard text != (search[tab.id] ?? "") else { return }
+        search[tab.id] = text
+        guard remote(tab).searches else { return }
+        searching[tab.id]?.cancel()
+        reads[tab.source]?.cancel()
+        reads[tab.source] = nil
+        searching[tab.id] = Task { [weak self, sleep] in
+            await sleep(Self.searchDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.searching[tab.id] = nil
+            self.reload(tab)
+        }
+    }
+
+    func setFilter(_ value: String, for key: String, in tab: AppViews.Tab) {
+        guard value != (filters[tab.id]?[key] ?? "") else { return }
+        filters[tab.id, default: [:]][key] = value
+        if remote(tab).filters.contains(key) { reload(tab) }
+    }
+
+    func read(
+        _ source: String, context: AppViewContext = AppViewContext(), limit: Int? = nil, page: Int = 0,
+        appending: Bool = false, key: String? = nil
+    ) {
+        let name = key ?? source
+        guard approval.canRun, views.sources[source] != nil, reads[name] == nil else { return }
         sources[name, default: SourceState()].loading = true
         reads[name] = Task { [weak self, runner, app] in
-            let result = await AppViewsRunner.attempt { try await runner.data(app, name, context) }
+            let result = await AppViewsRunner.attempt { try await runner.data(app, source, context) }
             guard let self, !Task.isCancelled else { return }
             self.reads[name] = nil
             var state = self.state(of: name)
             state.loading = false
+            state.loadingMore = false
             state.loaded = true
             switch result {
             case let .success(data) where data.ok:
-                state.items = data.items
+                if appending {
+                    let known = Set(state.items.compactMap { $0.value(at: "id")?.text })
+                    state.items += data.items.filter { !known.contains($0.value(at: "id")?.text ?? "") }
+                } else {
+                    state.items = data.items
+                }
+                state.generation += 1
+                state.page = page
+                state.total = data.total
+                state.more = limit.map(data.hasMore(limit:)) ?? false
+                state.next = data.next ?? ""
                 state.failure = nil
             case let .success(data):
                 state.failure = data.message ?? "The source did not answer."
@@ -281,18 +374,16 @@ final class AppViewsStore: ObservableObject {
         }
     }
 
-    /// A read that replaces what the source held, for a source whose
-    /// command takes a field: what it prints depends on who asks.
-    private func reads_(_ name: String, context: AppViewContext) {
-        reads[name]?.cancel()
-        reads[name] = nil
-        sources[name] = SourceState()
-        read(name, context: context)
-    }
+    /// Where what a pick step read is kept.
+    static func pickKey(_ source: String) -> String { "pick." + source }
 
     func refresh(_ names: [String]?) {
         let all = names == nil || names?.contains("*") == true
         for name in all ? Array(visibleSources) : names ?? [] {
+            if let tab = listTab(reading: name) {
+                reload(tab, keepingRows: true)
+                continue
+            }
             reads[name]?.cancel()
             reads[name] = nil
             read(name)
@@ -302,11 +393,28 @@ final class AppViewsStore: ObservableObject {
         }
     }
 
+    /// The rows of a list. What its source narrowed is not narrowed again,
+    /// and the rows are made again only when the source's items changed:
+    /// with thousands of them, making them on every redraw is what the
+    /// person feels as lag.
     func rows(of tab: AppViews.Tab) -> [AppViewRow] {
-        AppViewList.narrowed(
-            AppViewList.rows(tab, items: state(of: tab.source).items), search: search[tab.id] ?? "",
-            filters: filters[tab.id] ?? [:], definitions: tab.filters ?? [])
+        let state = state(of: tab.source)
+        let made: [AppViewRow]
+        if let kept = rowCache[tab.id], kept.generation == state.generation {
+            made = kept.rows
+        } else {
+            made = AppViewList.rows(tab, items: state.items)
+            rowCache[tab.id] = (state.generation, made)
+        }
+        let remote = remote(tab)
+        let local = (filters[tab.id] ?? [:]).filter { !remote.filters.contains($0.key) }
+        let typed = remote.searches ? "" : search[tab.id] ?? ""
+        guard !typed.isEmpty || local.contains(where: { !$0.value.isEmpty }) else { return made }
+        return AppViewList.narrowed(made, search: typed, filters: local, definitions: tab.filters ?? [])
     }
+
+    /// How many rows the list has in all, when its source says, else nil.
+    func total(of tab: AppViews.Tab) -> Int? { state(of: tab.source).total }
 
     func count(for tab: AppViews.Tab) -> Int {
         guard let badge = tab.badge else { return 0 }
@@ -429,11 +537,35 @@ final class AppViewsStore: ObservableObject {
     /// once, and reads again what it changed.
     private func finish(_ answer: AppViewResult) {
         if answer.ok {
-            refresh(answer.refresh)
+            if answer.item != nil || answer.removed != nil {
+                replaceRow(with: answer.item, removing: answer.removed)
+                if let names = answer.refresh, !names.isEmpty { refresh(names) }
+            } else {
+                refresh(answer.refresh)
+            }
             shown = answer.result
             if answer.result == nil { notice = answer.message }
         } else {
             notice = answer.message ?? "That did not work."
+        }
+    }
+
+    /// One row changed and nothing is read again: the row with the same id
+    /// is replaced where it is, in the tab on screen and in its open panel.
+    private func replaceRow(with item: AppJSON?, removing removed: String?) {
+        guard let name = currentTab?.source, var state = sources[name] else { return }
+        state.items = AppViewRemote.replacing(state.items, with: item, removing: removed)
+        if let removed, state.items.count < (sources[name]?.items.count ?? 0) { state.total = state.total.map { max(0, $0 - 1) } }
+        _ = removed
+        state.generation += 1
+        sources[name] = state
+        let id = item?.value(at: "id")?.text
+        if let open = detail?.item.value(at: "id")?.text {
+            if open == removed {
+                detail = nil
+            } else if open == id, let item {
+                detail?.item = item
+            }
         }
     }
 
@@ -465,13 +597,13 @@ final class AppViewsStore: ObservableObject {
     private func enterStep() {
         guard var session = form, let step = session.step else { return }
         if let pick = step.pick {
-            // A source that takes a field of the form is read for this form.
-            let reads = views.sources[pick.source]?.run.contains("{") == true
-            if reads {
-                reads_(pick.source, context: session.context.without(session.secrets))
-            } else {
-                read(pick.source)
-            }
+            // Read for this form, and kept apart from a list of the same
+            // source: what a pick shows must not replace what a tab holds.
+            let key = Self.pickKey(pick.source)
+            reads[key]?.cancel()
+            reads[key] = nil
+            sources[key] = SourceState()
+            read(pick.source, context: session.context.without(session.secrets), key: key)
         } else if let source = step.source, step.note != nil, session.noted[session.index] == nil {
             session.loadingStep = true
             form = session

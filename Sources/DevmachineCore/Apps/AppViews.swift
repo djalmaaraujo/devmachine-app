@@ -14,6 +14,10 @@ public struct AppViews: Equatable, Sendable, Decodable {
         public var items: String?
         public var every: String?
 
+        /// Whether the command takes this from the list that reads it, such
+        /// as `list.search` or `filter.installed`.
+        public func takes(_ name: String) -> Bool { run.contains("{" + name + "}") }
+
         /// The seconds between two reads while the source is on screen.
         public var interval: TimeInterval? {
             guard let every, let unit = every.last, let count = Double(every.dropLast()) else { return nil }
@@ -34,6 +38,8 @@ public struct AppViews: Equatable, Sendable, Decodable {
         public var source: String
         public var search: Bool?
         public var filters: [Filter]?
+        /// The rows of one page: the list then reads a page at a time.
+        public var pageSize: Int?
         public var group: String?
         public var row: Row?
         public var open: String?
@@ -42,6 +48,11 @@ public struct AppViews: Equatable, Sendable, Decodable {
         public var actions: Actions?
 
         public var isList: Bool { view == "list" }
+
+        enum CodingKeys: String, CodingKey {
+            case id, title, badge, view, source, search, filters, group, row, open, empty, fields, actions
+            case pageSize = "page_size"
+        }
     }
 
     public struct Count: Equatable, Sendable, Decodable {
@@ -282,6 +293,49 @@ public struct AppViewSection: Equatable, Sendable, Identifiable {
 
 /// A list tab's rows for what its source printed, what is typed in the
 /// search field and what the filters are set to.
+/// What a list hands to its source instead of doing it here.
+public struct AppViewRemote: Equatable, Sendable {
+    /// The source searches: the app sends the text and does not narrow.
+    public let searches: Bool
+    /// The filters the source applies, by their key.
+    public let filters: Set<String>
+    /// The rows of one page, nil for a list read whole.
+    public let pageSize: Int?
+
+    public init(tab: AppViews.Tab, source: AppViews.Source?) {
+        searches = source?.takes("list.search") ?? false
+        filters = Set((tab.filters ?? []).map(\.key).filter { source?.takes("filter." + $0) ?? false })
+        pageSize = tab.pageSize
+    }
+
+    public var isRemote: Bool { searches || !filters.isEmpty || pageSize != nil }
+
+    /// What is sent for one read: the page, and what narrows it.
+    public func context(search: String, chosen: [String: String], page: Int, limit: Int?, cursor: String) -> AppViewContext {
+        var context = AppViewContext()
+        var list: [String: AppJSON] = ["search": .string(searches ? search.trimmingCharacters(in: .whitespaces) : "")]
+        if let limit {
+            list["page"] = .number(Double(page))
+            list["limit"] = .number(Double(limit))
+            list["cursor"] = .string(cursor)
+        }
+        context.list = list
+        context.filter = chosen.filter { filters.contains($0.key) }
+        return context
+    }
+
+    /// The rows with one replaced by what an action said it is now, or
+    /// dropped. A row that is not there is left alone.
+    public static func replacing(_ items: [AppJSON], with item: AppJSON?, removing removed: String?) -> [AppJSON] {
+        var out = items
+        if let removed { out.removeAll { $0.value(at: "id")?.text == removed } }
+        if let item, let id = item.value(at: "id")?.text, let index = out.firstIndex(where: { $0.value(at: "id")?.text == id }) {
+            out[index] = item
+        }
+        return out
+    }
+}
+
 public enum AppViewList {
     public static func rows(_ tab: AppViews.Tab, items: [AppJSON]) -> [AppViewRow] {
         guard let row = tab.row else { return [] }
@@ -349,6 +403,29 @@ public struct AppViewData: Equatable, Sendable, Decodable {
     public let ok: Bool
     public let message: String?
     public let data: AppJSON?
+    /// What a source read a page at a time says beside its rows.
+    public let total: Int?
+    public let more: Bool?
+    public let next: String?
+
+    public init(
+        ok: Bool, message: String? = nil, data: AppJSON? = nil, total: Int? = nil, more: Bool? = nil, next: String? = nil
+    ) {
+        self.ok = ok
+        self.message = message
+        self.data = data
+        self.total = total
+        self.more = more
+        self.next = next
+    }
+
+    /// Whether another page follows: what the source says, else whether
+    /// this page came back full.
+    public func hasMore(limit: Int) -> Bool {
+        if let more { return more }
+        if let next { return !next.isEmpty }
+        return items.count >= limit
+    }
 
     /// The items a list draws: the list itself, or one object as one item.
     public var items: [AppJSON] {
@@ -367,6 +444,10 @@ public struct AppViewResult: Equatable, Sendable, Decodable {
     public var refresh: [String]?
     public var result: Shown?
     public var url: String?
+    /// One row as it is now, replaced in place; and the id of one that is
+    /// gone.
+    public var item: AppJSON?
+    public var removed: String?
 
     public struct Shown: Equatable, Sendable, Decodable {
         public var title: String

@@ -101,7 +101,7 @@ private struct AppViewPickList: View {
     @State private var search = ""
 
     var body: some View {
-        let state = store.state(of: pick.source)
+        let state = store.state(of: AppViewsStore.pickKey(pick.source))
         VStack(alignment: .leading, spacing: m.space.md) {
             if pick.search == true {
                 DMSearchField(prompt: "Search", text: $search)

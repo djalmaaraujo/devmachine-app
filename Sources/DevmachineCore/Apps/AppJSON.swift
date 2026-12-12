@@ -88,8 +88,12 @@ public struct AppViewContext: Equatable, Sendable, Encodable {
     /// What a note step's source printed, read as `{step.field}`. It is the
     /// app's own and is never sent to a command.
     public var step: AppJSON?
+    /// What a list asks its source for: the text typed, the page, the rows
+    /// of one page and the cursor; and the value chosen in each filter.
+    public var list: [String: AppJSON]?
+    public var filter: [String: String]?
 
-    private enum CodingKeys: String, CodingKey { case item, values, pick }
+    private enum CodingKeys: String, CodingKey { case item, values, pick, list, filter }
 
     public init(item: AppJSON = .object([:]), values: [String: AppJSON] = [:], pick: AppJSON? = nil, step: AppJSON? = nil) {
         self.item = item.object == nil ? .object([:]) : item
@@ -103,13 +107,15 @@ public struct AppViewContext: Equatable, Sendable, Encodable {
     public func lookup(_ name: String) -> String {
         let parts = name.split(separator: ".", maxSplits: 1).map(String.init)
         // The whole of the form, the row or the pick is never text.
-        if ["form", "item", "pick", "step"].contains(name) { return "" }
+        if ["form", "item", "pick", "step", "list", "filter"].contains(name) { return "" }
         if parts.count == 2 {
             switch parts[0] {
             case "form": return AppJSON.object(values).value(at: parts[1])?.text ?? ""
             case "item": return item.value(at: parts[1])?.text ?? ""
             case "pick": return pick?.value(at: parts[1])?.text ?? ""
             case "step": return step?.value(at: parts[1])?.text ?? ""
+            case "list": return list?[parts[1]]?.text ?? ""
+            case "filter": return filter?[parts[1]] ?? ""
             default: break
             }
         }

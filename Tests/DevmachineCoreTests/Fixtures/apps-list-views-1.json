@@ -27,7 +27,8 @@
               "run": "connector-fields {id}"
             },
             "connectors": {
-              "run": "connectors",
+              "run": "connectors --search={list.search} --installed={filter.installed} --origin={filter.origin} --page={list.page} --limit={list.limit}",
+              "items": "items",
               "every": "60s"
             },
             "keys": {
@@ -74,6 +75,7 @@
                   ]
                 }
               ],
+              "page_size": 20,
               "group": "category",
               "row": {
                 "title": "{name}",
