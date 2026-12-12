@@ -86,7 +86,8 @@ comments, commit messages, screenshots or assets.
 - `docs/claude/apps.md` — apps: the places a person or a package adds to
   the rail (`devmachine apps list`, `AppCatalogStore`, `AppPlaces`); web apps
   (`AppPage.app`, `AppWebViews`, a persistent data store per app, popups,
-  forgetting a removed app's data); board apps (a page of Home,
+  forgetting a removed app's data, `chrome`); views apps (`AppViews`,
+  `AppViewsStore`, the CLI calls, forms, await, consent); board apps (a page of Home,
   `AppBoardPage`); the `apps` demo walk.
 - `docs/claude/testing.md` — tests never spawn ssh; a test that blocks must
   let go (`BlockingRunner`); verifying UI (screenshots, never keystrokes into

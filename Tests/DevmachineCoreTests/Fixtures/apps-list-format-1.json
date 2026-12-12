@@ -42,7 +42,8 @@
       "screen": {
         "kind": "web",
         "url": "https://chat.example.com",
-        "profile": "0b9d6a1e-6f0c-4c58-9d5e-2f1a7c3b4d5e"
+        "profile": "0b9d6a1e-6f0c-4c58-9d5e-2f1a7c3b4d5e",
+        "chrome": true
       },
       "available": true,
       "unavailable_reason": ""
@@ -64,7 +65,8 @@
       "screen": {
         "kind": "web",
         "url": "https://console.example.com",
-        "profile": "64700219-b669-5545-8fa7-06b37c60eb75"
+        "profile": "64700219-b669-5545-8fa7-06b37c60eb75",
+        "chrome": false
       },
       "available": true,
       "unavailable_reason": ""
@@ -86,7 +88,8 @@
       "screen": {
         "kind": "web",
         "url": "https://notes.example.com",
-        "profile": "5e4d3c2b-1a0f-4e9d-8c7b-6a5f4e3d2c1b"
+        "profile": "5e4d3c2b-1a0f-4e9d-8c7b-6a5f4e3d2c1b",
+        "chrome": true
       },
       "available": true,
       "unavailable_reason": ""
