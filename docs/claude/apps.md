@@ -166,6 +166,27 @@ holds the rules that apply everywhere; this file is binding for its area.
   the answer names none), and on its `every` only while the screen is on
   screen (`appeared`/`disappeared`). The store lives while the app is listed
   with the same screen (`AppViewsStores`).
+- **A list may ask its source for what it shows** (`AppViewRemote`): with
+  `page_size` on the tab it reads a page at a time (`reload`, `loadMore`
+  when the "Loading more" line comes on screen), and a source whose `run`
+  takes `{list.search}` or `{filter.<field>}` searches and filters itself,
+  so the app sends them (`AppViewContext.list`, `.filter`) and does not
+  narrow again. The search field waits `searchDelay` (0.25 s) after the last
+  key and cancels the read of what was typed before (`setSearch`). A refresh
+  of such a list asks for as many rows as it holds (`keepingRows`), so it
+  does not jump to the top, and the open panel stays. A tab without these
+  is read whole and narrowed here, as before.
+- **The rows are one `LazyVStack`** of headings and rows (`AppViewEntry`),
+  and `rows(of:)` keeps what it made until the source's items change
+  (`SourceState.generation`). A stack per section built every row at once:
+  5,000 rows took 19 s to lay out in a debug build, and take 0.3 s now.
+  Never put the rows back in a plain `VStack`, nor make them on every
+  redraw.
+- **An action may answer with the one row it changed** (`item`, `removed`):
+  `replaceRow` swaps it where it is, in the tab on screen and its open
+  panel, and nothing is read again unless the answer also names `refresh`.
+- **A pick step's choices are kept apart** (`pickKey`) from a list of the
+  same source: a form must not replace what a tab holds.
 - **A form is a sheet of steps** (`AppViewFormSession`): the steps whose
   `when` holds for the row it was opened on, a `pick` replacing the item and
   deciding the later steps, `fields_from` read when its step opens.
@@ -201,7 +222,7 @@ holds the rules that apply everywhere; this file is binding for its area.
   own, no for a package's. A window the page opened always has the bar.
 - Demo walk `DEVMACHINE_DEMO_WALK=views` (`DemoViews`): `240`–`247` the
   window (list, a filter set, a row's panel, the other two tabs, no items, a
-  failed source, the consent), `250`–`257` the sheets (every field type,
+  failed source, the consent), `250`–`257` the sheets, `258` a search the source did and `259` the second and third page (every field type,
   errors by field, a note step, fields from a command, waiting, a pick, a
   confirm, a result). Run it with `DEVMACHINE_DEMO_THEME` and
   `DEVMACHINE_DEMO_UI_SCALE=1.1` too.

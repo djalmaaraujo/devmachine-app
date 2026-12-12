@@ -25,6 +25,12 @@ final class AppViewsTests: XCTestCase {
         XCTAssertEqual(app.machines, ["main"])
         XCTAssertEqual(views.tabs.map(\.id), ["connectors", "keys", "setup"])
         XCTAssertEqual(views.sources["connectors"]?.interval, 60)
+        XCTAssertEqual(views.tabs[0].pageSize, 20)
+        let remote = AppViewRemote(tab: views.tabs[0], source: views.sources["connectors"])
+        XCTAssertTrue(remote.searches)
+        XCTAssertEqual(remote.filters, ["installed", "origin"])
+        XCTAssertTrue(remote.isRemote)
+        XCTAssertFalse(AppViewRemote(tab: views.tabs[1], source: views.sources["keys"]).isRemote)
         XCTAssertEqual(views.tabs[0].filters?.first?.options, [
             AppViews.Option(value: "true", title: "Installed"), AppViews.Option(value: "false", title: "Not installed"),
         ])
@@ -181,5 +187,42 @@ final class AppViewsTests: XCTestCase {
         for input in [fromYAML, fromACommand] {
             XCTAssertEqual(AppViewFormState.initial(input, context: AppViewContext()), .list([.string("read"), .string("write")]))
         }
+    }
+
+    func testAListSendsItsSourceWhatItShowsAndOnlyWhatTheSourceTakes() throws {
+        let (_, views) = try hub()
+        let remote = AppViewRemote(tab: views.tabs[0], source: views.sources["connectors"])
+        let context = remote.context(search: " feed two ", chosen: ["installed": "true", "Show": "x"], page: 2, limit: 20, cursor: "c2")
+        XCTAssertEqual(context.lookup("list.search"), "feed two")
+        XCTAssertEqual(context.lookup("list.page"), "2")
+        XCTAssertEqual(context.lookup("list.limit"), "20")
+        XCTAssertEqual(context.lookup("list.cursor"), "c2")
+        XCTAssertEqual(context.lookup("filter.installed"), "true")
+        XCTAssertEqual(context.lookup("filter.origin"), "")
+        XCTAssertEqual(context.filter, ["installed": "true"])
+        XCTAssertEqual(context.fill("{list}{filter}"), "")
+        let sent = try JSONSerialization.jsonObject(with: JSONEncoder().encode(context)) as? [String: Any]
+        XCTAssertEqual((sent?["list"] as? [String: Any])?["page"] as? Int, 2)
+        XCTAssertEqual(sent?["filter"] as? [String: String], ["installed": "true"])
+    }
+
+    func testAPageSaysWhetherAnotherFollows() throws {
+        func data(_ json: String) throws -> AppViewData { try JSONDecoder().decode(AppViewData.self, from: Data(json.utf8)) }
+        let said = try data(#"{"ok": true, "data": [{"id": "a"}], "total": 3486, "more": true}"#)
+        XCTAssertEqual(said.total, 3486)
+        XCTAssertTrue(said.hasMore(limit: 50))
+        XCTAssertFalse(try data(#"{"ok": true, "data": [{"id": "a"}], "more": false}"#).hasMore(limit: 1))
+        XCTAssertTrue(try data(#"{"ok": true, "data": [{"id": "a"}], "next": "c2"}"#).hasMore(limit: 50))
+        XCTAssertFalse(try data(#"{"ok": true, "data": [{"id": "a"}], "next": ""}"#).hasMore(limit: 1))
+        XCTAssertTrue(try data(#"{"ok": true, "data": [{"id": "a"}, {"id": "b"}]}"#).hasMore(limit: 2))
+        XCTAssertFalse(try data(#"{"ok": true, "data": [{"id": "a"}]}"#).hasMore(limit: 2))
+    }
+
+    func testOneRowIsReplacedOrDroppedWhereItIs() {
+        let rows: [AppJSON] = ["a", "b", "c"].map { .object(["id": .string($0), "status": .string("none")]) }
+        let changed = AppViewRemote.replacing(rows, with: .object(["id": .string("b"), "status": .string("connected")]), removing: nil)
+        XCTAssertEqual(changed.map { $0.value(at: "status")?.text }, ["none", "connected", "none"])
+        XCTAssertEqual(AppViewRemote.replacing(rows, with: nil, removing: "a").map { $0.value(at: "id")?.text }, ["b", "c"])
+        XCTAssertEqual(AppViewRemote.replacing(rows, with: .object(["id": .string("zz")]), removing: nil), rows)
     }
 }
