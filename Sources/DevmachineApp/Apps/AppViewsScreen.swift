@@ -191,13 +191,23 @@ private struct AppViewRowView: View {
                 }
             }
             Spacer(minLength: m.space.md)
-            if let button = row.button {
-                let path = AppActionPath.row(tab: tab.id, index: button.index)
-                AppViewActionButton(action: button.action, busy: store.busy.contains(path), prominent: true) {
-                    store.perform(button.action, path: path, item: row.item)
+            // The quiet control sits before the filled button, so the filled
+            // buttons of every row line up on the right edge.
+            if row.menu.count == 1, let only = row.menu.first {
+                // One more action is not a menu: its own icon does it at once.
+                Button {
+                    store.perform(only.action, path: AppActionPath.row(tab: tab.id, index: only.index), item: row.item)
+                } label: {
+                    Image(systemName: Self.symbol(of: only.action))
+                        .font(.dm(13, weight: .semibold))
+                        .foregroundStyle(only.action.isDestructive ? Color.dmDanger : Color.dmMuted)
+                        .frame(width: m.pt(26), height: m.pt(24))
+                        .contentShape(Rectangle())
                 }
-            }
-            if !row.menu.isEmpty {
+                .buttonStyle(.plain)
+                .help(only.action.title)
+                .accessibilityLabel("\(only.action.title), \(row.title)")
+            } else if !row.menu.isEmpty {
                 Menu {
                     ForEach(row.menu, id: \.index) { entry in
                         Button(entry.action.title, role: entry.action.isDestructive ? .destructive : nil) {
@@ -218,6 +228,12 @@ private struct AppViewRowView: View {
                 .fixedSize()
                 .accessibilityLabel("More actions for \(row.title)")
             }
+            if let button = row.button {
+                let path = AppActionPath.row(tab: tab.id, index: button.index)
+                AppViewActionButton(action: button.action, busy: store.busy.contains(path), prominent: true) {
+                    store.perform(button.action, path: path, item: row.item)
+                }
+            }
         }
         .padding(.horizontal, m.space.lg)
         .padding(.vertical, m.pt(10))
@@ -229,6 +245,12 @@ private struct AppViewRowView: View {
         .onTapGesture { store.openRow(row, in: tab) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: ([row.title, row.detail] + row.badges.map(\.text)).filter { !$0.isEmpty }.joined(separator: ", ")))
+    }
+
+    /// The icon of a row's only other action: its own, or an exclamation mark.
+    static func symbol(of action: AppViews.Action) -> String {
+        if let icon = action.icon, NSImage(systemSymbolName: icon, accessibilityDescription: nil) != nil { return icon }
+        return "exclamationmark.circle"
     }
 
     @ViewBuilder
