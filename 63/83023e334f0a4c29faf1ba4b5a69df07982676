@@ -1,0 +1,19 @@
+Sources/DevmachineApp/Apps/AppViewsScreen.swift
+  s_b7f9e2e780479f::t_f0b57f93b3ad82 194-205,207-210,231-236,250-255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6383023e334f0a4c29faf1ba4b5a69df07982676",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
