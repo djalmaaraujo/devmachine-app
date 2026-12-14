@@ -1,0 +1,21 @@
+Sources/DevmachineCore/Apps/AppViews.swift
+  s_b7f9e2e780479f::t_7c8afc4acf90a8 79-95
+Tests/DevmachineAppTests/AppViewsStoreTests.swift
+  s_b7f9e2e780479f::t_dbd9c260ab0bcc 456-465
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ca20dbd416f79779053723cb5bd6fb4f7b80bcfa",
+  "prompts": {},
+  "sessions": {
+    "s_b7f9e2e780479f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "07a44eab-1b2c-4d1c-b84c-95d0310ae1e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
