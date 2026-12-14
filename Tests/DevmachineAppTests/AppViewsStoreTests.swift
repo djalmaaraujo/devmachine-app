@@ -453,4 +453,14 @@ final class AppViewsStoreTests: XCTestCase {
         XCTAssertEqual(DemoSnapshots.walk(environment: ["DEVMACHINE_DEMO_WALK": "views"]).count, 18)
         XCTAssertEqual(Set(DemoViews.screens.map(\.fileName)).count, 18)
     }
+
+    func testAnOptionMayBeItsBareValue() throws {
+        let text = #"{"id": "on", "title": "Tools", "type": "multi-select", "options": ["a", {"value": "b", "title": "Bee"}, {"value": "c"}], "default": ["a"]}"#
+        let input = try JSONDecoder().decode(AppViews.Input.self, from: Data(text.utf8))
+        XCTAssertEqual(input.options, [
+            AppViews.Option(value: "a", title: "a"),
+            AppViews.Option(value: "b", title: "Bee"),
+            AppViews.Option(value: "c", title: "c"),
+        ])
+    }
 }

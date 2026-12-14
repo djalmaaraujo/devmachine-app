@@ -76,6 +76,23 @@ public struct AppViews: Equatable, Sendable, Decodable {
             self.title = title
             self.when = when
         }
+
+        private enum CodingKeys: String, CodingKey { case value, title, when }
+
+        /// The format takes an option as `{value, title}` or as the bare
+        /// value, which is then its title too.
+        public init(from decoder: Decoder) throws {
+            if let bare = try? decoder.singleValueContainer().decode(String.self) {
+                self.init(value: bare, title: bare)
+                return
+            }
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let value = try container.decode(String.self, forKey: .value)
+            self.init(
+                value: value,
+                title: try container.decodeIfPresent(String.self, forKey: .title) ?? value,
+                when: try container.decodeIfPresent(String.self, forKey: .when))
+        }
     }
 
     public struct Filter: Equatable, Sendable, Decodable {
