@@ -14,7 +14,7 @@ holds the rules that apply everywhere; this file is binding for its area.
   that stays logged in (`web`) or a board of widgets (`board`). The CLI owns
   them: a person's are `<config>/apps/<name>.yml`, written by `devmachine
   apps add|edit|remove`, and a package ships its own under `apps:`. The
-  format is the CLI's `docs/reference/app-format.md`. The built-in places
+  format is the CLI's `docs/apps/app-format.md`. The built-in places
   (`AppRail.Place`) are not apps.
 - **The app reads `devmachine apps list --format json`, nothing else**
   (`DevmachineCLI.appsList()`, `AppCatalog`, `AppCatalogStore`). It never
@@ -137,7 +137,7 @@ holds the rules that apply everywhere; this file is binding for its area.
 - **A views screen is drawn by the app from a closed set of parts**: tabs,
   a list or the fields of one item, a row's badges and buttons, a detail
   panel, forms as sheets, a confirm, and a panel for output shown once. The
-  format is the CLI's (`docs/reference/app-format.md`, `devmachine apps
+  format is the CLI's (`docs/apps/app-format.md`, `devmachine apps
   schema`); `AppViews` (Core) mirrors what `apps list` prints under
   `screen.views` and adds nothing. A part the format does not have is not
   added here: that screen is `kind: web`.

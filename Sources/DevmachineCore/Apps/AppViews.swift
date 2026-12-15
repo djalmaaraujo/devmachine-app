@@ -1,7 +1,7 @@
 import Foundation
 
 /// A views screen as `devmachine apps list` prints it: a closed set of
-/// parts the app draws itself. The CLI's `docs/reference/app-format.md` is
+/// parts the app draws itself. The CLI's `docs/apps/app-format.md` is
 /// the format; nothing here adds to it.
 public struct AppViews: Equatable, Sendable, Decodable {
     public var sources: [String: Source]
