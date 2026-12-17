@@ -101,8 +101,12 @@ final class TerminalRegistry: NSObject {
                 // `keyDown` is not open, so Delete with text selected on the
                 // cursor's line is answered here: the pane types the arrows
                 // and Backspaces that erase it. Anywhere else it goes on.
+                // A terminal stays first responder of its window in the
+                // background, so its window must have the keyboard, or Delete
+                // in a text field elsewhere would erase the pane's selection.
                 if TerminalKeyboard.erasesSelection(keyCode: keyCode, flags: flags),
                    let focused = registry.focusedTerminal() as? SelectingTerminalView,
+                   let window = focused.window, NSApp.keyWindow === window,
                    focused.eraseSelectionOnCursorLine() {
                     return true
                 }

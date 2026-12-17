@@ -156,8 +156,8 @@ class SelectingTerminalView: LocalProcessTerminalView {
 
     /// Delete with text selected on the cursor's line erases it
     /// (`TerminalSelectionErase`). A selection anywhere else (output above,
-    /// more than one line, the pane scrolled back) answers false, and the key
-    /// reaches the program unchanged.
+    /// more than one line, the pane scrolled back, after the cursor) answers
+    /// false, and the key reaches the program unchanged.
     func eraseSelectionOnCursorLine() -> Bool {
         guard let bytes = selectionEraseBytes() else { return false }
         selectNone()
@@ -166,30 +166,38 @@ class SelectingTerminalView: LocalProcessTerminalView {
     }
 
     /// What Delete types for the current selection, or nil when it is not on
-    /// the cursor's line.
+    /// the cursor's line. Output is parsed on another thread under the
+    /// terminal's lock, so the selection, the cursor and the row are read in
+    /// one hold of it; the lock is not re-entrant, so nothing in here goes
+    /// through the view's own accessors.
     func selectionEraseBytes() -> [UInt8]? {
-        guard selectionActive,
-              let terminal = TerminalLineTrim.terminal(behind: self),
-              let selection = TerminalSelectionReader.selection(behind: self),
-              let yBase = TerminalSelectionReader.yBase(of: terminal.buffer),
-              terminal.buffer.yDisp == yBase,
-              selection.start.row == selection.end.row else { return nil }
-        let cursor = terminal.getCursorLocation()
-        let row = yBase + cursor.y
-        guard selection.start.row == row, let line = terminal.bufferLine(atRow: row) else { return nil }
-        let cols = min(line.count, terminal.cols)
-        // The second cell of a wide character has no width of its own.
-        func offset(_ cell: Int) -> Int {
-            var characters = 0
-            for index in 0..<max(0, min(cell, cols)) where line[index].width != 0 { characters += 1 }
-            return characters
+        guard let terminal = TerminalLineTrim.terminal(behind: self),
+              let selection = TerminalSelectionReader.selection(behind: self) else { return nil }
+        return terminal.terminalLock.withLock { () -> [UInt8]? in
+            guard selection.active,
+                  let yBase = TerminalSelectionReader.yBase(of: terminal.buffer),
+                  terminal.buffer.yDisp == yBase,
+                  selection.start.row == selection.end.row else { return nil }
+            let cursor = terminal.getCursorLocation()
+            let row = yBase + cursor.y
+            guard selection.start.row == row, let line = terminal.bufferLine(atRow: row) else { return nil }
+            let cols = min(line.count, terminal.cols)
+            // The second cell of a wide character has no width of its own.
+            func offset(_ cell: Int) -> Int {
+                var characters = 0
+                for index in 0..<max(0, min(cell, cols)) where line[index].width != 0 { characters += 1 }
+                return characters
+            }
+            // SwiftTerm draws a selection that ends on the last column through
+            // that column, so it is erased through it too.
+            func end(_ col: Int) -> Int { col == terminal.cols - 1 ? terminal.cols : col }
+            let (first, last) = selection.start.col <= selection.end.col
+                ? (selection.start.col, end(selection.end.col))
+                : (selection.end.col, end(selection.start.col))
+            return TerminalSelectionErase.bytes(
+                selection: (offset(first), offset(last)), cursor: offset(cursor.x),
+                applicationCursor: terminal.applicationCursor)
         }
-        var textEnd = 0
-        for index in 0..<cols where line[index].getCharacter() != " " { textEnd = index + 1 }
-        return TerminalSelectionErase.bytes(
-            selection: (offset(selection.start.col), offset(selection.end.col)),
-            cursor: offset(cursor.x), lineEnd: offset(textEnd),
-            applicationCursor: terminal.applicationCursor)
     }
 
     /// Lines are cut to the width first: a buffer without scrollback (the

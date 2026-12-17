@@ -129,14 +129,23 @@ holds the rules that apply everywhere; this file is binding for its area.
   with no modifier, while the selection sits on the cursor's own row, erases it
   the way a text field would (`TerminalSelectionErase`,
   `SelectingTerminalView.eraseSelectionOnCursorLine`). A terminal has no such
-  edit, so the pane types arrows to the selection's end and one Backspace per
-  character, counted in characters (a wide one is two cells), clamped to the
-  text on the row. It only fires at the bottom of the scrollback; a selection
-  in output, over two rows or with the pane scrolled back leaves Delete to the
-  program. Every other key clears the selection in SwiftTerm, and Esc, ⌃C and
-  the rest reach the program unchanged. The selection and the buffer's first
-  screen row are read by reflection, like `TerminalLineTrim`
-  (`SelectionEraseTests` guards a SwiftTerm bump).
+  edit, so the pane types Left to the selection's end and one Backspace per
+  character, counted in characters (a wide one is two cells). Only the part
+  before the cursor is erased and Right is never sent: past the cursor the pane
+  cannot tell the input from a right prompt, a grey suggestion or blank cells,
+  Right would accept a suggestion, and a Backspace too many eats what sits
+  before the selection. A selection ending on the last column is erased
+  through it, as SwiftTerm draws it. It fires only at the bottom of the
+  scrollback and only when the pane's window has the keyboard (a terminal stays
+  first responder of a window in the background, and Delete in a text field
+  elsewhere must reach that field). Everything is read in one hold of the
+  terminal's lock, because output is parsed on another thread. It also answers
+  on the alternate screen, on purpose: tmux draws there, so turning it off there
+  turns it off in every remote session; in a full-screen program (vim, less)
+  the cost is a Left that navigates, never an erase. Every other key clears the
+  selection in SwiftTerm, and Esc, ⌃C and the rest reach the program unchanged.
+  The selection and the buffer's first screen row are read by reflection, like
+  `TerminalLineTrim` (`SelectionEraseTests` guards a SwiftTerm bump).
 - **A copy never brings cells past the width** (`TerminalLineTrim`). SwiftTerm
   trims a line's cells on a narrower resize only in a buffer with scrollback;
   the alternate screen, where tmux draws, keeps the cells past the new width.

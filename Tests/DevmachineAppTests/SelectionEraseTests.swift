@@ -74,4 +74,32 @@ final class SelectionEraseTests: XCTestCase {
         let terminal = try XCTUnwrap(TerminalLineTrim.terminal(behind: view))
         XCTAssertEqual(TerminalSelectionReader.yBase(of: terminal.buffer), 0)
     }
+
+    /// Cells nobody wrote are not text: a drag from a word into the blank
+    /// space after the prompt erases the word and nothing before it.
+    func testADragPastTheTextErasesOnlyTheSelectedWord() throws {
+        let view = pane("$ git status")
+        try select(view, row: 0, from: 6, to: 20)
+
+        XCTAssertEqual(view.selectionEraseBytes(), Array(repeating: 0x7F, count: 6))
+    }
+
+    func testASelectionAfterTheCursorIsLeftToTheProgram() throws {
+        let view = pane("$ hello world\u{1b}[8D")
+        try select(view, row: 0, from: 8, to: 13)
+
+        XCTAssertNil(view.selectionEraseBytes())
+    }
+
+    func testASelectionThroughTheLastColumnErasesItsLastCharacter() throws {
+        let view = pane("$ ")
+        let terminal = try XCTUnwrap(TerminalLineTrim.terminal(behind: view))
+        let cols = terminal.cols
+        view.feed(text: String(repeating: "a", count: cols - 3) + "b")
+        // A selection ending on the last column is drawn through that
+        // column ("ab" highlighted), though `getSelection` stops before it.
+        try select(view, row: 0, from: cols - 2, to: cols - 1)
+
+        XCTAssertEqual(view.selectionEraseBytes(), [0x7F, 0x7F])
+    }
 }
