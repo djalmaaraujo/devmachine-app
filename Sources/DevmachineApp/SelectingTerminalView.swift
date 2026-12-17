@@ -154,6 +154,44 @@ class SelectingTerminalView: LocalProcessTerminalView {
         pasteboard.setString(text, forType: .string)
     }
 
+    /// Delete with text selected on the cursor's line erases it
+    /// (`TerminalSelectionErase`). A selection anywhere else (output above,
+    /// more than one line, the pane scrolled back) answers false, and the key
+    /// reaches the program unchanged.
+    func eraseSelectionOnCursorLine() -> Bool {
+        guard let bytes = selectionEraseBytes() else { return false }
+        selectNone()
+        send(bytes)
+        return true
+    }
+
+    /// What Delete types for the current selection, or nil when it is not on
+    /// the cursor's line.
+    func selectionEraseBytes() -> [UInt8]? {
+        guard selectionActive,
+              let terminal = TerminalLineTrim.terminal(behind: self),
+              let selection = TerminalSelectionReader.selection(behind: self),
+              let yBase = TerminalSelectionReader.yBase(of: terminal.buffer),
+              terminal.buffer.yDisp == yBase,
+              selection.start.row == selection.end.row else { return nil }
+        let cursor = terminal.getCursorLocation()
+        let row = yBase + cursor.y
+        guard selection.start.row == row, let line = terminal.bufferLine(atRow: row) else { return nil }
+        let cols = min(line.count, terminal.cols)
+        // The second cell of a wide character has no width of its own.
+        func offset(_ cell: Int) -> Int {
+            var characters = 0
+            for index in 0..<max(0, min(cell, cols)) where line[index].width != 0 { characters += 1 }
+            return characters
+        }
+        var textEnd = 0
+        for index in 0..<cols where line[index].getCharacter() != " " { textEnd = index + 1 }
+        return TerminalSelectionErase.bytes(
+            selection: (offset(selection.start.col), offset(selection.end.col)),
+            cursor: offset(cursor.x), lineEnd: offset(textEnd),
+            applicationCursor: terminal.applicationCursor)
+    }
+
     /// Lines are cut to the width first: a buffer without scrollback (the
     /// alternate screen) keeps cells past a narrower width that nothing
     /// draws, and a copy would bring them along (`TerminalLineTrim`).
@@ -275,5 +313,24 @@ final class TerminalDelegateGate: @preconcurrency TerminalViewDelegate {
 
     func rangeChanged(source: TerminalView, startY: Int, endY: Int) {
         view.rangeChanged(source: source, startY: startY, endY: endY)
+    }
+}
+
+/// Where SwiftTerm keeps a view's selection and the first row of its screen.
+/// The pinned revision has no public way to either, so they are read by
+/// reflection like `TerminalLineTrim.terminal(behind:)`;
+/// `SelectionEraseTests` fails if a SwiftTerm bump renames them.
+enum TerminalSelectionReader {
+    static func selection(behind view: TerminalView) -> SelectionService? {
+        var mirror: Mirror? = Mirror(reflecting: view)
+        while let current = mirror {
+            if let selection = current.descendant("selection") as? SelectionService { return selection }
+            mirror = current.superclassMirror
+        }
+        return nil
+    }
+
+    static func yBase(of buffer: Buffer) -> Int? {
+        Mirror(reflecting: buffer).descendant("_yBase") as? Int
     }
 }

@@ -125,8 +125,18 @@ holds the rules that apply everywhere; this file is binding for its area.
   still scrolls its history. A drag shorter than `TerminalPointer.dragThreshold`
   is a click. Copy on select (Settings → Appearance → Terminal, on by default) copies a drag,
   a word or a line on release; ⌘C with nothing selected leaves the clipboard
-  alone. No key is intercepted for selection: SwiftTerm clears it on any key,
-  and Esc, ⌃C and the rest reach the program unchanged.
+  alone. One key is intercepted for selection: Delete (or Forward Delete),
+  with no modifier, while the selection sits on the cursor's own row, erases it
+  the way a text field would (`TerminalSelectionErase`,
+  `SelectingTerminalView.eraseSelectionOnCursorLine`). A terminal has no such
+  edit, so the pane types arrows to the selection's end and one Backspace per
+  character, counted in characters (a wide one is two cells), clamped to the
+  text on the row. It only fires at the bottom of the scrollback; a selection
+  in output, over two rows or with the pane scrolled back leaves Delete to the
+  program. Every other key clears the selection in SwiftTerm, and Esc, ⌃C and
+  the rest reach the program unchanged. The selection and the buffer's first
+  screen row are read by reflection, like `TerminalLineTrim`
+  (`SelectionEraseTests` guards a SwiftTerm bump).
 - **A copy never brings cells past the width** (`TerminalLineTrim`). SwiftTerm
   trims a line's cells on a narrower resize only in a buffer with scrollback;
   the alternate screen, where tmux draws, keeps the cells past the new width.

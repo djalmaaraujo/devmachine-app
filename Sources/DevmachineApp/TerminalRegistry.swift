@@ -97,6 +97,15 @@ final class TerminalRegistry: NSObject {
             let flags = event.modifierFlags
             let handled = MainActor.assumeIsolated { () -> Bool in
                 let registry = TerminalRegistry.shared
+                // A terminal has no edit for a selection, and SwiftTerm's
+                // `keyDown` is not open, so Delete with text selected on the
+                // cursor's line is answered here: the pane types the arrows
+                // and Backspaces that erase it. Anywhere else it goes on.
+                if TerminalKeyboard.erasesSelection(keyCode: keyCode, flags: flags),
+                   let focused = registry.focusedTerminal() as? SelectingTerminalView,
+                   focused.eraseSelectionOnCursorLine() {
+                    return true
+                }
                 // SwiftTerm's `keyDown` is not open, so Shift+Enter is answered
                 // here: the focused terminal gets the newline byte and the event
                 // stops, or the legacy encoding would send a plain Return.
@@ -1130,6 +1139,16 @@ enum TerminalKeyboard {
     }
 
     static let findKeyCode: UInt16 = 3
+
+    static let deleteKeyCode: UInt16 = 51
+    static let forwardDeleteKeyCode: UInt16 = 117
+
+    /// Delete and Forward Delete with no modifier. With ⌥, ⌘ or ⌃ they delete
+    /// a word or a line in the shell, which stays the program's business.
+    static func erasesSelection(keyCode: UInt16, flags: NSEvent.ModifierFlags) -> Bool {
+        (keyCode == deleteKeyCode || keyCode == forwardDeleteKeyCode)
+            && flags.intersection([.command, .control, .option, .shift]).isEmpty
+    }
 
     static let returnKeyCode: UInt16 = 36
 
