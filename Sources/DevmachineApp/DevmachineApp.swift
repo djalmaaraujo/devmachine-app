@@ -73,6 +73,10 @@ struct DevmachineApp: App {
         _usageStore = StateObject(wrappedValue: usage)
         MenubarController.shared.start(prs: prs, providers: AppWidgetProviders(usage: usage, stats: stats, prs: prs))
         if NSClassFromString("XCTestCase") == nil { AppCatalogStore.shared.start() }
+        if NSClassFromString("XCTestCase") == nil {
+            HubStore.shared.onSentinelOnline = { [weak stats] machine in stats?.refreshIfStale(machine) }
+            HubStore.shared.start()
+        }
         if !DemoMode.isActive, NSClassFromString("XCTestCase") == nil {
             QuickChatPanelController.shared.start()
             FocusIslandController.shared.start()

@@ -31,6 +31,7 @@ struct MachineStatsCard: View {
     let state: MachineStatsState?
     let containerCount: (StatsSnapshot) -> Int
     let action: () -> Void
+    @ObservedObject private var hub = HubStore.shared
 
     var body: some View {
         Button(action: action) {
@@ -42,6 +43,7 @@ struct MachineStatsCard: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: m.space.xs)
+                    sentinelMark
                     statusMark
                 }
                 content
@@ -55,6 +57,18 @@ struct MachineStatsCard: View {
         }
         .buttonStyle(.plain)
         .help(state?.errorText ?? "Open \(machine.name) in Stats")
+    }
+
+    /// Only for a machine whose sentinel the hub knows: a machine with none
+    /// is reached over SSH and shows nothing new.
+    @ViewBuilder
+    private var sentinelMark: some View {
+        if let online = hub.presence.sentinelOnline(machine.name) {
+            DMPill(text: online ? "Sentinel" : "Sentinel off", color: online ? Color.dmSuccess : Color.dmMuted)
+                .help(online
+                    ? "The hub reaches this machine through its sentinel, without logging in."
+                    : "The hub has not heard from this machine's sentinel for a minute.")
+        }
     }
 
     @ViewBuilder
