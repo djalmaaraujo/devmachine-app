@@ -79,3 +79,28 @@ public enum TerminalClipboard {
         return String(data: content, encoding: .utf8)
     }
 }
+
+/// Delete or Forward Delete while text is selected on the cursor's own line
+/// erases that text, as it would in a text field. A terminal has no such edit,
+/// so the pane types what a person would: Left to the selection's end, then one
+/// Backspace per character. Offsets are characters, not cells, because an
+/// arrow and a Backspace move over a wide character once.
+///
+/// Only the part before the cursor is erased. Past the cursor the pane cannot
+/// tell the input from what a program draws after it (a right prompt, a grey
+/// suggestion, blank cells), Right would accept a suggestion, and a Backspace
+/// counted for cells that are not input would erase text before the selection.
+public enum TerminalSelectionErase {
+    /// `selection` is the selected range on the cursor's row (either order,
+    /// end exclusive) and `cursor` where the cursor sits, both in characters.
+    public static func bytes(selection: (start: Int, end: Int), cursor: Int, applicationCursor: Bool) -> [UInt8]? {
+        let lower = max(0, min(selection.start, selection.end))
+        let upper = min(max(selection.start, selection.end), cursor)
+        guard upper > lower else { return nil }
+        let left = Array((applicationCursor ? "\u{1b}OD" : "\u{1b}[D").utf8)
+        var out: [UInt8] = []
+        for _ in 0..<(cursor - upper) { out += left }
+        out += Array(repeating: 0x7F, count: upper - lower)
+        return out
+    }
+}

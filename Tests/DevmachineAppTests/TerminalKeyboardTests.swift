@@ -78,4 +78,16 @@ final class PageKeyTests: XCTestCase {
         XCTAssertFalse(TerminalKeyboard.opensFind(keyCode: 3, flags: [.command, .shift]))
         XCTAssertFalse(TerminalKeyboard.opensFind(keyCode: 9, flags: [.command]))
     }
+
+    func testPlainDeleteAndForwardDeleteEraseASelection() {
+        XCTAssertTrue(TerminalKeyboard.erasesSelection(keyCode: 51, flags: []))
+        XCTAssertTrue(TerminalKeyboard.erasesSelection(keyCode: 117, flags: [.function]))
+    }
+
+    func testDeleteWithAModifierKeepsTheShellsMeaning() {
+        XCTAssertFalse(TerminalKeyboard.erasesSelection(keyCode: 51, flags: [.option]))
+        XCTAssertFalse(TerminalKeyboard.erasesSelection(keyCode: 51, flags: [.command]))
+        XCTAssertFalse(TerminalKeyboard.erasesSelection(keyCode: 51, flags: [.control]))
+        XCTAssertFalse(TerminalKeyboard.erasesSelection(keyCode: 0, flags: []))
+    }
 }
