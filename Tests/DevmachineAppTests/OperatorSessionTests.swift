@@ -59,7 +59,7 @@ final class OperatorSessionTests: XCTestCase {
     }
 
     private func settingsStore(_ value: AppSettings) -> SettingsStore {
-        let store = SettingsStore(defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+        let store = SettingsStore(defaults: TestDefaults.make())
         store.settings = value
         return store
     }

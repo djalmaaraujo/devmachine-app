@@ -14,7 +14,7 @@ final class CLIGateTests: XCTestCase {
     private func model(
         cliFound: @escaping @Sendable () -> Bool,
         detected: CLIDetectedSettings = .empty,
-        defaults: UserDefaults = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        defaults: UserDefaults = TestDefaults.make()
     ) -> AppModel {
         AppModel(
             store: SessionStore(runner: NeverCalledRunner()),
@@ -65,7 +65,7 @@ final class CLIGateTests: XCTestCase {
     }
 
     func testAMacThatSkippedTheSetupBeforeGoesBackToOnboarding() {
-        let suite = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        let suite = TestDefaults.make()
         suite.set(true, forKey: "onboardingSkipped")
         let model = model(cliFound: { false }, defaults: suite)
         model.settings = AppSettings(
@@ -79,7 +79,7 @@ final class CLIGateTests: XCTestCase {
     }
 
     func testTheOldSkipIsForgottenOnASetUpMacToo() {
-        let suite = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        let suite = TestDefaults.make()
         suite.set(true, forKey: "onboardingSkipped")
         let model = model(cliFound: { true }, defaults: suite)
         model.settings = AppSettings(
@@ -92,7 +92,7 @@ final class CLIGateTests: XCTestCase {
     }
 
     func testStartUsingSavesWhatTheCLIReportsAndOpensHome() async {
-        let suite = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        let suite = TestDefaults.make()
         let store = SettingsStore(defaults: suite)
         let model = model(cliFound: { true }, detected: detectedFixture)
         model.checkCLIAndProceed(isConfigured: store.isConfigured)
@@ -112,7 +112,7 @@ final class CLIGateTests: XCTestCase {
     }
 
     func testStartUsingReadsTheCLIOnceAndNeverOnTheMainThread() async {
-        let store = SettingsStore(defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+        let store = SettingsStore(defaults: TestDefaults.make())
         let reads = MainThreadLog()
         let model = AppModel(
             store: SessionStore(runner: NeverCalledRunner()),
@@ -125,7 +125,7 @@ final class CLIGateTests: XCTestCase {
                 reads.record("detect")
                 return detectedFixture
             },
-            defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+            defaults: TestDefaults.make())
 
         await model.completeOnboarding(saving: store)
 
@@ -136,7 +136,7 @@ final class CLIGateTests: XCTestCase {
     }
 
     func testLeavingOnboardingTellsTheMachineListsToReadAgain() async {
-        let store = SettingsStore(defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+        let store = SettingsStore(defaults: TestDefaults.make())
         let model = model(cliFound: { true }, detected: detectedFixture)
         var reloads = 0
         model.onLeftOnboarding = { reloads += 1 }
@@ -148,7 +148,7 @@ final class CLIGateTests: XCTestCase {
     }
 
     func testStartUsingKeepsValuesTheUserAlreadySaved() async {
-        let suite = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        let suite = TestDefaults.make()
         let store = SettingsStore(defaults: suite)
         var saved = AppSettings.empty
         saved.baseDomain = "example.net"

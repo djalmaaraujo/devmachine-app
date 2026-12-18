@@ -6,7 +6,7 @@ final class UpdatePreferencesTests: XCTestCase {
     private var defaults: UserDefaults!
 
     override func setUp() {
-        suite = "app.devmachine.mac.tests.\(UUID().uuidString)"
+        suite = TestDefaults.name()
         defaults = UserDefaults(suiteName: suite)
     }
 

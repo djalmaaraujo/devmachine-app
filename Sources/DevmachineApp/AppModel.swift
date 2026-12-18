@@ -919,9 +919,16 @@ final class AppModel: ObservableObject {
         return try DevmachineCLI.resolve()
     }
 
+    /// Under XCTest, a suite named by a path in the test run's own temporary
+    /// folder: a named suite would leave a .plist in ~/Library/Preferences.
     private static func defaultDefaults() -> UserDefaults {
         guard isRunningTests else { return .standard }
-        return UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)") ?? .standard
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("devmachine-test-defaults")
+            .appendingPathComponent(String(ProcessInfo.processInfo.processIdentifier))
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let path = folder.appendingPathComponent("app.devmachine.mac.tests.\(UUID().uuidString)").path
+        return UserDefaults(suiteName: path) ?? .standard
     }
 
     init(

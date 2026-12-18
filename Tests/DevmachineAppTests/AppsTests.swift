@@ -118,7 +118,7 @@ final class AppCatalogStoreTests: XCTestCase {
     private var defaults: UserDefaults!
 
     override func setUp() async throws {
-        defaults = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")
+        defaults = TestDefaults.make()
     }
 
     private func store() -> AppCatalogStore {

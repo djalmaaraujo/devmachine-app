@@ -86,7 +86,7 @@ final class PaletteDispatcherTests: XCTestCase {
         system = FakeSystem()
         updates = FakeUpdates()
         recents = PaletteRecentsStore(
-            defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+            defaults: TestDefaults.make())
         dispatcher = PaletteDispatcher(
             model: model, stats: stats, sites: sites, health: health,
             savedCommands: saved, updates: updates, recents: recents, system: system)

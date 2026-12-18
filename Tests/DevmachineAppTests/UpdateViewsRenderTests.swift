@@ -36,7 +36,7 @@ final class UpdateViewsRenderTests: XCTestCase {
     private func controller(
         method: AppInstallMethod, relaunches: Bool = true, cli: String = "0.7.1", app: String = "0.1.2"
     ) async -> UpdateController {
-        suite = "app.devmachine.mac.tests.\(UUID().uuidString)"
+        suite = TestDefaults.name()
         let updates = UpdateController(dependencies: UpdateDependencies(
             currentVersion: SemanticVersion(app),
             appFeed: ReleaseFeed(url: ReleaseFeed.appReleases, fetcher: FixedHTTP(), userAgent: "Devmachine"),

@@ -16,7 +16,7 @@ private struct AnsweringRunner: CommandRunner {
 @MainActor
 final class SidebarProjectsStoreTests: XCTestCase {
     private var defaults: UserDefaults!
-    private let suiteName = "app.devmachine.mac.tests.projects.\(UUID().uuidString)"
+    private let suiteName = TestDefaults.name("projects")
 
     override func setUp() {
         super.setUp()

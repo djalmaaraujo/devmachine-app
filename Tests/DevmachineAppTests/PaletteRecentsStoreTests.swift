@@ -5,7 +5,7 @@ import DevmachineCore
 @MainActor
 final class PaletteRecentsStoreTests: XCTestCase {
     private func freshDefaults() -> UserDefaults {
-        UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        TestDefaults.make()
     }
 
     func testStartsEmpty() {

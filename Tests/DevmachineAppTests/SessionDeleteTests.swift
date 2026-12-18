@@ -87,7 +87,7 @@ final class SessionDeleteTests: XCTestCase {
                 contextSource: FixtureContextSource()),
             sessionCommandSender: SilentSender(),
             detectSettings: { .empty },
-            defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+            defaults: TestDefaults.make())
         model.settings = AppSettings(
             opsRepoPath: "/Users/alice/dev", hostAlias: "lab", publicIP: "203.0.113.10", baseDomain: "example.com")
         model.workspaces = [acme]

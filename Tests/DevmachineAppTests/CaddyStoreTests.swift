@@ -79,7 +79,7 @@ final class CaddyStoreTests: XCTestCase {
     }
 
     func testAPreferredMachineIsRememberedBeforeTheListArrives() {
-        let defaults = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make()
         let selection = SitesMachineSelection(defaults: defaults)
         let store = CaddyStore(
             service: CaddyService(cli: DevmachineCLI(
