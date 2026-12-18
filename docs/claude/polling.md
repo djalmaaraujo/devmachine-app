@@ -71,6 +71,16 @@ holds the rules that apply everywhere; this file is binding for its area.
   per machine lives in `Application Support/Devmachine/stats-cache.json`, so Home
   and Stats draw from it at launch; the skeleton shows only when there is no cache.
 
+- **The hub, when there is one.** `HubStore` keeps `devmachine hub events`
+  running only when the configuration holds `hub.yml`; without it the app
+  starts nothing and behaves as before. The CLI signs with this device's key
+  and reconnects by itself, so the app never retries a connection: it starts
+  the CLI again only after it exits (the hub refused the key), 5 min later.
+  Each machine's sentinel shows as a pill on its Home card; a sentinel that
+  comes online makes Stats read that machine if its snapshot is stale.
+  Stats themselves still come from the `devmachine-app` package, since a
+  sentinel's beat carries the CLI's own snapshot, a different shape.
+
 ## Local-first machine data
 - Everything read from a machine goes through one `DataCache` (Core,
   `LocalFirst/`), shared as `DataCache.shared`: memory plus
