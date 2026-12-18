@@ -1,0 +1,61 @@
+Sources/DevmachineApp/AppModel.swift
+  s_3b9a5220ecfe84::t_0d71541787e80d 922-923,926-931
+Tests/DevmachineAppTests/AppsTests.swift
+  s_3b9a5220ecfe84::t_7109697b08dbf9 121
+Tests/DevmachineAppTests/CLIGateTests.swift
+  s_3b9a5220ecfe84::t_0a8238cc37e092 17,68,82,95,115,128,139,151
+Tests/DevmachineAppTests/CaddyStoreTests.swift
+  s_3b9a5220ecfe84::t_8f197cf819d005 82
+Tests/DevmachineAppTests/DocumentSplitStateTests.swift
+  s_3b9a5220ecfe84::t_659bd78756d5c4 11
+Tests/DevmachineAppTests/DocumentSplitViewRenderTests.swift
+  s_3b9a5220ecfe84::t_695f4fdfb99f51 31
+Tests/DevmachineAppTests/OperatorSessionTests.swift
+  s_3b9a5220ecfe84::t_87b814482a0b92 62
+Tests/DevmachineAppTests/PaletteDispatcherTests.swift
+  s_3b9a5220ecfe84::t_b61187db0e44b1 89
+Tests/DevmachineAppTests/PaletteRecentsStoreTests.swift
+  s_3b9a5220ecfe84::t_ed7dee1fba0d73 8
+Tests/DevmachineAppTests/PreviewPaletteTests.swift
+  s_3b9a5220ecfe84::t_002f8cf49762c3 101
+Tests/DevmachineAppTests/SessionDeleteTests.swift
+  s_3b9a5220ecfe84::t_c13e33f61b72d1 90
+Tests/DevmachineAppTests/SidebarOrderModelTests.swift
+  s_3b9a5220ecfe84::t_50bff29afbae8e 56
+Tests/DevmachineAppTests/SidebarProjectsStoreTests.swift
+  s_3b9a5220ecfe84::t_3cfb1c8aeed25c 19
+Tests/DevmachineAppTests/TestDefaults.swift
+  s_3b9a5220ecfe84::t_3741a30a6d4c91 1-45
+Tests/DevmachineAppTests/ThemeStoreTests.swift
+  s_3b9a5220ecfe84::t_d11f08ecfe0496 64
+Tests/DevmachineAppTests/UpdateControllerTests.swift
+  s_3b9a5220ecfe84::t_2143d263a01f0b 132
+Tests/DevmachineAppTests/UpdateViewsRenderTests.swift
+  s_3b9a5220ecfe84::t_5d20a353caa420 39
+Tests/DevmachineAppTests/WorkspaceFocusTests.swift
+  s_3b9a5220ecfe84::t_5335277570dfcc 7
+Tests/DevmachineAppTests/WorkspacesSettingsTests.swift
+  s_3b9a5220ecfe84::t_4910cb8262d6c5 12,49
+Tests/DevmachineCoreTests/TestDefaults.swift
+  s_3b9a5220ecfe84::t_c049f0cf5baafe 1-45
+Tests/DevmachineCoreTests/Updates/UpdatePreferencesTests.swift
+  s_3b9a5220ecfe84::t_6f03a9f7651a1a 9
+docs/claude/testing.md
+  s_3b9a5220ecfe84::t_ddf4d2f822835c 90-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d080a0cbf8b62d5863c162355a7f33a97fd6c202",
+  "prompts": {},
+  "sessions": {
+    "s_3b9a5220ecfe84": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "483fce43-b085-4d4c-8a2e-0a24a95f98fb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
