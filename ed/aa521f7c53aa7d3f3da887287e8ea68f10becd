@@ -1,0 +1,23 @@
+Sources/DevmachineApp/HubSetupStore.swift
+  s_3b9a5220ecfe84::t_10c29b855b4ab3 37-40,42-46,72-75
+Sources/DevmachineApp/HubStore.swift
+  s_3b9a5220ecfe84::t_6e49ff30ba0dae 25-26,47-54,69-70,74
+Tests/DevmachineAppTests/HubStoreTests.swift
+  s_3b9a5220ecfe84::t_8e6855efca12a6 29,64-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "edaa521f7c53aa7d3f3da887287e8ea68f10becd",
+  "prompts": {},
+  "sessions": {
+    "s_3b9a5220ecfe84": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "483fce43-b085-4d4c-8a2e-0a24a95f98fb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
