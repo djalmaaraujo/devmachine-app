@@ -34,8 +34,16 @@ final class HubSetupStore: ObservableObject {
             identity: identity, hubs: hubs, machines: machines.filter { !$0.isSelf }.map(\.name), sentinels: sentinels)
     }
 
+    /// A load asked for while one runs: it runs again when that one ends, so
+    /// the state after a step is never the state from before it.
+    private var reloadPending = false
+
     func load() {
-        guard !isLoading, !DemoMode.isActive else { return }
+        guard !DemoMode.isActive else { return }
+        if isLoading {
+            reloadPending = true
+            return
+        }
         isLoading = true
         let cli = self.cli
         Task {
@@ -61,6 +69,10 @@ final class HubSetupStore: ObservableObject {
                 loadError = PackageGateMessage.friendly(for: error)
             }
             isLoading = false
+            if reloadPending {
+                reloadPending = false
+                load()
+            }
         }
     }
 

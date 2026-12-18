@@ -26,6 +26,7 @@ final class HubStoreTests: XCTestCase {
         case "$*" in
           *"config path"*) printf '{"path":"\(directory.path)","source":"test"}\\n' ;;
           "hub events")
+            echo started >> '\(directory.path)/events-started'
         \(lines)
             exec sleep 30 ;;
         esac
@@ -58,6 +59,20 @@ final class HubStoreTests: XCTestCase {
         XCTAssertEqual(store.presence.sentinelOnline("main"), true)
         XCTAssertEqual(store.presence.sentinelOnline("lab"), false)
         XCTAssertEqual(cameOnline, ["main"])
+    }
+
+    func testStartingAgainWhileLookingRunsOneFollower() async throws {
+        try "hubs: []\n".write(to: directory.appendingPathComponent("hub.yml"), atomically: true, encoding: .utf8)
+        let cli = try fakeCLI(events: [#"{"data":{"connected":true},"type":"hub"}"#])
+        let store = HubStore(cli: { cli })
+        store.start()
+        store.start()
+        store.start()
+        defer { store.stop() }
+        await waitFor { store.presence.connected == true }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        let started = try String(contentsOf: directory.appendingPathComponent("events-started"), encoding: .utf8)
+        XCTAssertEqual(started.split(separator: "\n").count, 1)
     }
 
     func testDoesNothingWithoutAHub() async throws {
