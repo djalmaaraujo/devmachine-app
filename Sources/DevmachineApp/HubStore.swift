@@ -37,8 +37,14 @@ final class HubStore: ObservableObject {
     }
 
     /// Idempotent. Does nothing in the demo, or when no hub is configured.
+    /// Called again while not following (no hub when it first looked), it
+    /// looks again: Settings → Hub calls it after a hub is added.
     func start() {
-        guard !started, !DemoMode.isActive else { return }
+        guard !DemoMode.isActive else { return }
+        if started {
+            if process == nil { launch() }
+            return
+        }
         started = true
         launch()
     }

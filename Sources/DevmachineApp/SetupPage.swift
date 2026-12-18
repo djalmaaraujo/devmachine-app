@@ -5,13 +5,14 @@ import DevmachineCore
 /// The panes of Settings. One column held every field before, which made a
 /// change to the font size a scroll past every wallpaper.
 enum SettingsSection: String, CaseIterable {
-    case general, machines, workspaces, packages, dnsProviders, harnesses, chats, shares, appearance, healthCheck, about
+    case general, machines, workspaces, packages, hub, dnsProviders, harnesses, chats, shares, appearance, healthCheck, about
 
     var title: String {
         switch self {
         case .general: return "General"
         case .machines: return "Machines"
         case .workspaces: return "Workspaces"
+        case .hub: return "Hub"
         case .packages: return "Packages"
         case .dnsProviders: return "DNS providers"
         case .harnesses: return "Coding agents"
@@ -28,6 +29,7 @@ enum SettingsSection: String, CaseIterable {
         case .general: return "The devmachine configuration this app reads, your domain, ssh, previews and logging."
         case .machines: return "The servers and local machines in the devmachine configuration."
         case .workspaces: return "Every workspace by machine: which ones the app reaches, and new, edit, forget or destroy."
+        case .hub: return "The hubs that answer for your network, and the sentinel on each machine."
         case .packages: return "Browse the catalog, and add or remove packages on a machine or workspace."
         case .dnsProviders: return "Which registrar answers for your domain names, per machine, and the tokens they use."
         case .harnesses: return "Choose what new sessions start with."
@@ -44,6 +46,7 @@ enum SettingsSection: String, CaseIterable {
         case .general: return "gearshape"
         case .machines: return "server.rack"
         case .workspaces: return "square.grid.2x2"
+        case .hub: return "point.3.connected.trianglepath.dotted"
         case .packages: return "shippingbox"
         case .dnsProviders: return "globe"
         case .harnesses: return "sparkles"
@@ -321,6 +324,7 @@ struct SetupPage: View {
                     case .general: generalBlock
                     case .machines: MachinesSettingsView()
                     case .workspaces: EmptyView()
+                    case .hub: HubSettingsView()
                     case .packages: EmptyView()
                     case .dnsProviders: DNSProvidersSettingsView()
                     case .harnesses: harnessesBlock.task { await machinesStore.load() }

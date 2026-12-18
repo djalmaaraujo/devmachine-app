@@ -207,3 +207,19 @@ holds the rules that apply everywhere; this file is binding for its area.
   bundle id: `open --env DEVMACHINE_DEMO=1 --env
   DEVMACHINE_RELAUNCH_REHEARSAL=<another .app> <copy>.app`. It "updates" to
   the other bundle through the real dialog, swap and relaunch. Debug only.
+
+## Hubs for a network that predates them
+- **Offered once on Home** (`HubOfferCard`): a network with no `hub.yml`,
+  on a CLI whose `hub --help` lists `deploy` (`HubOffer.cliHasHubs`), sees
+  "New: hubs" at the bottom left of Home. "Set up" opens Settings → Hub,
+  and both buttons set `hubOfferDismissed`, so it never shows again.
+- **Settings → Hub** (`HubSettingsView`, `HubSetupStore`) explains the hub
+  in two paragraphs with links to the guide, then three steps, each with its
+  state and its next button (`HubSetupProgress.next`): trust this Mac
+  (`device name` + `auth join`), run hubs (`hub deploy <machine>`, one per
+  machine, with `hub undeploy` on each row), and a sentinel per machine
+  (`sentinel deploy`, one or all). Each step runs its commands in the
+  background with their output in a `DMLogView`; sentinels go on past a
+  machine that fails, a hub deploy stops at its first failure. After a step,
+  `HubStore.start()` looks for `hub.yml` again, so the app follows the hub
+  the moment there is one.
