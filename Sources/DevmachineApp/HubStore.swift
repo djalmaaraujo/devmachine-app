@@ -22,6 +22,8 @@ final class HubStore: ObservableObject {
     private var buffer = Data()
     private var started = false
     private var restartTask: Task<Void, Never>?
+    /// True while launch() reads hub.yml, before any process exists.
+    private var isLaunching = false
 
     /// How long to wait before starting the CLI again after it stopped: it
     /// reconnects by itself, so it stops only when the hub refuses this
@@ -37,8 +39,21 @@ final class HubStore: ObservableObject {
     }
 
     /// Idempotent. Does nothing in the demo, or when no hub is configured.
+    /// Called again while not following (no hub when it first looked), it
+    /// looks again: Settings → Hub calls it after a hub is added.
     func start() {
-        guard !started, !DemoMode.isActive else { return }
+        guard !DemoMode.isActive else { return }
+        if started {
+            // Not following: no hub when it last looked. Looking now, or a
+            // restart already waiting, is left alone, so two `hub events`
+            // never run at once.
+            if process == nil, !isLaunching {
+                restartTask?.cancel()
+                restartTask = nil
+                launch()
+            }
+            return
+        }
         started = true
         launch()
     }
@@ -51,9 +66,12 @@ final class HubStore: ObservableObject {
     }
 
     private func launch() {
+        guard !isLaunching, process == nil else { return }
+        isLaunching = true
         let cli = self.cli
         let fileExists = self.fileExists
         Task {
+            defer { self.isLaunching = false }
             let command = await Task.detached { () -> (DevmachineCLI, String)? in
                 guard let cli = try? cli(), let directory = try? cli.configPath().path,
                       HubConfig.isConfigured(configDirectory: directory, fileExists: fileExists)

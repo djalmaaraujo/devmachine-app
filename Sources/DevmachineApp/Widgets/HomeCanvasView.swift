@@ -78,6 +78,7 @@ struct HomeCanvasView: View {
         .clipped()
         .simultaneousGesture(pageSwipe)
         .overlay(alignment: .topTrailing) { addButton }
+        .overlay(alignment: .bottomLeading) { HubOfferCard() }
         .overlay(alignment: .bottom) {
             HomePageDots(controller: controller)
                 .padding(.bottom, m.space.md)
