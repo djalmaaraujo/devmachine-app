@@ -98,7 +98,7 @@ final class PreviewPaletteTests: XCTestCase {
         let dispatcher = PaletteDispatcher(
             model: model, stats: NoStats(), sites: NoSites(), health: NoHealth(), savedCommands: NoSaved(), updates: NoUpdates(),
             recents: PaletteRecentsStore(
-                defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!),
+                defaults: TestDefaults.make()),
             system: NoSystem(), previews: previews)
         let request = PreviewRequest(place: .workspace("acme"), input: .port(5173, path: ""))
 

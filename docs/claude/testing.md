@@ -87,3 +87,11 @@ once may fail there.
 - `cacheDisplay` does not catch `NSProgressIndicator`'s animation, so a
   spinner is one still frame; Home's board is written again for the walk's
   window, since the one written at launch was laid out for a smaller one.
+
+## Defaults suites in tests
+- A test that needs its own `UserDefaults` takes `TestDefaults.make()` (or
+  `TestDefaults.name()` for the suite's name), never
+  `UserDefaults(suiteName: "…")`. A named suite leaves a `.plist` in
+  `~/Library/Preferences` even after `removePersistentDomain`, and the runs
+  had piled up over 100,000 of them. `TestDefaults` names each suite by a path
+  in the test process's own temporary folder, which it removes on exit.

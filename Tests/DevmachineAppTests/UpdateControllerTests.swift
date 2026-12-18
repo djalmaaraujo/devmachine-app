@@ -129,7 +129,7 @@ final class UpdateControllerTests: XCTestCase {
     }
 
     override func setUp() async throws {
-        suite = "app.devmachine.mac.tests.\(UUID().uuidString)"
+        suite = TestDefaults.name()
         preferences = UpdatePreferences(defaults: UserDefaults(suiteName: suite)!)
         http = ScriptedHTTP()
         installer = FakeInstaller()

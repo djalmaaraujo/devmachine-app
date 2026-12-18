@@ -28,7 +28,7 @@ final class DocumentSplitViewRenderTests: XCTestCase {
     }
 
     private func split(_ fraction: Double? = nil) -> DocumentSplitState {
-        let defaults = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.make()
         if let fraction { defaults.set(fraction, forKey: DocumentSplitState.key) }
         return DocumentSplitState(defaults: defaults)
     }

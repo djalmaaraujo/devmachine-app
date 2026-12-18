@@ -61,7 +61,7 @@ final class ThemeStoreTests: XCTestCase {
     }
 
     private func defaults() throws -> UserDefaults {
-        try XCTUnwrap(UserDefaults(suiteName: "app.devmachine.mac.tests.themes.\(UUID().uuidString)"))
+        try XCTUnwrap(TestDefaults.make("themes"))
     }
 
     // MARK: - Failing open

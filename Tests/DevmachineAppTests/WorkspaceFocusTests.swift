@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class WorkspaceFocusTests: XCTestCase {
     private var defaults: UserDefaults!
-    private let suiteName = "app.devmachine.mac.tests.focus.\(UUID().uuidString)"
+    private let suiteName = TestDefaults.name("focus")
 
     override func setUp() {
         super.setUp()

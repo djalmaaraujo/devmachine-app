@@ -8,7 +8,7 @@ final class DocumentSplitStateTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        defaults = UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!
+        defaults = TestDefaults.make()
     }
 
     func testANewWindowSplitsInHalf() {

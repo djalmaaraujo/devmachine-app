@@ -9,7 +9,7 @@ private final class SilentRunner: CommandRunner, @unchecked Sendable {
 @MainActor
 final class WorkspacesSettingsTests: XCTestCase {
     private func settingsStore(hidden: [String] = []) -> SettingsStore {
-        let store = SettingsStore(defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+        let store = SettingsStore(defaults: TestDefaults.make())
         var settings = AppSettings.empty
         settings.opsRepoPath = "/Users/alice/.config/devmachine"
         settings.hiddenWorkspaces = hidden
@@ -46,7 +46,7 @@ final class WorkspacesSettingsTests: XCTestCase {
     }
 
     func testASwitchBeforeTheAppIsSetUpWritesNothing() {
-        let store = SettingsStore(defaults: UserDefaults(suiteName: "app.devmachine.mac.tests.\(UUID().uuidString)")!)
+        let store = SettingsStore(defaults: TestDefaults.make())
         let model = AppModel(store: SessionStore(runner: SilentRunner()))
         model.setHiddenWorkspaces(["acme-devmachine"], in: store)
         XCTAssertNil(store.settings)
