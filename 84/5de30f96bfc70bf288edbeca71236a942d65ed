@@ -1,0 +1,57 @@
+LICENSE
+  s_3b9a5220ecfe84::t_6e0f291cc0d291 1-21
+README.md
+  s_3b9a5220ecfe84::t_596bb06b204282 15,195-199
+Resources/Licenses/HighlightSwift.txt
+  s_10555ef54d2281::t_930c732e22ae72 1-21
+Resources/Licenses/NetworkImage.txt
+  s_10555ef54d2281::t_2a4aba9c498d90 1-21
+Resources/Licenses/SwiftTerm.txt
+  s_10555ef54d2281::t_c1107aea4e1160 1-23
+Resources/Licenses/Yams.txt
+  s_10555ef54d2281::t_ba763977c4e4c3 1-21
+Resources/Licenses/highlight.js.txt
+  s_3b9a5220ecfe84::t_fc23479f18adbd 1-29
+Resources/Licenses/mosh-GPL-3.0.txt
+  s_3b9a5220ecfe84::t_f4bbce1c4b6273 1-674
+Resources/Licenses/protobuf.txt
+  s_3b9a5220ecfe84::t_412ccbaa28e3df 1-32
+Resources/Licenses/swift-cmark.txt
+  s_10555ef54d2281::t_6a635c18037823 1-170
+Resources/Licenses/swift-markdown-ui.txt
+  s_10555ef54d2281::t_8145f25a8a83e3 1-22
+Resources/Licenses/zmx.txt
+  s_3b9a5220ecfe84::t_ea0a786e464013 1-7
+THIRD-PARTY-NOTICES.md
+  s_3b9a5220ecfe84::t_d1f954d051057e 1-36
+docs/RELEASING.md
+  s_3b9a5220ecfe84::t_b7efce299fda5c 227,229
+scripts/make_dmg.sh
+  s_3b9a5220ecfe84::t_84d26fd5bf8ea7 12-13,20
+scripts/package_app.sh
+  s_3b9a5220ecfe84::t_d7379f72cfb627 8-21,36-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "845de30f96bfc70bf288edbeca71236a942d65ed",
+  "prompts": {},
+  "sessions": {
+    "s_10555ef54d2281": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0b769e96-2024-4b5d-892b-1bc580d7ae1e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    },
+    "s_3b9a5220ecfe84": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "483fce43-b085-4d4c-8a2e-0a24a95f98fb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
