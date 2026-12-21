@@ -12,7 +12,7 @@ Mac, usually `~/.config/devmachine`.
 
 ## Requirements
 
-- macOS 14+ and the Xcode Command Line Tools (`swift build` is the build).
+- macOS 14+, on Apple Silicon or Intel, and the Xcode Command Line Tools (`swift build` is the build).
 - `~/.ssh/config` with one `Host <alias>` for the machine (root) and one
   `Host <user>-<alias>` per context user. The workspace list itself comes from
   the devmachine CLI's `workspaces list`; the ssh config supplies the alias
@@ -191,6 +191,11 @@ swift test
 
 Read `CLAUDE.md` before changing anything: it holds the rules of this repo,
 including the one that no real infrastructure data ever enters the tree.
+
+## License
+
+[MIT](LICENSE). The parts the app ships that other people wrote keep their own
+licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Credits
 
