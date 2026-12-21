@@ -5,8 +5,20 @@ cd "$(dirname "$0")/.."
 APP="build/DevmachineApp.app"
 rm -rf build && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swift build -c release
-cp .build/release/DevmachineApp "$APP/Contents/MacOS/DevmachineApp"
+# One build per architecture, joined by lipo: `swift build --arch a --arch b`
+# goes through Xcode's build system, which cannot resolve SwiftTerm's plugin.
+ARCHS="${DEVMACHINE_APP_ARCHS:-$(uname -m)}"
+SLICES=()
+for arch in $ARCHS; do
+  build=(swift build -c release --triple "$arch-apple-macosx14.0")
+  "${build[@]}"
+  BIN="$("${build[@]}" --show-bin-path)"
+  SLICES+=("$BIN/DevmachineApp")
+done
+lipo -create "${SLICES[@]}" -output "$APP/Contents/MacOS/DevmachineApp"
+for arch in $ARCHS; do
+  lipo "$APP/Contents/MacOS/DevmachineApp" -verify_arch "$arch"
+done
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 # A local build reports the newest release tag, so the updater compares it
 # with the next release instead of the placeholder in Resources/Info.plist.
@@ -21,10 +33,12 @@ cp wallpaper.jpg "$APP/Contents/Resources/wallpaper.jpg"
 cp Resources/wallpapers.json "$APP/Contents/Resources/wallpapers.json"
 cp -R Resources/HarnessIcons "$APP/Contents/Resources/HarnessIcons"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
+cp -R Resources/Licenses "$APP/Contents/Resources/Licenses"
+cp LICENSE "$APP/Contents/Resources/Licenses/Devmachine.txt"
+cp THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/Licenses/THIRD-PARTY-NOTICES.md"
 
 # SwiftPM resource bundles left out of the app are found only on the Mac that
 # built it, through the build path baked into the binary.
-BIN="$(swift build -c release --show-bin-path)"
 for bundle in "$BIN"/*.bundle; do
   cp -R "$bundle" "$APP/Contents/Resources/"
 done

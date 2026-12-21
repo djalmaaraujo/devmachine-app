@@ -9,12 +9,15 @@
 #                                 also names the dmg. Defaults to whatever is
 #                                 already in Resources/Info.plist. The release
 #                                 workflow sets it from the pushed git tag.
+#   DEVMACHINE_APP_ARCHS          what the app runs on; both Apple Silicon and
+#                                 Intel ("arm64 x86_64") unless set.
 #   SKIP_NOTARIZE=1               build and sign the dmg but skip
 #                                 scripts/notarize.sh — for a local dry run
 #                                 without Apple API credentials.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+export DEVMACHINE_APP_ARCHS="${DEVMACHINE_APP_ARCHS:-arm64 x86_64}"
 ./scripts/package_app.sh
 
 APP="build/DevmachineApp.app"

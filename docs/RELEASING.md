@@ -224,9 +224,9 @@ Check the packaging mechanics without touching Apple's servers:
 
 ```
 swift build && swift test
-./scripts/package_app.sh                 # ad hoc signature
+./scripts/package_app.sh                 # ad hoc signature, this Mac's architecture only
 codesign --verify --deep --strict build/DevmachineApp.app
-SKIP_NOTARIZE=1 ./scripts/make_dmg.sh     # builds & signs the dmg, skips notarizing
+SKIP_NOTARIZE=1 ./scripts/make_dmg.sh     # builds & signs the dmg for Intel and Apple Silicon, skips notarizing
 ```
 
 Signing with a real Developer ID identity, and notarizing, both need the
