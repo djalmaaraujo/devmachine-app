@@ -17,7 +17,7 @@ let package = Package(
         .package(path: "Packages/HighlightSwift"),
         .package(url: "https://github.com/gonzalezreal/swift-markdown-ui.git", from: "2.4.0"),
         .package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
-        .package(url: "https://github.com/HugoluizMTB/PainelKit.git", from: "0.1.1")
+        .package(url: "https://github.com/HugoluizMTB/PainelKit.git", from: "0.2.0")
     ],
     targets: [
         .target(
