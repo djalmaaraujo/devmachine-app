@@ -216,3 +216,27 @@ public enum TunnelPortPicker {
         return freePort()
     }
 }
+
+/// A site a developer opens often, offered on the Preview tab beside the
+/// workspace's own sites. The list lives in settings, so it can be edited.
+public struct PreviewEssential: Codable, Equatable, Hashable, Sendable, Identifiable {
+    public var title: String
+    public var url: URL
+
+    public var id: String { url.absoluteString }
+
+    public init(title: String, url: URL) {
+        self.title = title
+        self.url = url
+    }
+
+    public static let defaults: [PreviewEssential] = [
+        ("GitHub", "https://github.com"),
+        ("Slack", "https://app.slack.com/client"),
+        ("Linear", "https://linear.app"),
+        ("Vercel", "https://vercel.com/dashboard"),
+        ("Cloudflare", "https://dash.cloudflare.com"),
+        ("MDN", "https://developer.mozilla.org"),
+        ("npm", "https://www.npmjs.com"),
+    ].compactMap { title, address in URL(string: address).map { PreviewEssential(title: title, url: $0) } }
+}

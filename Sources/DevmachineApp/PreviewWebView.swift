@@ -109,7 +109,10 @@ final class PreviewPage: NSObject, ObservableObject, WKNavigationDelegate, WKUID
     static func configuration(dataStore: WKWebsiteDataStore) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = dataStore
-        configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // Sign-in buttons ("Continue with Google") open their window from a script after
+        // a fetch, past the click; blocked, the button does nothing. The window still
+        // goes through `openWindow`, so it opens as a tab under the popup rules.
+        configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
         configuration.preferences.isElementFullscreenEnabled = true
         // `isInspectable` only lists the page in Safari's Develop menu; WebKit adds
         // "Inspect Element" to the context menu through this private preference.
@@ -358,9 +361,7 @@ final class PreviewPage: NSObject, ObservableObject, WKNavigationDelegate, WKUID
         return MainActor.assumeIsolated { openWindow(to: url, configuration: configuration) }
     }
 
-    /// `window.open` and `target="_blank"` open a tab beside this one. WebKit
-    /// only gets here for a click or a script answering one, since
-    /// `javaScriptCanOpenWindowsAutomatically` stays off.
+    /// `window.open` and `target="_blank"` open a tab beside this one.
     func openWindow(to url: URL?, configuration: WKWebViewConfiguration) -> WKWebView? {
         let decision = PreviewURLPolicy.popup(to: url)
         guard decision == .allow else {

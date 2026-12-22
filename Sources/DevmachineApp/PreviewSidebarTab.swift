@@ -13,6 +13,7 @@ struct PreviewSidebarTab: View {
     @ObservedObject private var previews = PreviewStore.shared
     @ObservedObject private var tunnels = TunnelManager.shared
     @State private var address = ""
+    @State private var hoveredEssential: String?
     @FocusState private var fieldFocused: Bool
     @Environment(\.floatingPanels) private var floats
 
@@ -24,6 +25,7 @@ struct PreviewSidebarTab: View {
                 VStack(alignment: .leading, spacing: 0) {
                     listBody
                     tunnelsSection
+                    essentialsSection
                     hint
                 }
             }
@@ -216,6 +218,55 @@ struct PreviewSidebarTab: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private var essentialsSection: some View {
+        let essentials = model.settings?.previewEssentials ?? PreviewEssential.defaults
+        if !essentials.isEmpty {
+            section(
+                "ESSENTIALS", count: essentials.count,
+                tile: DMSectionTile(systemImage: "bookmark", tint: .dmInfo)
+            ) {
+                ForEach(essentials) { essentialRow($0) }
+            }
+        }
+    }
+
+    private func essentialRow(_ essential: PreviewEssential) -> some View {
+        HStack(spacing: m.pt(8)) {
+            Text(verbatim: essential.title)
+                .font(.dm(12.5, weight: .medium)).foregroundStyle(Color.dmRowText).lineLimit(1)
+            Text(verbatim: essential.url.host ?? "")
+                .font(.dm(11.5)).foregroundStyle(Color.dmMuted).lineLimit(1).truncationMode(.middle)
+            Spacer(minLength: 0)
+            DMIconButton(systemImage: "rectangle.split.2x1", size: 12, tint: nil) { open(essential, forced: .inApp) }
+                .help("Open beside the terminal")
+            DMIconButton(systemImage: "arrow.up.forward.square", size: 12, tint: nil) {
+                open(essential, forced: .defaultBrowser)
+            }
+            .help("Open in the browser")
+        }
+        .padding(.vertical, m.pt(6))
+        .padding(.horizontal, m.pt(6))
+        .background(hoveredEssential == essential.id ? Color.dmHover : Color.clear,
+                    in: RoundedRectangle(cornerRadius: m.pt(9), style: .continuous))
+        .padding(.horizontal, -m.pt(6))
+        .contentShape(Rectangle())
+        .onHover { hoveredEssential = $0 ? essential.id : (hoveredEssential == essential.id ? nil : hoveredEssential) }
+        .onTapGesture {
+            previews.open(PreviewRequest(place: place, input: .url(essential.url)),
+                          inverted: NSEvent.modifierFlags.contains(.option))
+        }
+        .contextMenu {
+            Button("Open in Devmachine") { open(essential, forced: .inApp) }
+            Button("Open in Default Browser") { open(essential, forced: .defaultBrowser) }
+        }
+    }
+
+    private func open(_ essential: PreviewEssential, forced: LinkOpening) {
+        let preference = model.settings?.linkOpening ?? .defaultBrowser
+        previews.open(PreviewRequest(place: place, input: .url(essential.url)), inverted: preference != forced)
     }
 
     private var hint: some View {
