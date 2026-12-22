@@ -1,0 +1,29 @@
+.github/workflows/release.yml
+  s_a03a01f733f843::t_776da41038e435 75-76
+Sources/DevmachineApp/TerminalRegistry.swift
+  s_a03a01f733f843::t_74005a8c1a7024 1030-1031,1120-1122,1124-1129,1132-1133,1236-1256
+Sources/DevmachineCore/Zmx.swift
+  s_a03a01f733f843::t_312a58a9a15268 95-97,99-102,105-110,112,114
+Tests/DevmachineAppTests/LocalToolsZmxTests.swift
+  s_a03a01f733f843::t_4d1d0dd9895f18 1-40
+Tests/DevmachineCoreTests/ZmxBinariesTests.swift
+  s_a03a01f733f843::t_284fe375b43fde 45-62
+zmxlive.bin
+  s_a03a01f733f843::t_45a33fd6ca754e 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70f5532d104f7d37ce352a5e9f6a14b368638262",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
