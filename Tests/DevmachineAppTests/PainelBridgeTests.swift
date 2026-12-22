@@ -33,6 +33,25 @@ final class PainelBridgeTests: XCTestCase {
         XCTAssertFalse(PainelBridge.status(.neutral).isProblem)
     }
 
+    func testAGaugeScaleIsColouredByItsThresholds() {
+        var view = WidgetView(kind: "gauge")
+        XCTAssertTrue(PainelBridge.zones(view, scale: 0...100).isEmpty, "no threshold fills up to the value")
+        view.warn = 70
+        view.crit = 90
+        let both = PainelBridge.zones(view, scale: 0...100)
+        XCTAssertEqual(both.map(\.range), [0...70, 70...90, 90...100])
+        XCTAssertEqual(both.map(\.level), [.ok, .warn, .bad])
+        view.crit = nil
+        XCTAssertEqual(PainelBridge.zones(view, scale: 0...100).map(\.level), [.ok, .warn])
+        view.warn = 150
+        XCTAssertEqual(PainelBridge.zones(view, scale: 0...100).map(\.range), [0...100], "a threshold past the end is the end")
+    }
+
+    func testPainelKitWritesNumbersTheWayTheAppDoes() {
+        XCTAssertEqual(PainelFormat.compact(2048, locale: PainelBridge.locale), "2048")
+        XCTAssertEqual(PainelFormat.compact(1.5, locale: PainelBridge.locale), "1.50")
+    }
+
     func testASizeInPointsIsCountedInPainelUnits() {
         XCTAssertEqual(PainelBridge.size(Double(PainelBridge.unit)), 1)
         XCTAssertEqual(PainelBridge.size(Double(PainelBridge.unit) * 2.5), 2.5)

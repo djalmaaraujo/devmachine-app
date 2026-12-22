@@ -198,18 +198,21 @@ Rules:
   below.
 - **PainelKit is the one exception, for widget marks only.** The value and
   metric widgets (gauge, status, sparkline, stat, progress, top, and the full
-  time series chart) draw their rings, meters, status glyphs, sparklines and
-  charts with PainelKit, inside the app's own card and header. Big numbers stay
-  the app's own text: `PainelBigValue` shrinks only to 0.6 and cuts a long
-  number in a small card. Every view that
-  uses it ends in `.painelHosted(m)` (`PainelBridge`): the theme being drawn
-  becomes the `PainelTheme`, the text size its unit, and its built-in words
-  English. Never let a PainelKit view pick its own theme. Its components that
-  write Portuguese or pt-BR numbers on their own (`PainelRangeTrend`,
-  `PainelLogViewer`, `PainelUptimeStrip`, `PainelArcGauge`'s scale,
-  `PainelSwitch`, `PainelDeltaCard`) are not used until PainelKit takes the
-  words and the format from the caller. Snapshot galleries set `.painelStill()`
-  so rings and charts draw at their value, not at the start of their entrance.
+  time series chart) draw their arc gauge, rings, meters, status glyphs,
+  sparklines and charts with PainelKit, inside the app's own card and header.
+  Every view that uses it ends in `.painelHosted(m)` (`PainelBridge`): the
+  theme being drawn becomes the `PainelTheme`, the text size its unit, its
+  words English and its numbers POSIX. Never let a PainelKit view pick its own
+  theme, and pass a chart the view's own `format` where it takes one. Big
+  numbers stay the app's own text: `PainelBigValue` shrinks only to 0.6 and
+  cuts a long number in a small card. Not used yet, because they do not do
+  what the view does: `PainelRangeTrend` (its picker is under the 44 pt touch
+  target), `PainelLogViewer` (substring filter over source/time/level lines;
+  the log view filters raw lines by regex), `PainelUptimeStrip` (one tick per
+  day; the uptime view slices check history), `PainelChipGrid` (no dense mode
+  for hundreds of cells), `PainelSwitch` (no unknown state). Snapshot galleries
+  set `.painelStill()` so rings and charts draw at their value, not at the
+  start of their entrance.
 
 ## Themes
 Every colour and corner radius the app draws comes from the active theme.

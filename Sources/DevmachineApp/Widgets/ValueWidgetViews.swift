@@ -58,7 +58,7 @@ struct GaugeWidgetView: View {
             let model = GaugeModel(value: number, view: view)
             let color = WidgetLevelColor.color(model.level)
             if density == .full {
-                GaugeRing(model: model, color: color)
+                arc(model, color: color)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .painelHosted(m)
             } else {
@@ -79,31 +79,19 @@ struct GaugeWidgetView: View {
             ValueErrorText(error: error, density: density)
         }
     }
-}
 
-/// Sized from the space it gets, so the ring never draws past a large card.
-private struct GaugeRing: View {
-    let model: GaugeModel
-    let color: Color
-    @Environment(\.dmMetrics) private var m
-
-    var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            let line = max(m.pt(6), side * 0.08)
-            PainelProgressRing(progress: model.fraction, color: color, width: line / m.pt(PainelBridge.unit)) {
-                Text(verbatim: model.label)
-                    .font(.dm(28, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.dmInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.3)
-                    .padding(.horizontal, line * 1.5)
-            }
-            .frame(width: side, height: side)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    /// The scale's ends in the view's own format, the value under the needle.
+    private func arc(_ model: GaugeModel, color: Color) -> some View {
+        let low = view.min
+        let scale = low...Swift.max(view.max ?? 100, low + 1e-9)
+        let zones = PainelBridge.zones(view, scale: scale).map {
+            PainelGaugeZone($0.range, color: WidgetLevelColor.color($0.level))
         }
-        .accessibilityElement(children: .combine)
+        return PainelArcGauge(
+            value: low + model.fraction * (scale.upperBound - low), scale: scale, zones: zones, color: color,
+            status: model.label, statusColor: zones.isEmpty ? Color.dmInk : color,
+            format: { NumberText.format($0, format: view.format, unit: nil) })
+            .accessibilityLabel(Text(verbatim: model.label))
     }
 }
 
