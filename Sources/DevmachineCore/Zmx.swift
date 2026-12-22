@@ -72,6 +72,54 @@ public enum Zmx {
     }
 }
 
+/// The multiplexers the app carries: the one every new session starts in,
+/// and the previous version, kept only to reach the sessions it started before
+/// an update. A client of one version cannot reach the other's sessions (each
+/// lists the other's as unreachable, without a pid), so every session is
+/// reached through the binary that lists it.
+public struct ZmxBinaries: Equatable, Sendable {
+    public let current: String
+    public let legacy: String?
+
+    public init(current: String, legacy: String?) {
+        self.current = current
+        self.legacy = legacy
+    }
+
+    /// Every session either binary holds, as one listing. `list` runs a
+    /// binary's `ls` and returns its output, or nil when it could not.
+    ///
+    /// The legacy binary is asked only when the current one lists a session
+    /// it cannot reach: probing the current version's sockets costs the old
+    /// one about a second, and once its last session ends nothing is asked of
+    /// it again. When it has to be asked and cannot answer, the listing is
+    /// nil, unknown, rather than one without its sessions: a caller that read
+    /// it as complete would take a live session for one that ended.
+    public func listing(_ list: (String) -> String?) -> String? {
+        guard let fresh = list(current) else { return nil }
+        guard let legacy, !ZmxListParser.unreachable(fresh).isEmpty else { return fresh }
+        guard let old = list(legacy) else { return nil }
+        return fresh + "\n" + old
+    }
+
+    /// The binary that reaches `session`: the legacy one when the current one
+    /// lists it as unreachable, since only another version's session is.
+    /// Anything else, a session to create included, goes to the current one.
+    /// One `ls` of the current binary, which is quick, so a pane can ask this
+    /// as it starts; a wrong answer only fails to attach, it never takes the
+    /// other version's session over.
+    public func holder(of session: String, _ list: (String) -> String?) -> String {
+        guard let legacy, let fresh = list(current) else { return current }
+        if Self.holds(session, fresh) { return current }
+        return ZmxListParser.unreachable(fresh).contains(session) ? legacy : current
+    }
+
+    static func holds(_ session: String, _ listing: String?) -> Bool {
+        guard let listing else { return false }
+        return ZmxListParser.parse(listing).contains { $0.name == session }
+    }
+}
+
 /// One line of the multiplexer's session list.
 public struct ZmxSession: Equatable, Sendable {
     public let name: String
@@ -111,6 +159,18 @@ public enum ZmxListParser {
                 pid: pid,
                 clients: fields["clients"].flatMap(Int.init) ?? 0,
                 directory: fields["cwd"].map(directoryPath))
+        }
+    }
+
+    /// The sessions a listing names without a pid: ones that version cannot
+    /// reach, such as those another version of zmx started.
+    public static func unreachable(_ output: String) -> [String] {
+        output.split(separator: "\n").compactMap { rawLine in
+            let fields = rawLine.split(separator: "\t").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\u{2192} ")) }
+            guard let name = fields.first(where: { $0.hasPrefix("name=") }).map({ String($0.dropFirst(5)) }),
+                  !name.isEmpty, !fields.contains(where: { $0.hasPrefix("pid=") })
+            else { return nil }
+            return name
         }
     }
 

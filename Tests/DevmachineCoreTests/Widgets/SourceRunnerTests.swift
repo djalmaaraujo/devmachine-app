@@ -413,7 +413,7 @@ final class SourceRunnerTests: XCTestCase {
 
     func testARemoteSessionCapturesThePaneAndKeepsTheTail() async throws {
         launcher.stdout = Data((1...300).map { "line \($0)" }.joined(separator: "\n").appending("\n\n\n").utf8)
-        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { nil })
+        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { _ in nil })
         let parsed = try await output {
             try await runner.fetch(request(.session(SessionSource(target: .machine("main"), session: "main", every: .interval(2))),
                                            view: "terminal", tail: 40))
@@ -428,7 +428,7 @@ final class SourceRunnerTests: XCTestCase {
 
     func testALocalSessionReadsZmxHistory() async throws {
         launcher.stdout = Data("prompt$ \n".utf8)
-        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { "/Applications/Devmachine.app/zmx" })
+        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { _ in "/Applications/Devmachine.app/zmx" })
         _ = try await runner.fetch(request(.session(SessionSource(target: .local, session: "{{context.session}}", every: .interval(2))),
                                            context: ["session": "shell"]))
         let invocation = try XCTUnwrap(launcher.invocations.first)
@@ -440,7 +440,7 @@ final class SourceRunnerTests: XCTestCase {
     }
 
     func testALocalSessionNameThatLooksLikeAnOptionIsRefused() async {
-        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { "/Applications/Devmachine.app/zmx" })
+        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { _ in "/Applications/Devmachine.app/zmx" })
         let error = await failure {
             try await runner.fetch(request(.session(SessionSource(target: .local, session: "--all", every: .interval(2)))))
         }
@@ -449,7 +449,7 @@ final class SourceRunnerTests: XCTestCase {
     }
 
     func testASessionWaitsForApproval() async throws {
-        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { nil })
+        let runner = SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { _ in nil })
         let result = try await runner.fetch(
             request(.session(SessionSource(target: .machine("main"), session: "main", every: .interval(2))), needsApproval: true))
         guard case .needsApproval(.waiting) = result else { return XCTFail("\(result)") }

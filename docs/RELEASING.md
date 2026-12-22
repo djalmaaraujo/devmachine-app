@@ -155,7 +155,7 @@ downloaded them (usually `~/Downloads`). They have no reason to stay on disk.
      (never from a literal in the workflow).
    - Runs `scripts/make_dmg.sh`, which:
      - Builds the app and code-signs it (`scripts/package_app.sh`): first the
-       embedded `zmx` binary, then `DevmachineApp.app` itself, with hardened
+       embedded `zmx` binaries (current and legacy), then `DevmachineApp.app` itself, with hardened
        runtime (`--options runtime --timestamp`) and its entitlements file.
      - Notarizes and staples the `.app` (`scripts/notarize.sh`). Stapling
        and its check ask Apple's ticket service, which sometimes drops the

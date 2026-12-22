@@ -19,7 +19,7 @@ enum WidgetSourceLive {
                     ?? harness.rawValue
                 return SystemExecutableLocator().executable(named: name)?.path
             }),
-            session: SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { LocalTools.zmxPath() }),
+            session: SessionSourceRunner(launcher: launcher, environment: environment, zmxPath: { LocalTools.zmxHolding($0) }),
             launcher: launcher,
             environment: environment,
             packageProvider: PackageProviderRunner(launcher: launcher, environment: environment))

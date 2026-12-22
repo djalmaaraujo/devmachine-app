@@ -8,11 +8,12 @@ public struct SessionSourceRunner: SourceRunner {
 
     let launcher: any ProcessLaunching
     let environment: SourceRunEnvironment
-    let zmxPath: @Sendable () -> String?
+    /// The multiplexer binary that reaches a session on this Mac, by name.
+    let zmxPath: @Sendable (String) -> String?
     let sleep: SourceSleep
 
     public init(
-        launcher: any ProcessLaunching, environment: SourceRunEnvironment, zmxPath: @escaping @Sendable () -> String?,
+        launcher: any ProcessLaunching, environment: SourceRunEnvironment, zmxPath: @escaping @Sendable (String) -> String?,
         sleep: @escaping SourceSleep = defaultSourceSleep
     ) {
         self.launcher = launcher
@@ -32,7 +33,7 @@ public struct SessionSourceRunner: SourceRunner {
             guard !session.session.hasPrefix("-") else {
                 throw SourceError.refused("session \(session.session) would read as an option of zmx")
             }
-            guard let zmx = zmxPath() else {
+            guard let zmx = zmxPath(session.session) else {
                 throw SourceError.cannotStart("this build carries no zmx, so it cannot read a session on this Mac")
             }
             var local = try TargetInvoker.invocation(

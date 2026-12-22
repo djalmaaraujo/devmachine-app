@@ -238,7 +238,7 @@ final class AppModelTests: XCTestCase {
             store: SessionStore(runner: HarnessProcessRunner()),
             localRunner: runner,
             sessionCommandSender: RecordingSessionCommandSender(),
-            zmxPath: "/fixtures/zmx")
+            zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil))
         model.settings = AppSettings(
             opsRepoPath: "/tmp", hostAlias: "devmachine", publicIP: "203.0.113.10",
             baseDomain: "example.com", enabledHarnesses: [.claude])
@@ -266,7 +266,7 @@ final class AppModelTests: XCTestCase {
             store: SessionStore(runner: HarnessProcessRunner()),
             localRunner: runner,
             sessionCommandSender: RecordingSessionCommandSender(),
-            zmxPath: "/fixtures/zmx")
+            zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil))
         model.settings = AppSettings(
             opsRepoPath: "/tmp", hostAlias: "devmachine", publicIP: "203.0.113.10",
             baseDomain: "example.com", enabledHarnesses: [.claude, .codex])
@@ -354,7 +354,7 @@ final class AppModelTests: XCTestCase {
             harnessSettingsFacade: codexFacade,
             localRunner: runner,
             sessionCommandSender: sender,
-            zmxPath: "/fixtures/zmx")
+            zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil))
         model.settings = AppSettings(
             opsRepoPath: "/tmp", hostAlias: "devmachine", publicIP: "203.0.113.10",
             baseDomain: "example.com", enabledHarnesses: [.claude, .codex],
@@ -378,7 +378,7 @@ final class AppModelTests: XCTestCase {
             harnessSettingsFacade: codexFacade,
             localRunner: runner,
             sessionCommandSender: sender,
-            zmxPath: "/fixtures/zmx")
+            zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil))
         model.settings = AppSettings(
             opsRepoPath: "/tmp", hostAlias: "devmachine", publicIP: "203.0.113.10",
             baseDomain: "example.com", enabledHarnesses: [.claude, .opencode],
@@ -475,7 +475,7 @@ final class AppModelTests: XCTestCase {
         let sender = RecordingSessionCommandSender()
         let model = AppModel(
             store: SessionStore(runner: runner), harnessSettingsFacade: codexFacade, localRunner: runner,
-            sessionCommandSender: sender, zmxPath: "/fixtures/zmx",
+            sessionCommandSender: sender, zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil),
             sessionSuffix: { "q7" })
         model.settings = AppSettings(
             opsRepoPath: "/tmp", hostAlias: "devmachine", publicIP: "203.0.113.10",
@@ -1523,7 +1523,7 @@ final class AppModelTests: XCTestCase {
             store: SessionStore(runner: HarnessProcessRunner()),
             localRunner: runner,
             sessionCommandSender: sender,
-            zmxPath: "/fixtures/zmx")
+            zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil))
         model.settings = AppSettings(
             opsRepoPath: "/tmp", hostAlias: "devmachine", publicIP: "203.0.113.10",
             baseDomain: "example.com")
@@ -1636,7 +1636,7 @@ final class AppModelTests: XCTestCase {
             store: SessionStore(runner: HarnessProcessRunner()),
             localRunner: runner,
             sessionCommandSender: sender,
-            zmxPath: "/fixtures/zmx")
+            zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil))
         model.settings = AppSettings(
             opsRepoPath: "/tmp", hostAlias: "devmachine", publicIP: "203.0.113.10",
             baseDomain: "example.com", localSessionProgram: .custom("npm run dev"))

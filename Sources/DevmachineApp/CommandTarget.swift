@@ -121,9 +121,9 @@ struct HostRunner: Sendable {
                 : RemoteCommands.sendKeys(session: session, text: text)
             _ = try remote.run(alias: alias, args: [command])
         case let .local(session, _):
-            guard let zmx = LocalTools.zmxPath() else { return }
             let socketDirectory = Zmx.socketDirectory()
             let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
+            guard let zmx = LocalTools.zmxHolding(name) else { return }
             let environment = ["ZMX_DIR": socketDirectory]
             _ = try local.run(
                 executable: zmx, args: Zmx.sendArguments(name: name, text: text),

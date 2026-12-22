@@ -66,7 +66,7 @@ struct LiveFocusScreenSource: FocusScreenSource {
     private let local: CommandRunner = ProcessRunner()
 
     func localScreen(session: String) throws -> AgentCapture {
-        guard !session.hasPrefix("-"), let zmx = LocalTools.zmxPath() else { return AgentCapture(screen: "") }
+        guard !session.hasPrefix("-"), let zmx = LocalTools.zmxHolding(session) else { return AgentCapture(screen: "") }
         let screen = try local.runCapturing(
             executable: zmx, args: ["history", session],
             environment: ["ZMX_DIR": Zmx.socketDirectory()]).stdout

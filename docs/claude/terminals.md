@@ -255,6 +255,18 @@ holds the rules that apply everywhere; this file is binding for its area.
   start; if they cannot be written, the shell starts plain rather than without the user's files. zmx
   runs the command only when it creates a session, and needs `HOME` passed:
   bash and fish do not look it up.
+- **Two zmx versions ship, and each session stays with the one that started
+  it** (`ZmxBinaries`). zmx's wire shape is frozen per version: a client of
+  one cannot reach the other's sessions and lists them without a pid
+  (`status=unreachable`). `zmx` starts every new session; `zmx-legacy` (the
+  previous version, from `scripts/fetch_zmx.sh`) only reaches the sessions it
+  started before an update, so an update drops none. The listing asks the
+  legacy binary only while the current one shows an unreachable session,
+  because probing the new sockets costs it about a second; attach, send, kill
+  and history go through `LocalTools.zmxHolding`. 1.0 replaced 0.8.1 because
+  0.8.1's screen state kept no OSC 8 hyperlink, so a titled link (Claude
+  Code's) stopped opening once a pane reattached. Drop the legacy binary once
+  no released app has started a session with it for a while.
 - **A local session is renamed in the sidebar only.** `zmx` has no rename and its
   socket is named after the session, so `LocalSession.handle` (the multiplexer
   name, and the registry key) never changes; `name` is what the sidebar shows.

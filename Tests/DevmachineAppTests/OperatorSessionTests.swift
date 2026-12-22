@@ -72,7 +72,7 @@ final class OperatorSessionTests: XCTestCase {
             harnessSettingsFacade: facade(installed),
             localRunner: ZmxRunner(listing: listing),
             sessionCommandSender: sender,
-            zmxPath: "/fixtures/zmx")
+            zmx: ZmxBinaries(current: "/fixtures/zmx", legacy: nil))
     }
 
     private var operatorItem: SidebarItem {

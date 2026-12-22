@@ -39,18 +39,18 @@ extension SessionListSource {
 struct CommandSessionSource: SessionListSource {
     let store: SessionStore
     let localRunner: any CommandRunner
-    let zmxPath: String?
+    let zmx: ZmxBinaries?
     let facade: SessionHarnessFacade
 
     init(
         store: SessionStore = SessionStore(runner: ProcessRunner()),
         localRunner: any CommandRunner = ProcessRunner(),
-        zmxPath: String? = LocalTools.zmxPath(),
+        zmx: ZmxBinaries? = LocalTools.zmx(),
         facade: SessionHarnessFacade = SessionHarnessFacade()
     ) {
         self.store = store
         self.localRunner = localRunner
-        self.zmxPath = zmxPath
+        self.zmx = zmx
         self.facade = facade
     }
 
@@ -59,10 +59,9 @@ struct CommandSessionSource: SessionListSource {
     }
 
     func localSessions(settings: AppSettings) throws -> LocalSessionSnapshot {
-        guard let zmxPath else { return LocalSessionSnapshot(sessions: [], harnesses: [:]) }
-        let listing = (try? localRunner.run(
-            executable: zmxPath, args: Zmx.listArguments,
-            environment: ["ZMX_DIR": Zmx.socketDirectory()])) ?? ""
+        guard let zmx else { return LocalSessionSnapshot(sessions: [], harnesses: [:]) }
+        let runner = localRunner
+        let listing = zmx.listing { LocalTools.zmxList($0, runner: runner) } ?? ""
         let sessions = ZmxListParser.parse(listing)
         var entries: [ProcessTree.Entry] = []
         if !sessions.isEmpty,
