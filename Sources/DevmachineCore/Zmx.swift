@@ -92,25 +92,26 @@ public struct ZmxBinaries: Equatable, Sendable {
     /// The legacy binary is asked only when the current one lists a session
     /// it cannot reach: probing the current version's sockets costs the old
     /// one about a second, and once its last session ends nothing is asked of
-    /// it again.
+    /// it again. When it has to be asked and cannot answer, the listing is
+    /// nil, unknown, rather than one without its sessions: a caller that read
+    /// it as complete would take a live session for one that ended.
     public func listing(_ list: (String) -> String?) -> String? {
-        let fresh = list(current)
-        guard let legacy, !ZmxListParser.unreachable(fresh ?? "").isEmpty,
-              let old = list(legacy)
-        else { return fresh }
-        return [fresh, old].compactMap { $0 }.joined(separator: "\n")
+        guard let fresh = list(current) else { return nil }
+        guard let legacy, !ZmxListParser.unreachable(fresh).isEmpty else { return fresh }
+        guard let old = list(legacy) else { return nil }
+        return fresh + "\n" + old
     }
 
-    /// The binary that reaches `session`: the legacy one only while the
-    /// current one cannot reach it and the legacy one lists it. Anything else,
-    /// a session to create included, goes to the current one.
+    /// The binary that reaches `session`: the legacy one when the current one
+    /// lists it as unreachable, since only another version's session is.
+    /// Anything else, a session to create included, goes to the current one.
+    /// One `ls` of the current binary, which is quick, so a pane can ask this
+    /// as it starts; a wrong answer only fails to attach, it never takes the
+    /// other version's session over.
     public func holder(of session: String, _ list: (String) -> String?) -> String {
-        let fresh = list(current) ?? ""
+        guard let legacy, let fresh = list(current) else { return current }
         if Self.holds(session, fresh) { return current }
-        if let legacy, ZmxListParser.unreachable(fresh).contains(session), Self.holds(session, list(legacy)) {
-            return legacy
-        }
-        return current
+        return ZmxListParser.unreachable(fresh).contains(session) ? legacy : current
     }
 
     static func holds(_ session: String, _ listing: String?) -> Bool {

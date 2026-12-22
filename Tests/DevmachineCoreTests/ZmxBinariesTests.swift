@@ -42,6 +42,24 @@ final class ZmxBinariesTests: XCTestCase {
         XCTAssertEqual(ZmxListParser.unreachable("\u{2192} name=a\tpid=1\n"), [])
     }
 
+    func testAListingTheLegacyVersionCannotGiveIsUnknownNotEmpty() {
+        let both = ZmxBinaries(current: "/zmx", legacy: "/zmx-legacy")
+        XCTAssertNil(both.listing { $0 == "/zmx" ? self.lists["/zmx"] : nil })
+        XCTAssertNil(both.listing { _ in nil })
+    }
+
+    func testWithoutTheCurrentListingASessionGoesToTheCurrentVersion() {
+        let both = ZmxBinaries(current: "/zmx", legacy: "/zmx-legacy")
+        XCTAssertEqual(both.holder(of: "old") { $0 == "/zmx" ? nil : self.lists["/zmx-legacy"] }, "/zmx")
+    }
+
+    func testAnUnreachableSessionGoesToTheLegacyVersionWithoutAskingIt() {
+        let both = ZmxBinaries(current: "/zmx", legacy: "/zmx-legacy")
+        var asked: [String] = []
+        XCTAssertEqual(both.holder(of: "old") { asked.append($0); return self.lists[$0] }, "/zmx-legacy")
+        XCTAssertEqual(asked, ["/zmx"])
+    }
+
     func testWithoutALegacyVersionEverySessionGoesToTheCurrentOne() {
         let current = ZmxBinaries(current: "/zmx", legacy: nil)
         XCTAssertEqual(current.holder(of: "old") { self.lists[$0] }, "/zmx")

@@ -72,6 +72,8 @@ jobs:
           path: vendor/mosh
           key: mosh-client-${{ runner.os }}-${{ hashFiles('scripts/fetch_mosh.sh') }}
 
+      - name: Fetch the zmx versions the app ships
+        run: ./scripts/fetch_zmx.sh
       - name: Build and test
         run: |
           swift build

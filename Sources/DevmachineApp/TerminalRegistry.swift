@@ -1027,7 +1027,8 @@ extension TerminalRegistry: @preconcurrency LocalProcessTerminalViewDelegate {
         }
         let name = Zmx.sessionName(from: session, socketDirectory: Zmx.socketDirectory())
         Task.detached {
-            let listing = LocalTools.zmxListing() ?? ""
+            // Unknown is not gone: a listing that could not be read keeps the pane.
+            guard let listing = LocalTools.zmxListing() else { return }
             let alive = ZmxListParser.parse(listing).contains { $0.name == name }
             guard !alive else { return }
             await MainActor.run { TerminalRegistry.shared.sessionDidEnd(kind) }
@@ -1116,11 +1117,19 @@ enum LocalTools {
         return ZmxBinaries(current: current, legacy: legacy)
     }
 
-    /// A binary's session list, from the app's own socket directory.
+    /// A binary's session list, from the app's own socket directory. The
+    /// legacy binary's answer is kept for a few seconds: it takes about a
+    /// second, and the session list is read far more often than that.
     static func zmxList(_ binary: String, runner: CommandRunner = ProcessRunner()) -> String? {
-        try? runner.run(executable: binary, args: Zmx.listArguments,
-                        environment: ["ZMX_DIR": Zmx.socketDirectory()])
+        let legacy = binary.hasSuffix("/zmx-legacy")
+        if legacy, let kept = legacyListing.fresh() { return kept }
+        let output = try? runner.run(executable: binary, args: Zmx.listArguments,
+                                     environment: ["ZMX_DIR": Zmx.socketDirectory()])
+        if legacy, let output { legacyListing.keep(output) }
+        return output
     }
+
+    private static let legacyListing = KeptListing(seconds: 5)
 
     /// The binary that reaches `session` (see `ZmxBinaries.holder`).
     static func zmxHolding(_ session: String, runner: CommandRunner = ProcessRunner()) -> String? {
@@ -1222,5 +1231,26 @@ enum TerminalKeyboard {
             && !mods.contains(.command)
             && !mods.contains(.control)
             && !mods.contains(.option)
+    }
+}
+
+/// One listing, kept for a few seconds.
+final class KeptListing: @unchecked Sendable {
+    private let lock = NSLock()
+    private let seconds: TimeInterval
+    private var value: String?
+    private var at = Date.distantPast
+
+    init(seconds: TimeInterval) { self.seconds = seconds }
+
+    func fresh(now: Date = Date()) -> String? {
+        lock.lock(); defer { lock.unlock() }
+        return now.timeIntervalSince(at) < seconds ? value : nil
+    }
+
+    func keep(_ listing: String, now: Date = Date()) {
+        lock.lock(); defer { lock.unlock() }
+        value = listing
+        at = now
     }
 }
