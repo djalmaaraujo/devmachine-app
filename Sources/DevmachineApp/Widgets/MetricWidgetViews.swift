@@ -1,5 +1,6 @@
 import SwiftUI
 import DevmachineCore
+import PainelKit
 
 /// The colours a dashboard view takes from a level or a tone. A level that
 /// judges nothing leaves the number in the ink colour.
@@ -55,6 +56,7 @@ struct StatWidgetView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: Self.spoken(model)))
+            .painelHosted(m)
         case let .failure(error):
             ValueErrorText(error: error, density: density)
         }
@@ -89,6 +91,8 @@ struct StatWidgetView: View {
         }
     }
 
+    /// Its own text, not `PainelBigValue`: that one shrinks only to 0.6 and
+    /// would cut a long number in the one-line layout.
     private func number(_ model: StatModel, size: Double) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: m.space.xs) {
             Text(verbatim: model.number)
@@ -145,14 +149,9 @@ struct StatWidgetView: View {
     }
 
     private func chart(_ model: StatModel) -> some View {
-        ZStack {
-            SparklineShape(values: model.series, top: nil, fromZero: false, closes: true)
-                .fill(Color.dmAccent.opacity(0.14))
-            SparklineShape(values: model.series, top: nil, fromZero: false)
-                .stroke(Color.dmAccent, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityHidden(true)
+        PainelSparkline(model.series)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
     }
 }
 
@@ -172,6 +171,7 @@ struct ProgressWidgetView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "\(model.percentText), \(model.caption)"))
+            .painelHosted(m)
         case let .failure(error):
             ValueErrorText(error: error, density: density)
         }
@@ -194,9 +194,7 @@ struct ProgressWidgetView: View {
                     .foregroundStyle(Color.dmInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                DMProgressBar(
-                    done: Int((model.fraction * 100).rounded()), total: 100, fillColor: MetricColor.fill(model.level),
-                    barHeight: 6, cornerRadius: 3)
+                PainelMeter(value: model.fraction * 100, height: m.pt(6), color: MetricColor.fill(model.level))
             }
         case let .ring(side, captionBeside, captionInside):
             HStack(spacing: m.space.md) {
@@ -216,13 +214,9 @@ struct ProgressWidgetView: View {
 
     private func ring(_ model: ProgressModel, side: CGFloat, caption: Bool) -> some View {
         let line = max(m.pt(5), side * 0.09)
-        return ZStack {
-            Circle()
-                .stroke(Color.dmDivider, lineWidth: line)
-            Circle()
-                .trim(from: 0, to: model.fraction)
-                .stroke(MetricColor.fill(model.level), style: StrokeStyle(lineWidth: line, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+        return PainelProgressRing(
+            progress: model.fraction, color: MetricColor.fill(model.level), width: line / m.pt(PainelBridge.unit)
+        ) {
             VStack(spacing: 0) {
                 Text(verbatim: model.percentText)
                     .font(.dm(Double(m.base(side)) * 0.24, weight: .semibold, design: .rounded))
@@ -239,7 +233,6 @@ struct ProgressWidgetView: View {
             .minimumScaleFactor(0.4)
             .padding(.horizontal, line * 1.6)
         }
-        .padding(line / 2)
         .frame(width: side, height: side)
     }
 }
@@ -539,6 +532,10 @@ struct TopWidgetView: View {
     }
 
     private func rows(_ model: TopModel, fit: (rows: Int, more: Int), bars: Bool) -> some View {
+        rowStack(model, fit: fit, bars: bars).painelHosted(m)
+    }
+
+    private func rowStack(_ model: TopModel, fit: (rows: Int, more: Int), bars: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(model.rows.prefix(fit.rows)) { row in
                 self.row(row, bars: bars)
@@ -569,9 +566,8 @@ struct TopWidgetView: View {
                     .layoutPriority(1)
             }
             if bars {
-                DMProgressBar(
-                    done: Int((row.fraction * 1000).rounded()), total: 1000, fillColor: MetricColor.fill(row.level),
-                    barHeight: 4, cornerRadius: 2)
+                PainelMeter(value: row.fraction * 100, height: m.pt(4), color: MetricColor.fill(row.level))
+                    .accessibilityHidden(true)
             }
         }
         .frame(height: bars ? m.pt(Self.rowHeight) : nil)
