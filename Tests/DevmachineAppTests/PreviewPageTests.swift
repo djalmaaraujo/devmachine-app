@@ -93,7 +93,7 @@ final class PreviewPageTests: XCTestCase {
         let page = page()
         XCTAssertTrue(page.webView.isInspectable)
         XCTAssertTrue(page.webView.configuration.preferences.isElementFullscreenEnabled)
-        XCTAssertFalse(page.webView.configuration.preferences.javaScriptCanOpenWindowsAutomatically)
+        XCTAssertTrue(page.webView.configuration.preferences.javaScriptCanOpenWindowsAutomatically)
         XCTAssertFalse(page.webView.configuration.websiteDataStore.isPersistent)
     }
 

@@ -157,6 +157,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
 
     /// Where previews and links from the context panel open.
     public var linkOpening: LinkOpening
+    /// Sites a developer opens often, listed on the Preview tab.
+    public var previewEssentials: [PreviewEssential]
 
     /// What the Operator session starts. Nil until the first open asks, which
     /// is what makes it the first. Not limited to the harnesses turned on: the
@@ -216,6 +218,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         remoteSessionProgram: SessionLaunchChoice = .terminal,
         workspaceSessionPrograms: [String: SessionLaunchChoice] = [:],
         linkOpening: LinkOpening = .defaultBrowser,
+        previewEssentials: [PreviewEssential] = PreviewEssential.defaults,
         operatorProgram: SessionLaunchChoice? = nil,
         operatorSessionEnabled: Bool = true,
         pullRequestsEnabled: Bool = true,
@@ -253,6 +256,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.remoteSessionProgram = remoteSessionProgram
         self.workspaceSessionPrograms = workspaceSessionPrograms
         self.linkOpening = linkOpening
+        self.previewEssentials = previewEssentials
         self.operatorProgram = operatorProgram
         self.operatorSessionEnabled = operatorSessionEnabled
         self.pullRequestsEnabled = pullRequestsEnabled
@@ -274,7 +278,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         case copyOnSelect, showsHarnessIcons, harnessIconStyle, showsSessionTabs, floatingPanels
         case showsBusySpinner, showsBranch, showsSessionAge, showsAttention
         case hiddenWorkspaces, autoConnectWorkspaces, workspaceAliases, enabledHarnesses, localSessionProgram, remoteSessionProgram
-        case workspaceSessionPrograms, newSessionProgram, linkOpening
+        case workspaceSessionPrograms, newSessionProgram, linkOpening, previewEssentials
         case operatorProgram, operatorSessionEnabled, pullRequestsEnabled, chats, sidebarGrouping
     }
 
@@ -316,6 +320,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         // A grouping a newer app saved reads as the default, not as no settings.
         sidebarGrouping = (try? values.decodeIfPresent(SidebarGrouping.self, forKey: .sidebarGrouping)) ?? .workspaces
         linkOpening = (try? values.decodeIfPresent(LinkOpening.self, forKey: .linkOpening)) ?? .defaultBrowser
+        previewEssentials = ((try? values.decodeIfPresent([PreviewEssential].self, forKey: .previewEssentials))
+            ?? PreviewEssential.defaults).filter { PreviewURLPolicy.isWeb($0.url) }
         operatorProgram = try? values.decodeIfPresent(SessionLaunchChoice.self, forKey: .operatorProgram)
         operatorSessionEnabled = (try? values.decodeIfPresent(Bool.self, forKey: .operatorSessionEnabled)) ?? true
         pullRequestsEnabled = (try? values.decodeIfPresent(Bool.self, forKey: .pullRequestsEnabled)) ?? true
@@ -392,6 +398,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         try values.encode(remoteSessionProgram, forKey: .remoteSessionProgram)
         try values.encode(workspaceSessionPrograms, forKey: .workspaceSessionPrograms)
         try values.encode(linkOpening, forKey: .linkOpening)
+        try values.encode(previewEssentials, forKey: .previewEssentials)
         try values.encodeIfPresent(operatorProgram, forKey: .operatorProgram)
         try values.encode(operatorSessionEnabled, forKey: .operatorSessionEnabled)
         try values.encode(pullRequestsEnabled, forKey: .pullRequestsEnabled)
