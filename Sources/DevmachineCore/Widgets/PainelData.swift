@@ -14,18 +14,21 @@ public struct PainelSeriesModel: Equatable, Sendable {
     /// Items left out by `limit`.
     public let more: Int
 
+    public static let maxPoints = 500
+
     public static func make(output: SourceOutput, view: WidgetView) throws -> PainelSeriesModel {
         let elements = try ItemList.elements(of: output, at: view.items)
         let template = view.value ?? "{{item}}"
         var found: [Series] = []
         for (index, element) in elements.enumerated() {
-            let values: [Double]
+            var values: [Double]
             switch ItemList.value(template, of: element) {
             case let .list(list): values = list.compactMap { $0.number }.filter(\.isFinite)
             case .bool: continue
             case let read: guard let number = read.number, number.isFinite else { continue }; values = [number]
             }
             guard !values.isEmpty else { continue }
+            values = Array(values.suffix(maxPoints))
             let name = ItemList.value(view.nameTemplate ?? TopModel.defaultName, of: element).text
             found.append(Series(name: name.isEmpty ? "Item \(index + 1)" : name, values: values))
         }
@@ -35,7 +38,7 @@ public struct PainelSeriesModel: Equatable, Sendable {
         let length = found.map(\.values.count).max() ?? 0
         var labels: [String] = []
         if let path = view.labels, case let .json(root) = output, case let .list(list)? = JSONPath.resolve(path, in: root) {
-            labels = list.map(\.text)
+            labels = list.suffix(maxPoints).map(\.text)
         }
         if labels.count < length { labels += (labels.count..<length).map { String($0 + 1) } }
         let kept = Array(found.prefix(Swift.max(1, view.limit ?? TopModel.defaultLimit)))
@@ -68,10 +71,9 @@ public struct PainelEventsModel: Equatable, Sendable {
     public var level: WidgetLevel { down > 0 ? .bad : warn > 0 ? .warn : events.isEmpty ? .neutral : .ok }
 
     public static func make(output: SourceOutput, view: WidgetView) throws -> PainelEventsModel {
-        let grid = try StatusGridModel.make(output: output, view: view)
         let elements = try ItemList.elements(of: output, at: view.items)
-        let events = grid.cells.map { cell -> Event in
-            let element = elements.indices.contains(cell.id) ? elements[cell.id] : .null
+        let grid = StatusGridModel.make(elements: elements, view: view)
+        let events = zip(grid.cells, elements).map { cell, element -> Event in
             func text(_ template: String?) -> String? {
                 guard let template else { return nil }
                 let value = ItemList.value(template, of: element).text.trimmingCharacters(in: .whitespacesAndNewlines)

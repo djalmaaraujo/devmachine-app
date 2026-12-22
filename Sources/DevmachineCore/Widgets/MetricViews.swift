@@ -443,7 +443,10 @@ public struct StatusGridModel: Equatable, Sendable {
     /// The view's `ok` and `warn` rules judge each state; with neither, the
     /// usual words do (`StateWords`). An item no rule passes is down.
     public static func make(output: SourceOutput, view: WidgetView) throws -> StatusGridModel {
-        let elements = try ItemList.elements(of: output, at: view.items)
+        make(elements: try ItemList.elements(of: output, at: view.items), view: view)
+    }
+
+    public static func make(elements: [WidgetValue], view: WidgetView) -> StatusGridModel {
         let ruled = view.okRule != nil || view.warnRule != nil
         let cells = elements.enumerated().map { index, element -> Cell in
             let state = ItemList.value(view.stateTemplate ?? defaultState, of: element)

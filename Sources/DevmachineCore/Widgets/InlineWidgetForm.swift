@@ -517,7 +517,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
 
     /// The view fields a dashboard template writes, in the order written,
     /// with the form field each one's problem lands on.
-    private var metricLines: [(key: String, text: String, field: String)] {
+    private func metricLines(contract: WidgetContract) -> [(key: String, text: String, field: String)] {
         var lines: [(String, String, String)] = []
         func add(_ key: String, _ text: String, _ field: String, unless skipped: String = "") {
             guard let value = Self.trimmed(text), value != skipped else { return }
@@ -569,10 +569,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
         default: break
         }
         if PainelViews.isPainel(view) {
-            if !template.isControl { add("icon", icon, "icon") }
-            add("labels", labels, "labels")
-            add("detail", itemDetail, "itemDetail")
-            add("time", itemTime, "itemTime")
+            let own = contract.views[view]?.fields ?? [:]
+            if !template.isControl, own["icon"] != nil { add("icon", icon, "icon") }
+            if own["labels"] != nil { add("labels", labels, "labels") }
+            if own["detail"] != nil { add("detail", itemDetail, "itemDetail") }
+            if own["time"] != nil { add("time", itemTime, "itemTime") }
         }
         return lines
     }
@@ -774,7 +775,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
             if ignoreCase { add("      ignore_case: true", "ignoreCase") }
             if let tail = Self.trimmed(tail) { add("      tail: \(Self.isNumber(tail) ? tail : Self.block(tail))", "tail") }
         }
-        for line in metricLines {
+        for line in metricLines(contract: contract) {
             add("      \(line.key): \(Self.isNumber(line.text) ? line.text : Self.block(line.text))", line.field)
         }
         if template == .buttons {

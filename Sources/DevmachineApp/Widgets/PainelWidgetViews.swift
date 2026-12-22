@@ -424,6 +424,16 @@ private struct PainelSeriesKinds: View {
 
 // MARK: - Named states
 
+enum PainelRows {
+    static let max = 50
+
+    /// The row counts a list tries, most first; past `max` the "N more"
+    /// line names the rest.
+    static func counts(_ total: Int) -> [Int] {
+        Array(Set([Swift.min(total, max), 8, 6, 4, 3, 2, 1].filter { $0 <= total })).sorted(by: >)
+    }
+}
+
 private struct PainelEventKinds: View {
     let view: WidgetView
     let output: SourceOutput?
@@ -479,7 +489,7 @@ private struct PainelEventKinds: View {
             let rank = { (level: WidgetLevel) in level == .bad ? 0 : level == .warn ? 1 : 2 }
             return rank(a.element.level) != rank(b.element.level) ? rank(a.element.level) < rank(b.element.level) : a.offset < b.offset
         }.map(\.element)
-        let counts = Array(Set([ordered.count, 8, 6, 4, 3, 2, 1].filter { $0 <= ordered.count })).sorted(by: >)
+        let counts = PainelRows.counts(ordered.count)
         ViewThatFits(in: .vertical) {
             ForEach(counts, id: \.self) { count in
                 VStack(alignment: .leading, spacing: 4) {
@@ -538,9 +548,13 @@ private struct PainelUptimeKinds: View {
                 Text(verbatim: model.coverage).font(.dm(10)).foregroundStyle(Color.dmMuted)
             }
         default:
-            VStack(alignment: .leading, spacing: 6) {
-                PainelUptimeRow(percent: model.percent ?? 0, days: days, target: 99.9)
-                Text(verbatim: model.coverage).font(.dm(10)).foregroundStyle(Color.dmMuted)
+            if let percent = model.percent, model.samples > 0 {
+                VStack(alignment: .leading, spacing: 6) {
+                    PainelUptimeRow(percent: percent, days: days, target: 99.9)
+                    Text(verbatim: model.coverage).font(.dm(10)).foregroundStyle(Color.dmMuted)
+                }
+            } else {
+                PainelText.missing("No checks yet")
             }
         }
     }

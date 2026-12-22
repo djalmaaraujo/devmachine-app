@@ -111,6 +111,24 @@ final class PainelDataTests: XCTestCase {
         XCTAssertEqual(model.labels, ["1"])
     }
 
+    func testASeriesKeepsOnlyItsLastPoints() throws {
+        let points = (1...1_200).map { WidgetValue.int($0) }
+        let output = SourceOutput.json(.object([
+            "hours": .list((1...1_200).map { .string("h\($0)") }),
+            "hosts": .list([.object(["name": .string("alpha"), "value": .list(points)])]),
+        ]))
+        let model = try PainelSeriesModel.make(output: output, view: top {
+            $0.items = "{{json.hosts}}"
+            $0.labels = "{{json.hours}}"
+        })
+        XCTAssertEqual(model.series[0].values.count, PainelSeriesModel.maxPoints)
+        XCTAssertEqual(model.series[0].values.last, 1_200)
+        XCTAssertEqual(model.series[0].values.first, 701)
+        XCTAssertEqual(model.labels.count, PainelSeriesModel.maxPoints)
+        XCTAssertEqual(model.labels.first, "h701")
+        XCTAssertEqual(model.labels.last, "h1200")
+    }
+
     func testNoNumberAnywhereIsAnError() {
         let output = SourceOutput.json(.list([.object(["value": .string("x")])]))
         XCTAssertThrowsError(try PainelSeriesModel.make(output: output, view: top()))

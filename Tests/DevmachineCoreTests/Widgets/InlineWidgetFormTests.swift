@@ -871,6 +871,34 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(InlineWidgetForm(inline: read, surface: "home")?.itemTime, "{{item.at}}")
     }
 
+    func testSwitchingToAPainelDrawingWithoutAFieldDropsItsStaleValue() throws {
+        var form = filled(.stat)
+        form.view = PainelViews.deltaCard
+        form.icon = "cpu"
+        XCTAssertEqual(try form.read(surface: "home", id: "check").get().view.icon, "cpu")
+        form.view = PainelViews.statusSpark
+        let spark = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(spark.view.kind, PainelViews.statusSpark)
+        XCTAssertNil(spark.view.icon)
+
+        var lines = filled(.top)
+        lines.view = PainelViews.lines
+        lines.items = "{{json.hosts}}"
+        lines.value = "{{item.points}}"
+        lines.labels = "{{json.hours}}"
+        lines.view = PainelViews.donut
+        XCTAssertNil(try lines.read(surface: "home", id: "check").get().view.labels)
+
+        var events = filled(.grid)
+        events.view = PainelViews.eventList
+        events.itemDetail = "{{item.note}}"
+        events.itemTime = "{{item.at}}"
+        events.view = PainelViews.statusHeader
+        let header = try events.read(surface: "home", id: "check").get()
+        XCTAssertNil(header.view.detailTemplate)
+        XCTAssertNil(header.view.timeTemplate)
+    }
+
     func testAPainelControlTileIsStillAControl() throws {
         var form = filled(.toggle)
         form.view = PainelViews.toggleTile

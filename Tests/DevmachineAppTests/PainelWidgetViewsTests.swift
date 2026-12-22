@@ -134,6 +134,11 @@ final class PainelWidgetViewsTests: XCTestCase {
             size: size, onRun: {})
     }
 
+    func testAListTriesAtMostFiftyRows() {
+        XCTAssertEqual(PainelRows.counts(3), [3, 2, 1])
+        XCTAssertEqual(PainelRows.counts(10_000).first, PainelRows.max)
+    }
+
     func testThereIsASampleForEveryPainelView() {
         XCTAssertEqual(Self.samples.map(\.name), PainelViews.all.map(\.name))
     }

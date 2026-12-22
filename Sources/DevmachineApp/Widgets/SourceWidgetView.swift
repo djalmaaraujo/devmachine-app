@@ -99,9 +99,22 @@ struct SourceWidgetContent: View {
     }
 
     var body: some View {
-        if isBareWebPage || ownsCard {
+        if isBareWebPage {
             bodyView
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
+        } else if ownsCard {
+            bodyView
+                .frame(width: size.width, height: size.height, alignment: .topLeading)
+                .overlay(alignment: .topTrailing) {
+                    if showsHeaderControls {
+                        HStack(spacing: m.space.xs) { headerControls }
+                            .padding(.horizontal, m.space.xs)
+                            .frame(height: m.control.small)
+                            .dmGlass(in: Capsule())
+                            .padding(m.space.sm)
+                    }
+                }
                 .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
         } else if ControlViews.isControl(source.view.kind) {
             ControlWidgetView(title: title, source: source, state: state, size: size, onRun: onRun, onAction: onAction, onSetValue: onSetValue, onLaunch: onLaunch)
@@ -132,22 +145,37 @@ struct SourceWidgetContent: View {
                 .foregroundStyle(Color.dmInk.opacity(0.85))
                 .lineLimit(1)
             Spacer(minLength: m.space.xs)
-            if let error = state.error, state.output != nil || !state.lines.isEmpty || drawsFromHistory {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.dm(10))
-                    .foregroundStyle(Color.dmWarning)
-                    .help(Text(verbatim: "\(error.title): \(error.details)"))
-                    .accessibilityLabel(Text(verbatim: error.title))
-            }
-            if state.isRunning, source.every != .continuous {
-                ProgressView().controlSize(.small)
-            } else if SourceWidgetLayout.showsRunButton(every: source.every, state: state) {
-                DMIconButton(systemImage: "play.fill", action: onRun)
-                    .help(Text(verbatim: "Run now"))
-                    .accessibilityLabel(Text(verbatim: "Run \(title) now"))
-            }
+            headerControls
         }
         .frame(height: m.control.small)
+    }
+
+    private var staleError: SourceError? {
+        guard let error = state.error, state.output != nil || !state.lines.isEmpty || drawsFromHistory else { return nil }
+        return error
+    }
+
+    private var showsHeaderControls: Bool {
+        staleError != nil || (state.isRunning && source.every != .continuous)
+            || SourceWidgetLayout.showsRunButton(every: source.every, state: state)
+    }
+
+    @ViewBuilder
+    private var headerControls: some View {
+        if let error = staleError {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.dm(10))
+                .foregroundStyle(Color.dmWarning)
+                .help(Text(verbatim: "\(error.title): \(error.details)"))
+                .accessibilityLabel(Text(verbatim: error.title))
+        }
+        if state.isRunning, source.every != .continuous {
+            ProgressView().controlSize(.small)
+        } else if SourceWidgetLayout.showsRunButton(every: source.every, state: state) {
+            DMIconButton(systemImage: "play.fill", action: onRun)
+                .help(Text(verbatim: "Run now"))
+                .accessibilityLabel(Text(verbatim: "Run \(title) now"))
+        }
     }
 
     @ViewBuilder
