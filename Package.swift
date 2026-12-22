@@ -16,7 +16,8 @@ let package = Package(
         .package(url: "https://github.com/migueldeicaza/SwiftTerm.git", revision: "9fc2d2fc627f291727e82d5449ec22df76320671"),
         .package(path: "Packages/HighlightSwift"),
         .package(url: "https://github.com/gonzalezreal/swift-markdown-ui.git", from: "2.4.0"),
-        .package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0")
+        .package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
+        .package(url: "https://github.com/HugoluizMTB/PainelKit.git", from: "0.1.1")
     ],
     targets: [
         .target(
@@ -32,7 +33,8 @@ let package = Package(
                 "HarnessUsageKit",
                 .product(name: "SwiftTerm", package: "SwiftTerm"),
                 .product(name: "HighlightSwift", package: "HighlightSwift"),
-                .product(name: "MarkdownUI", package: "swift-markdown-ui")
+                .product(name: "MarkdownUI", package: "swift-markdown-ui"),
+                .product(name: "PainelKit", package: "PainelKit")
             ]
         ),
         .testTarget(
@@ -50,7 +52,7 @@ let package = Package(
         ),
         .testTarget(
             name: "DevmachineAppTests",
-            dependencies: ["DevmachineApp"]
+            dependencies: ["DevmachineApp", .product(name: "PainelKit", package: "PainelKit")]
         )
     ]
 )
