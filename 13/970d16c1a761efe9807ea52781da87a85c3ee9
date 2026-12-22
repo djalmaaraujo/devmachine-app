@@ -1,0 +1,23 @@
+scripts/check-real-data.sh
+  s_a03a01f733f843::t_6f481b4b883307 13-15,17
+scripts/fetch_zmx.sh
+  s_a03a01f733f843::t_14cd54f0fba8ef 17-18,32,34-39,59-62
+scripts/zmx.sha256
+  s_a03a01f733f843::t_686e8e7a8d5e92 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "13970d16c1a761efe9807ea52781da87a85c3ee9",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
