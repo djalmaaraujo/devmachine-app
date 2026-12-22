@@ -91,22 +91,12 @@ struct StatWidgetView: View {
         }
     }
 
-    /// Its own text, not `PainelBigValue`: that one shrinks only to 0.6 and
-    /// would cut a long number in the one-line layout.
+    /// Shrinks down to 0.4, so a long number stays whole in the one-line layout.
     private func number(_ model: StatModel, size: Double) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: m.space.xs) {
-            Text(verbatim: model.number)
-                .font(.dm(size, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(MetricColor.number(model.level))
-            if let unit = model.unit {
-                Text(verbatim: unit)
-                    .font(.dm(Swift.max(10, size * 0.42), weight: .medium))
-                    .foregroundStyle(Color.dmMuted)
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.4)
+        PainelBigValue(
+            model.number, unit: model.unit ?? "", size: PainelBridge.size(size), color: MetricColor.number(model.level),
+            minimumScale: 0.4)
+            .painelHosted(m)
     }
 
     @ViewBuilder
@@ -300,31 +290,19 @@ struct UptimeWidgetView: View {
     }
 
     private func percent(_ model: UptimeModel, size: Double) -> some View {
-        Text(verbatim: model.percentText)
-            .font(.dm(size, weight: .semibold, design: .rounded))
-            .monospacedDigit()
-            .foregroundStyle(Color.dmInk)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
+        PainelBigValue(model.percentText, size: PainelBridge.size(size), minimumScale: 0.6)
+            .painelHosted(m)
     }
 
-    /// One bar per slice. A slice that was not all up is shorter as well as
-    /// another colour, and a press on one names it in the line above.
+    /// PainelKit's strip, one tick per slice; a press on one names it in the
+    /// line above (hover names it in the strip's own caption too).
     private func strip(_ model: UptimeModel) -> some View {
         let slices = model.slices
-        let revision = m.themeRevision
-        return Canvas { context, size in
-            _ = revision
-            let width = UptimeStrip.sliceWidth(width: size.width, count: slices.count)
-            let step = width + UptimeStrip.gap(width: size.width, count: slices.count)
-            for (index, slice) in slices.enumerated() {
-                let height = size.height * Self.share(slice)
-                let rect = CGRect(x: CGFloat(index) * step, y: size.height - height, width: max(1, width), height: height)
-                let color = MetricColor.slice(slice).opacity(selected == nil || selected == index ? 1 : 0.45)
-                context.fill(Path(roundedRect: rect, cornerRadius: min(2, width / 2)), with: .color(color))
-            }
-        }
-        .frame(maxWidth: .infinity)
+        return PainelUptimeStrip(
+            PainelUptimeDays(days: slices.map(PainelUptime.state)), caption: false,
+            words: PainelUptime.words(model, view: view))
+            .painelHosted(m)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stripWidth = $0 }
         .contentShape(Rectangle())
         .onTapGesture { point in
@@ -382,10 +360,20 @@ struct StatusGridWidgetView: View {
                     count: model.cells.count, width: width - counts - Double(DMSpace.sm), height: height))
             }
         } else {
-            VStack(alignment: .leading, spacing: m.space.xs) {
-                summary(model).frame(height: m.pt(Self.countsHeight))
-                cells(model, StatusGridLayout.of(
-                    count: model.cells.count, width: width, height: height - Self.countsHeight - Double(DMSpace.xs)))
+            let layout = StatusGridLayout.of(
+                count: model.cells.count, width: width, height: height - Self.countsHeight - Double(DMSpace.xs))
+            if layout.named {
+                // Room for names: PainelKit's chips, problems first, with the
+                // counts on top and a "+N" chip for what does not fit.
+                PainelChipGrid(
+                    model.cells.map { PainelChip($0.name, status: PainelBridge.status($0.level)) },
+                    columns: max(1, layout.columns), limit: layout.shown + (layout.more > 0 ? 1 : 0))
+                    .painelHosted(m)
+            } else {
+                VStack(alignment: .leading, spacing: m.space.xs) {
+                    summary(model).frame(height: m.pt(Self.countsHeight))
+                    cells(model, layout)
+                }
             }
         }
     }

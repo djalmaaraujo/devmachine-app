@@ -151,7 +151,8 @@ struct HomeCanvasView: View {
                     controller: controller, catalog: catalog,
                     canvasWidth: Int(referenceWidth(canvasSize.width)),
                     onAdded: { showsGallery = false },
-                    onNewWidget: NewWidgetHandoff.chooser($newWidget, closing: $showsGallery))
+                    onNewWidget: NewWidgetHandoff.chooser($newWidget, closing: $showsGallery),
+                    onNewDrawing: NewWidgetHandoff.drawnChooser($newWidget, closing: $showsGallery))
                 .opensNewWidget($newWidget, into: $editing)
             }
     }
@@ -267,6 +268,7 @@ struct WidgetGalleryPopover: View {
     let canvasWidth: Int
     let onAdded: () -> Void
     let onNewWidget: (InlineWidgetTemplate) -> Void
+    var onNewDrawing: ((InlineWidgetTemplate, String) -> Void)?
 
     var body: some View {
         if let store = controller.store {
@@ -287,7 +289,8 @@ struct WidgetGalleryPopover: View {
             onRetry: { catalog.reloadSoon() },
             templates: WidgetGalleryNewWidgets.homeTemplates,
             canMakeWidgets: controller.canEdit,
-            onNewWidget: onNewWidget)
+            onNewWidget: onNewWidget,
+            onNewDrawing: onNewDrawing)
     }
 }
 

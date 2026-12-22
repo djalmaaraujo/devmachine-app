@@ -1,5 +1,6 @@
 import AppKit
 import DevmachineCore
+import PainelKit
 import SwiftUI
 
 extension AppModel {
@@ -40,6 +41,7 @@ struct ControlWidgetView: View {
     var onSetValue: (String, Double) -> Void = { _, _ in }
     var onLaunch: (LauncherTarget) -> Void = { _ in }
     @State private var now = Date()
+    @Environment(\.dmMetrics) private var m
 
     var body: some View {
         switch source.view.kind {
@@ -51,6 +53,10 @@ struct ControlWidgetView: View {
                 title: title, view: source.view, state: state, size: size, onRun: onRun,
                 onSet: { onSetValue(SliderModel.set, $0) })
         case ControlViews.toggle: toggle
+        case PainelViews.toggleTile: toggleTile
+        // PainelKit's tile stacks its icon over two lines: a short frame, or
+        // a button to hold, takes the usual tile.
+        case PainelViews.actionTile where !source.view.hold && m.base(size.height) >= 110: actionTile
         case ControlViews.buttons:
             ButtonGridView(buttons: source.view.buttons, columns: source.view.columns, state: state, size: size, onAction: onAction)
         default: button
@@ -97,6 +103,43 @@ struct ControlWidgetView: View {
                 try? await Task.sleep(for: .seconds(TileStatus.successShownFor))
                 now = Date()
             }
+    }
+
+    /// PainelKit's tile: its state follows the run, and a press runs it.
+    private var actionTile: some View {
+        let status = TileStatus.of(isRunning: state.isRunning, error: state.error, lastSuccess: state.lastSuccess, now: now)
+        let tile: PainelActionState = switch status {
+        case .idle: .idle
+        case .running: .running
+        case .succeeded: .done
+        case .failed: .failed
+        }
+        let subtitle: String? = if case let .failed(error) = status { error.title } else { TileCaption.firstLine(of: state.output) }
+        return PainelActionTile(
+            icon: ControlSymbol.name(source.view.icon, fallback: ControlViews.defaultIcon(ControlViews.button)),
+            title: source.view.label ?? title, subtitle: subtitle, state: tile,
+            perform: { onRun(); return true })
+            .frame(width: size.width, height: size.height)
+            .painelHosted(m)
+            .task(id: state.lastSuccess) {
+                now = Date()
+                try? await Task.sleep(for: .seconds(TileStatus.successShownFor))
+                now = Date()
+            }
+    }
+
+    /// PainelKit's toggle tile; unknown until the state command answers, and
+    /// a press then reads it again.
+    private var toggleTile: some View {
+        let isOn = isOn
+        return PainelToggleTile(
+            icon: ControlSymbol.name(source.view.icon, fallback: ControlViews.defaultIcon(ControlViews.toggle)),
+            title: source.view.label ?? title, onText: "On", offText: isOn == nil ? "Unknown" : "Off",
+            isOn: Binding(
+                get: { isOn ?? false },
+                set: { _ in if let isOn { onAction(ToggleModel.action(whenOn: isOn)) } else { onRun() } }))
+            .frame(width: size.width, height: size.height)
+            .painelHosted(m)
     }
 
     private var button: some View {
@@ -188,15 +231,10 @@ struct ControlSwitch: View {
     @Environment(\.dmMetrics) private var m
 
     var body: some View {
-        Capsule()
-            .fill(state == .on ? WidgetLevelColor.color(.ok) : Color.dmStroke)
-            .frame(width: m.pt(40), height: m.pt(24))
-            .overlay(alignment: state == .on ? .trailing : state == .off ? .leading : .center) {
-                Circle()
-                    .fill(state == .unknown ? Color.dmMuted : Color.dmRowText)
-                    .frame(width: m.pt(18), height: m.pt(18))
-                    .padding(m.pt(3))
-            }
+        // PainelKit's switch, drawn only: the tile around it takes the press.
+        PainelSwitch(state: state == .unknown ? nil : state == .on, action: {})
+            .painelUnit(m.pt(40) / 2.3)
+            .painelTheme(PainelBridge.theme(ThemeRuntime.shared.current))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }

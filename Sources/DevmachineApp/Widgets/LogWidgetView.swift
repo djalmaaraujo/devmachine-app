@@ -1,4 +1,6 @@
 import DevmachineCore
+import Foundation
+import PainelKit
 import SwiftUI
 
 /// The end of a log, filtered: how many lines matched on top, and under it
@@ -19,26 +21,18 @@ struct LogWidgetView: View {
         }
     }
 
+    /// PainelKit's log viewer: the lines the pattern kept, each read for its
+    /// time, source and level, the matches marked, the newest at the bottom.
     private func content(_ model: LogModel) -> some View {
-        VStack(alignment: .leading, spacing: m.space.xxs) {
-            Text(verbatim: model.summary)
-                .font(.dm(10, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(Color.dmMuted)
-                .lineLimit(1)
-            if !model.lines.isEmpty {
-                ScrollView(.vertical) {
-                    Text(Self.attributed(model))
-                        .font(.dm(11, design: .monospaced))
-                        .foregroundStyle(Color.dmInk.opacity(0.9))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .defaultScrollAnchor(.bottomLeading)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .accessibilityElement(children: .combine)
+        let matches = Dictionary(model.lines.map { ($0.text, $0.matches) }, uniquingKeysWith: { first, _ in first })
+        return PainelLogViewer(
+            model.lines.map { PainelLogLine.parse($0.text, id: $0.id) }, filterable: false, summary: model.summary,
+            marks: { text in
+                (matches[text] ?? []).compactMap { Range(NSRange(location: $0.lowerBound, length: $0.count), in: text) }
+            })
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .painelHosted(m)
+            .accessibilityElement(children: .combine)
     }
 
     /// A match is tinted and heavier: the weight says it where a colour

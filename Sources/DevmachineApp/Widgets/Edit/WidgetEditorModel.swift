@@ -25,6 +25,11 @@ final class WidgetEditorModel: ObservableObject {
         switch request {
         case let .new(template):
             form = .inline(InlineWidgetForm(template: template), old: nil)
+        case let .newDrawn(template, view):
+            var drawn = InlineWidgetForm(template: template)
+            if template.drawings.contains(view) { drawn.view = view }
+            if template == .command, view == PainelViews.arcGauge { drawn.parse = "number" }
+            form = .inline(drawn, old: nil)
         case let .edit(id):
             guard let entry = target.editableEntry(id) else { return nil }
             if let inline = entry.inline {
@@ -41,6 +46,7 @@ final class WidgetEditorModel: ObservableObject {
     var heading: String {
         switch (request, form) {
         case let (.new(template), _): return "New \(template.noun) widget"
+        case let (.newDrawn(template, view), _): return "New \(PainelViews.kind(view)?.title.lowercased() ?? template.noun) widget"
         case let (_, .inline(form, _)): return "Edit \(form.title)"
         case let (_, .basics(form)): return "Edit \(form.old.title)"
         case let (_, .typed(form)): return "Edit \(form.entry.titleOverride ?? WidgetTitle.make(type: form.entry.type))"

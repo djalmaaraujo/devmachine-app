@@ -27,19 +27,18 @@ struct NumberWidgetView: View {
     let output: SourceOutput
     let density: WidgetDensity
     var hugs = false
+    @Environment(\.dmMetrics) private var m
 
     var body: some View {
         switch Result(catching: { try ValueExtraction.number(from: output, view: view) }) {
         case let .success(number) where view.hideZero && number == 0:
             Color.clear.frame(maxWidth: .infinity, maxHeight: hugs ? 0 : .infinity)
         case let .success(number):
-            Text(verbatim: NumberText.format(number, format: view.format, unit: view.unit))
-                .font(.dm(density == .full ? 44 : 26, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Color.dmInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
+            PainelBigValue(
+                NumberText.format(number, format: view.format, unit: view.unit),
+                size: PainelBridge.size(density == .full ? 44 : 26), minimumScale: 0.4)
                 .frame(maxWidth: .infinity, maxHeight: hugs ? nil : .infinity)
+                .painelHosted(m)
         case let .failure(error):
             ValueErrorText(error: error, density: density)
         }
@@ -80,8 +79,10 @@ struct GaugeWidgetView: View {
         }
     }
 
+    private func arc(_ model: GaugeModel, color: Color) -> some View { Self.arc(view, model, color: color) }
+
     /// The scale's ends in the view's own format, the value under the needle.
-    private func arc(_ model: GaugeModel, color: Color) -> some View {
+    static func arc(_ view: WidgetView, _ model: GaugeModel, color: Color) -> some View {
         let low = view.min
         let scale = low...Swift.max(view.max ?? 100, low + 1e-9)
         let zones = PainelBridge.zones(view, scale: scale).map {

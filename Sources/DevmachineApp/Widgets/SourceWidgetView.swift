@@ -89,14 +89,17 @@ struct SourceWidgetContent: View {
         source.view.kind == "web" && !source.view.border
     }
 
+    /// A PainelKit card draws its own icon, title and status.
+    private var ownsCard: Bool { PainelViews.ownsCard(source.view.kind) }
+
     /// An uptime bar draws its history, so a failed check is a red slice
     /// and a badge, never an error in place of the bar.
     private var drawsFromHistory: Bool {
-        source.view.kind == MetricViews.uptime && !history.isEmpty
+        source.view.family == MetricViews.uptime && !history.isEmpty
     }
 
     var body: some View {
-        if isBareWebPage {
+        if isBareWebPage || ownsCard {
             bodyView
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
                 .clipShape(RoundedRectangle(cornerRadius: m.radius.card))
@@ -169,11 +172,15 @@ struct SourceWidgetContent: View {
                               wrap: source.view.wrap, keepsColor: source.view.kind == "terminal", followsNewest: true,
                               hugs: hugs)
             }
-        } else if source.view.kind == MetricViews.uptime, !history.isEmpty {
-            UptimeWidgetView(view: source.view, history: history, hugs: hugs)
+        } else if source.view.family == MetricViews.uptime, !history.isEmpty {
+            if PainelViews.isPainel(source.view.kind) {
+                PainelWidgetView(view: source.view, title: title, output: nil, history: history, density: density)
+            } else {
+                UptimeWidgetView(view: source.view, history: history, hugs: hugs)
+            }
         } else if let output = state.output {
             OutputView(
-                source: source, output: output, history: history, series: series, density: density, onOpenSession: onOpenSession,
+                title: title, source: source, output: output, history: history, series: series, density: density, onOpenSession: onOpenSession,
                 hugs: hugs)
         } else if let error = state.error {
             SourceErrorView(state: SourceErrorPresentation.state(error), density: density, retry: onRun)
@@ -253,6 +260,7 @@ struct SourceErrorView: View {
 
 /// One drawn output; a value the view cannot use is an error in place.
 private struct OutputView: View {
+    let title: String
     let source: ResolvedSource
     let output: SourceOutput
     let history: [SparklinePoint]
@@ -264,6 +272,8 @@ private struct OutputView: View {
     var body: some View {
         let view = source.view
         switch view.kind {
+        case _ where PainelViews.isPainel(view.kind):
+            PainelWidgetView(view: view, title: title, output: output, history: history, series: series, density: density)
         case "number":
             NumberWidgetView(view: view, output: output, density: density, hugs: hugs)
         case "gauge":

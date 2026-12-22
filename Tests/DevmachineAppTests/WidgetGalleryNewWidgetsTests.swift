@@ -29,4 +29,13 @@ final class WidgetGalleryNewWidgetsTests: XCTestCase {
     func testNoTemplatesMeansNoNewWidgetSection() {
         XCTAssertNil(WidgetGalleryNewWidgets.of(templates: [], canMake: true, sharedReason: nil))
     }
+
+    func testThePainelKitSectionOffersEveryPainelViewOnce() {
+        let drawn = WidgetGalleryNewWidgets.drawings(of: InlineWidgetTemplate.allCases)
+        XCTAssertEqual(drawn.map(\.view.name).sorted(), PainelViews.all.map(\.name).sorted())
+        XCTAssertTrue(drawn.contains { $0.template == .command && $0.view.name == PainelViews.arcGauge })
+        XCTAssertTrue(drawn.contains { $0.template == .top && $0.view.name == "painel.donut" })
+        XCTAssertTrue(WidgetGalleryNewWidgets.drawings(of: InlineWidgetTemplate.offered(on: "slot"))
+            .allSatisfy { $0.template == .command })
+    }
 }

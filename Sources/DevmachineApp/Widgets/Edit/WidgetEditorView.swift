@@ -87,6 +87,18 @@ struct WidgetEditorView: View {
             model.form = .inline(next, old: old)
         }
         field("Title", "title") { TextField("Title", text: Binding(get: { form.title }, set: { v in set { $0.title = v } })).dmField() }
+        if form.fields.contains("view"), form.template != .command {
+            field("Drawn as", "view") {
+                Picker(selection: Binding(get: { form.view }, set: { v in set { $0.view = v } })) {
+                    ForEach(form.template.drawings, id: \.self) { kind in
+                        Text(verbatim: PainelViews.kind(kind)?.title ?? form.template.title).tag(kind)
+                    }
+                } label: {
+                    EmptyView()
+                }
+            }
+        }
+        painelFields(form, set: set)
         switch form.template {
         case .command:
             commandFields(form, old: old)
@@ -560,6 +572,32 @@ struct WidgetEditorView: View {
         return value.listValue?.joined(separator: ", ") ?? value.text
     }
 
+    /// A PainelKit view's own fields, beside its family's.
+    @ViewBuilder
+    private func painelFields(_ form: InlineWidgetForm, set: @escaping ((inout InlineWidgetForm) -> Void) -> Void) -> some View {
+        let fields = form.fields
+        if fields.contains("icon"), !form.template.isControl {
+            field("Icon (an SF Symbol)", "icon") {
+                TextField("chart.line.uptrend.xyaxis", text: Binding(get: { form.icon }, set: { v in set { $0.icon = v } })).dmField()
+            }
+        }
+        if fields.contains("labels") {
+            field("Labels of the points (a list; empty: 1, 2, 3…)", "labels") {
+                TextField("{{json.hours}}", text: Binding(get: { form.labels }, set: { v in set { $0.labels = v } })).dmField()
+            }
+        }
+        if fields.contains("itemDetail") {
+            field("Detail of each item (empty: its state)", "itemDetail") {
+                TextField("{{item.detail}}", text: Binding(get: { form.itemDetail }, set: { v in set { $0.itemDetail = v } })).dmField()
+            }
+        }
+        if fields.contains("itemTime") {
+            field("Time of each item", "itemTime") {
+                TextField("{{item.time}}", text: Binding(get: { form.itemTime }, set: { v in set { $0.itemTime = v } })).dmField()
+            }
+        }
+    }
+
     private func field<Content: View>(_ label: String, _ key: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: m.space.xxs) {
             Text(verbatim: label).font(.dm(11, weight: .semibold))
@@ -661,6 +699,15 @@ extension NewWidgetHandoff {
     ) -> (InlineWidgetTemplate) -> Void {
         { template in
             handoff.wrappedValue.choose(template)
+            shows.wrappedValue = false
+        }
+    }
+
+    static func drawnChooser(
+        _ handoff: Binding<NewWidgetHandoff>, closing shows: Binding<Bool>
+    ) -> (InlineWidgetTemplate, String) -> Void {
+        { template, view in
+            handoff.wrappedValue.choose(template, drawnAs: view)
             shows.wrappedValue = false
         }
     }

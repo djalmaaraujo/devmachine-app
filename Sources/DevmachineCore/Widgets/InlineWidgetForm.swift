@@ -138,7 +138,28 @@ public enum InlineWidgetTemplate: String, CaseIterable, Sendable, Identifiable {
     }
 
     public static func metric(for view: String) -> InlineWidgetTemplate? {
-        allCases.first { $0.metricView == view }
+        let family = PainelViews.family(of: view)
+        return allCases.first { $0.metricView == family }
+    }
+
+    /// The view this template writes unless the form picks a PainelKit
+    /// drawing of the same data.
+    public var baseView: String? {
+        switch self {
+        case .button: return ControlViews.button
+        case .toggle: return ControlViews.toggle
+        default: return metricView
+        }
+    }
+
+    /// The views the form offers to draw this template's data with: its own
+    /// first, then the PainelKit views of the same family.
+    public var drawings: [String] {
+        // A command's output picks its view from every view; the arc gauge
+        // is the PainelKit one with no template of its own.
+        if self == .command { return ["text", PainelViews.arcGauge] }
+        guard let base = baseView else { return [] }
+        return [base] + PainelViews.kinds(in: base).map(\.name)
     }
 
     /// The menu bar draws one line, so only what can end in one is offered.
@@ -253,6 +274,11 @@ public struct InlineWidgetForm: Equatable, Sendable {
     public var limit = ""
     public var sort = TopSort.desc.rawValue
     public var range = TimeSeriesRange.hour.rawValue
+    /// A PainelKit view's own fields: a series view's x labels, an event
+    /// line's detail and time.
+    public var labels = ""
+    public var itemDetail = ""
+    public var itemTime = ""
     /// A log view's pattern, when the Command template is shown as a log.
     public var pattern = ""
     public var ignoreCase = false
@@ -316,7 +342,7 @@ public struct InlineWidgetForm: Equatable, Sendable {
         switch inline.source {
         case let .command(command):
             guard command.script == nil, command.mode == .poll else { return nil }
-            switch inline.view.kind {
+            switch PainelViews.family(of: inline.view.kind) {
             case ControlViews.button:
                 form = InlineWidgetForm(template: .button)
             case ControlViews.toggle:
@@ -418,6 +444,12 @@ public struct InlineWidgetForm: Equatable, Sendable {
     /// The fields the form draws; a problem on any other shows above the buttons.
     public func fields(contract: WidgetContract = .current) -> Set<String> {
         var shown: Set<String> = ["title"]
+        if template.drawings.count > 1 { shown.insert("view") }
+        let own = contract.views[view]?.fields ?? [:]
+        if own["labels"] != nil { shown.insert("labels") }
+        if own["detail"] != nil { shown.insert("itemDetail") }
+        if own["time"] != nil { shown.insert("itemTime") }
+        if own["icon"] != nil { shown.insert("icon") }
         switch template {
         case .command:
             shown.formUnion(commandStyle == .shell ? ["shellLine"] : ["run", "args"])
@@ -536,6 +568,12 @@ public struct InlineWidgetForm: Equatable, Sendable {
             add("range", range, "range", unless: TimeSeriesRange.hour.rawValue)
         default: break
         }
+        if PainelViews.isPainel(view) {
+            if !template.isControl { add("icon", icon, "icon") }
+            add("labels", labels, "labels")
+            add("detail", itemDetail, "itemDetail")
+            add("time", itemTime, "itemTime")
+        }
         return lines
     }
 
@@ -555,6 +593,9 @@ public struct InlineWidgetForm: Equatable, Sendable {
         limit = view["limit"]?.text ?? ""
         sort = view["sort"]?.text ?? TopSort.desc.rawValue
         range = view["range"]?.text ?? TimeSeriesRange.hour.rawValue
+        labels = view["labels"]?.text ?? ""
+        itemDetail = view["detail"]?.text ?? ""
+        itemTime = view["time"]?.text ?? ""
         if template == .uptime || template == .grid {
             okRule = view["ok"]?.text ?? ""
             warnRule = view["warn"]?.text ?? ""
