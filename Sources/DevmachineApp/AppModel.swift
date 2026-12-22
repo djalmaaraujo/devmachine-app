@@ -205,9 +205,9 @@ final class AppModel: ObservableObject {
         let facade = harnessSettingsFacade
         let saved = settings.flatMap { facade.operatorProgram(for: $0) }
         let runner = localRunner
-        let zmxPath = DemoMode.isActive ? nil : zmxPath
+        let zmx = DemoMode.isActive ? nil : zmx
         Task.detached {
-            let isRunning = zmxPath.map { Self.multiplexerHolds(session.handle, zmx: $0, runner: runner) } ?? false
+            let isRunning = zmx.map { Self.multiplexerHolds(session.handle, zmx: $0, runner: runner) } ?? false
             let installed = facade.installedHarnesses.map(\.id)
             let plan = OperatorLaunch.plan(isRunning: isRunning, saved: saved, installed: installed)
             await MainActor.run {
@@ -242,9 +242,9 @@ final class AppModel: ObservableObject {
         let facade = harnessSettingsFacade
         let saved = settings.flatMap { facade.operatorProgram(for: $0) }
         let runner = localRunner
-        let zmxPath = DemoMode.isActive ? nil : zmxPath
+        let zmx = DemoMode.isActive ? nil : zmx
         Task.detached {
-            let isRunning = zmxPath.map { Self.multiplexerHolds(session.handle, zmx: $0, runner: runner) } ?? false
+            let isRunning = zmx.map { Self.multiplexerHolds(session.handle, zmx: $0, runner: runner) } ?? false
             let plan = OperatorAsk.plan(
                 isRunning: isRunning, saved: saved, installed: facade.installedHarnesses.map(\.id))
             await MainActor.run {
@@ -287,11 +287,9 @@ final class AppModel: ObservableObject {
         return failure
     }
 
-    nonisolated private static func multiplexerHolds(_ session: String, zmx: String, runner: any CommandRunner) -> Bool {
-        let socketDirectory = Zmx.socketDirectory()
-        let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
-        let listing = (try? runner.run(
-            executable: zmx, args: Zmx.listArguments, environment: ["ZMX_DIR": socketDirectory])) ?? ""
+    nonisolated private static func multiplexerHolds(_ session: String, zmx: ZmxBinaries, runner: any CommandRunner) -> Bool {
+        let name = Zmx.sessionName(from: session, socketDirectory: Zmx.socketDirectory())
+        let listing = zmx.listing { LocalTools.zmxList($0, runner: runner) } ?? ""
         return ZmxListParser.parse(listing).contains { $0.name == name }
     }
 
@@ -562,19 +560,16 @@ final class AppModel: ObservableObject {
         guard let line = startupLine(startup, for: target) else { return }
         let sender = sessionCommandSender
         let runner = localRunner
-        let zmxPath = zmxPath
+        let zmx = zmx
         Task.detached {
             guard case let .local(session, _) = target else {
                 try? sender.send(line, into: target)
                 return
             }
-            let socketDirectory = Zmx.socketDirectory()
-            let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
-            guard let zmx = zmxPath else { return }
+            let name = Zmx.sessionName(from: session, socketDirectory: Zmx.socketDirectory())
+            guard let zmx else { return }
             for _ in 0..<30 {
-                let listing = (try? runner.run(
-                    executable: zmx, args: Zmx.listArguments,
-                    environment: ["ZMX_DIR": socketDirectory])) ?? ""
+                let listing = zmx.listing { LocalTools.zmxList($0, runner: runner) } ?? ""
                 if ZmxListParser.parse(listing).contains(where: { $0.name == name }) {
                     // The shell prints its prompt after the socket exists; a
                     // line typed before that is swallowed by the terminal setup.
@@ -866,7 +861,7 @@ final class AppModel: ObservableObject {
     private let sessionHarnessFacade: SessionHarnessFacade
     private let localRunner: any CommandRunner
     private let sessionCommandSender: any SessionCommandSending
-    private let zmxPath: String?
+    private let zmx: ZmxBinaries?
     private let sessionSuffix: @Sendable () -> String
     private let cliAvailabilityCheck: @Sendable () -> Bool
     private let detectSettings: @Sendable () -> CLIDetectedSettings
@@ -937,7 +932,7 @@ final class AppModel: ObservableObject {
         harnessSettingsFacade: HarnessSettingsFacade = HarnessSettingsFacade(),
         localRunner: any CommandRunner = ProcessRunner(),
         sessionCommandSender: any SessionCommandSending = HostRunner(),
-        zmxPath: String? = LocalTools.zmxPath(),
+        zmx: ZmxBinaries? = LocalTools.zmx(),
         sessionSuffix: @escaping @Sendable () -> String = {
             String(UUID().uuidString.prefix(2)).lowercased()
         },
@@ -965,7 +960,7 @@ final class AppModel: ObservableObject {
         let services = services ?? DevmachineServices(sessionSource: CLIFirstSessionSource(
             cli: resolveCLI ?? { try AppModel.defaultResolveCLI() },
             fallback: CommandSessionSource(
-                store: store, localRunner: localRunner, zmxPath: zmxPath,
+                store: store, localRunner: localRunner, zmx: zmx,
                 facade: SessionHarnessFacade(registry: harnessSettingsFacade.registry))))
         self.services = services
         self.context = ContextStore(services: services, cache: cache)
@@ -973,7 +968,7 @@ final class AppModel: ObservableObject {
         self.sessionHarnessFacade = SessionHarnessFacade(registry: harnessSettingsFacade.registry)
         self.localRunner = localRunner
         self.sessionCommandSender = sessionCommandSender
-        self.zmxPath = zmxPath
+        self.zmx = zmx
         self.sessionSuffix = sessionSuffix
         self.cliAvailabilityCheck = cliAvailabilityCheck
         self.detectSettings = detectSettings

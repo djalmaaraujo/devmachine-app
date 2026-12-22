@@ -68,7 +68,7 @@ final class SessionListSourceTests: XCTestCase {
 
     private func source(_ runner: LocalFakeRunner) -> CommandSessionSource {
         CommandSessionSource(
-            store: SessionStore(runner: runner), localRunner: runner, zmxPath: "/fake/zmx",
+            store: SessionStore(runner: runner), localRunner: runner, zmx: ZmxBinaries(current: "/fake/zmx", legacy: nil),
             facade: SessionHarnessFacade())
     }
 

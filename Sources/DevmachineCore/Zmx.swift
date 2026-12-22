@@ -72,6 +72,53 @@ public enum Zmx {
     }
 }
 
+/// The multiplexers the app carries: the one every new session starts in,
+/// and the previous version, kept only to reach the sessions it started before
+/// an update. A client of one version cannot reach the other's sessions (each
+/// lists the other's as unreachable, without a pid), so every session is
+/// reached through the binary that lists it.
+public struct ZmxBinaries: Equatable, Sendable {
+    public let current: String
+    public let legacy: String?
+
+    public init(current: String, legacy: String?) {
+        self.current = current
+        self.legacy = legacy
+    }
+
+    /// Every session either binary holds, as one listing. `list` runs a
+    /// binary's `ls` and returns its output, or nil when it could not.
+    ///
+    /// The legacy binary is asked only when the current one lists a session
+    /// it cannot reach: probing the current version's sockets costs the old
+    /// one about a second, and once its last session ends nothing is asked of
+    /// it again.
+    public func listing(_ list: (String) -> String?) -> String? {
+        let fresh = list(current)
+        guard let legacy, !ZmxListParser.unreachable(fresh ?? "").isEmpty,
+              let old = list(legacy)
+        else { return fresh }
+        return [fresh, old].compactMap { $0 }.joined(separator: "\n")
+    }
+
+    /// The binary that reaches `session`: the legacy one only while the
+    /// current one cannot reach it and the legacy one lists it. Anything else,
+    /// a session to create included, goes to the current one.
+    public func holder(of session: String, _ list: (String) -> String?) -> String {
+        let fresh = list(current) ?? ""
+        if Self.holds(session, fresh) { return current }
+        if let legacy, ZmxListParser.unreachable(fresh).contains(session), Self.holds(session, list(legacy)) {
+            return legacy
+        }
+        return current
+    }
+
+    static func holds(_ session: String, _ listing: String?) -> Bool {
+        guard let listing else { return false }
+        return ZmxListParser.parse(listing).contains { $0.name == session }
+    }
+}
+
 /// One line of the multiplexer's session list.
 public struct ZmxSession: Equatable, Sendable {
     public let name: String
@@ -111,6 +158,18 @@ public enum ZmxListParser {
                 pid: pid,
                 clients: fields["clients"].flatMap(Int.init) ?? 0,
                 directory: fields["cwd"].map(directoryPath))
+        }
+    }
+
+    /// The sessions a listing names without a pid: ones that version cannot
+    /// reach, such as those another version of zmx started.
+    public static func unreachable(_ output: String) -> [String] {
+        output.split(separator: "\n").compactMap { rawLine in
+            let fields = rawLine.split(separator: "\t").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "\u{2192} ")) }
+            guard let name = fields.first(where: { $0.hasPrefix("name=") }).map({ String($0.dropFirst(5)) }),
+                  !name.isEmpty, !fields.contains(where: { $0.hasPrefix("pid=") })
+            else { return nil }
+            return name
         }
     }
 

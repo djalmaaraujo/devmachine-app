@@ -460,15 +460,13 @@ final class TerminalRegistry: NSObject {
     func isAtPrompt(_ kind: TerminalKind) async -> Bool? {
         guard !DemoMode.isActive, case let .local(session, _) = kind, let term = terminals[kind] else { return nil }
         let directShell = term.process.shellPid
-        let zmx = LocalTools.zmxPath()
+        let multiplexed = LocalTools.zmx() != nil
         return await Task.detached { () -> Bool? in
             let runner = ProcessRunner()
             var shell = Int(directShell)
-            if let zmx {
-                let socketDirectory = Zmx.socketDirectory()
-                let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
-                guard let listing = try? runner.run(
-                    executable: zmx, args: Zmx.listArguments, environment: ["ZMX_DIR": socketDirectory]),
+            if multiplexed {
+                let name = Zmx.sessionName(from: session, socketDirectory: Zmx.socketDirectory())
+                guard let listing = LocalTools.zmxListing(runner: runner),
                     let pid = Zmx.pid(of: name, in: listing) else { return nil }
                 shell = pid
             }
@@ -620,15 +618,12 @@ final class TerminalRegistry: NSObject {
             // No refresh command in the local multiplexer, so the program is
             // asked directly with the window-changed signal — the same one a
             // resize sends. Nothing is killed and no size changes.
-            guard let zmx = LocalTools.zmxPath() else { return }
+            guard LocalTools.zmx() != nil else { return }
             PaneLog.log("repaint pane=\(kind)")
-            let socketDirectory = Zmx.socketDirectory()
-            let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
+            let name = Zmx.sessionName(from: session, socketDirectory: Zmx.socketDirectory())
             Task.detached {
                 let runner = ProcessRunner()
-                guard let listing = try? runner.run(
-                    executable: zmx, args: Zmx.listArguments,
-                    environment: ["ZMX_DIR": socketDirectory]),
+                guard let listing = LocalTools.zmxListing(runner: runner),
                     let pid = Zmx.pid(of: name, in: listing),
                     let tpgid = try? runner.run(
                         executable: "/bin/ps", args: ProcessTree.tpgidArguments(pid: pid),
@@ -680,10 +675,11 @@ final class TerminalRegistry: NSObject {
     /// from the sidebar removes the shell too.
     func killLocalSession(named name: String) {
         guard !DemoMode.isActive else { return }
-        guard let zmx = LocalTools.zmxPath() else { return }
+        guard LocalTools.zmx() != nil else { return }
         let socketDirectory = Zmx.socketDirectory()
         let session = Zmx.sessionName(from: name, socketDirectory: socketDirectory)
         Task.detached {
+            guard let zmx = LocalTools.zmxHolding(session) else { return }
             _ = try? ProcessRunner().run(
                 executable: zmx,
                 args: Zmx.killArguments(name: session),
@@ -720,7 +716,7 @@ final class TerminalRegistry: NSObject {
             // The multiplexer holds the shell, so the session survives the app.
             // Without it the pane is still usable, just not persistent.
             let shell = LocalTools.shellLaunch()
-            guard let zmx = LocalTools.zmxPath() else {
+            guard LocalTools.zmx() != nil else {
                 term.startProcess(
                     executable: shell.executable,
                     args: shell.arguments,
@@ -731,10 +727,14 @@ final class TerminalRegistry: NSObject {
                 return
             }
             let socketDirectory = Zmx.socketDirectory()
+            let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
+            // A session an earlier version started stays with that version;
+            // a new one starts in the current one.
+            guard let zmx = LocalTools.zmxHolding(name) else { return }
             term.startProcess(
                 executable: zmx,
                 args: Zmx.attachArguments(
-                    name: Zmx.sessionName(from: session, socketDirectory: socketDirectory),
+                    name: name,
                     command: shell.multiplexerCommand),
                 environment: Zmx.environment(socketDirectory: socketDirectory) + shell.environment,
                 // The session's own directory comes from here: the multiplexer
@@ -1020,17 +1020,14 @@ extension TerminalRegistry: @preconcurrency LocalProcessTerminalViewDelegate {
     /// ended (`exit`). Only the multiplexer knows, so it is asked. A session
     /// that is gone takes its pane with it.
     private func closeIfSessionIsGone(_ kind: TerminalKind, session: String) {
-        guard let zmx = LocalTools.zmxPath() else {
+        guard LocalTools.zmx() != nil else {
             // No multiplexer: the shell was the session, so it ended with it.
             sessionDidEnd(kind)
             return
         }
-        let socketDirectory = Zmx.socketDirectory()
-        let name = Zmx.sessionName(from: session, socketDirectory: socketDirectory)
+        let name = Zmx.sessionName(from: session, socketDirectory: Zmx.socketDirectory())
         Task.detached {
-            let listing = (try? ProcessRunner().run(
-                executable: zmx, args: Zmx.listArguments,
-                environment: ["ZMX_DIR": socketDirectory])) ?? ""
+            let listing = LocalTools.zmxListing() ?? ""
             let alive = ZmxListParser.parse(listing).contains { $0.name == name }
             guard !alive else { return }
             await MainActor.run { TerminalRegistry.shared.sessionDidEnd(kind) }
@@ -1104,6 +1101,35 @@ enum LocalTools {
               exists(url.path)
         else { return nil }
         return url.path
+    }
+
+    /// Both multiplexers the bundle carries; nil when the current one is
+    /// missing. The legacy one is optional: a build without it reaches only
+    /// the sessions the current one started.
+    static func zmx(
+        bundle: Bundle = .main,
+        exists: @escaping (String) -> Bool = { FileManager.default.isExecutableFile(atPath: $0) }
+    ) -> ZmxBinaries? {
+        guard let current = zmxPath(bundle: bundle, exists: exists) else { return nil }
+        let legacy = bundle.url(forResource: "zmx-legacy", withExtension: nil, subdirectory: "zmx")
+            .map(\.path).flatMap { exists($0) ? $0 : nil }
+        return ZmxBinaries(current: current, legacy: legacy)
+    }
+
+    /// A binary's session list, from the app's own socket directory.
+    static func zmxList(_ binary: String, runner: CommandRunner = ProcessRunner()) -> String? {
+        try? runner.run(executable: binary, args: Zmx.listArguments,
+                        environment: ["ZMX_DIR": Zmx.socketDirectory()])
+    }
+
+    /// The binary that reaches `session` (see `ZmxBinaries.holder`).
+    static func zmxHolding(_ session: String, runner: CommandRunner = ProcessRunner()) -> String? {
+        zmx().map { $0.holder(of: session) { zmxList($0, runner: runner) } }
+    }
+
+    /// Every local session either binary holds, as one listing.
+    static func zmxListing(runner: CommandRunner = ProcessRunner()) -> String? {
+        zmx()?.listing { zmxList($0, runner: runner) }
     }
 
     /// Read once per run: the user database lookup is not free, and a changed

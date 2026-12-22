@@ -74,6 +74,9 @@ chmod 755 "$APP/Contents/MacOS/DevmachineApp"
 mkdir -p "$APP/Contents/Resources/zmx"
 cp vendor/zmx/zmx "$APP/Contents/Resources/zmx/zmx"
 chmod 755 "$APP/Contents/Resources/zmx/zmx"
+# The previous zmx, only to reach the sessions it started before this update.
+cp vendor/zmx/zmx-legacy "$APP/Contents/Resources/zmx/zmx-legacy"
+chmod 755 "$APP/Contents/Resources/zmx/zmx-legacy"
 
 # mosh-client for remote panes, built from source with protobuf linked in,
 # so mosh works without Homebrew. The app starts mosh-server itself and
