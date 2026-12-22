@@ -196,6 +196,31 @@ Rules:
 - No third-party UI kit (e.g. shadcn ports): they bring a web look, blur-heavy
   overlays and their own window/hosting code, which clash with the hard UI rules
   below.
+- **PainelKit is the one exception, for widget marks only.** The value,
+  metric, data and control widgets draw their numbers, arc gauge, rings,
+  meters, status glyphs, sparklines, charts, uptime strip, chip grid,
+  heatmap, log lines and switch with PainelKit, inside the app's own card and
+  header. Every view that uses it ends in `.painelHosted(m)` (`PainelBridge`):
+  the theme being drawn becomes the `PainelTheme`, the text size its unit,
+  its words English and its numbers POSIX. Never let a PainelKit view pick
+  its own theme, and pass a chart the view's own `format` where it takes one.
+  A big number is `PainelBigValue(minimumScale: 0.4)`, so a long one shrinks
+  instead of being cut. What PainelKit draws differently stays the app's:
+  the log view filters raw lines by regex and hands `PainelLogViewer` the
+  kept lines with `filterable: false` and their matches as `marks`; the
+  status grid keeps its own dense cells and uses `PainelChipGrid` only when
+  the cells are wide enough to carry names; a button to hold keeps the app's
+  tile.
+- **`painel.*` views.** Every other PainelKit component is a view kind of
+  its own (`PainelViews`, engine 1.10), each in the family of an older view
+  whose fields, source and history it reads (`PainelViews.family(of:)`), so
+  every rule that names a kind asks for its family. `PainelWidgetView` draws
+  them; `delta-card`, `metric-card` and `provider-card` are cards already and
+  draw without the app's card. The editor offers them as "Drawn as" for the
+  template of their family, and the gallery lists them under PainelKit. A
+  painel view never grows and never scrolls: a list shows the rows that fit
+  and how many more there are. Snapshot galleries set `.painelStill()` so
+  rings and charts draw at their value, not at the start of their entrance.
 
 ## Themes
 Every colour and corner radius the app draws comes from the active theme.

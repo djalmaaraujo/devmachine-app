@@ -1,5 +1,5 @@
 {
-  "originHash" : "0850ae35a1bfdb122b16da4036ff63ccffe1c2b325b1879f2174356f0c335bb2",
+  "originHash" : "6144ad96e1c70766ae3d09a0b3f60daafab4e4eed12b6fd0d769260b03140637",
   "pins" : [
     {
       "identity" : "h",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "2849f5323265386e200484b0d0f896e73c3411b9",
         "version" : "6.0.1"
+      }
+    },
+    {
+      "identity" : "painelkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/HugoluizMTB/PainelKit.git",
+      "state" : {
+        "revision" : "eb0e1fdf3a895b232d48c1b05093c578d96008d3",
+        "version" : "0.2.0"
       }
     },
     {

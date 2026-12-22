@@ -40,7 +40,7 @@ public enum ApprovalSubject {
     /// toggle is an approval of its state command, its on and its off.
     static func viewSubject(_ view: WidgetView, values: TemplateValues) throws -> [String: WidgetValue] {
         var fields: [String: WidgetValue] = [:]
-        if view.kind == ControlViews.button, view.hold { fields["hold"] = .bool(true) }
+        if view.family == ControlViews.button, view.hold { fields["hold"] = .bool(true) }
         if view.kind == ControlViews.slider {
             // The value a slider sends is not approved, so the range it is
             // clamped to has to be: widening it changes what can run.
@@ -303,7 +303,7 @@ public enum ApprovalCopy {
 
     /// A control says how it is pressed instead of naming ▶, which it has not.
     public static func howOften(_ every: WidgetEvery, view: WidgetView) -> String {
-        switch view.kind {
+        switch view.family {
         case ControlViews.button:
             return view.hold ? "when you hold its tile for a second" : "when you press its tile"
         case ControlViews.toggle:

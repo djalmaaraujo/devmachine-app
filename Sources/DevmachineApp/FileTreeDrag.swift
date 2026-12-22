@@ -52,6 +52,7 @@ enum FileTreeDrag {
             && providers.contains { $0.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) }
     }
 
+    @MainActor
     static func fileURLs(from providers: [NSItemProvider]) async -> [URL] {
         var urls: [URL] = []
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
@@ -60,6 +61,7 @@ enum FileTreeDrag {
         return urls
     }
 
+    @MainActor
     private static func fileURL(from provider: NSItemProvider) async -> URL? {
         await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: URL.self) { url, _ in

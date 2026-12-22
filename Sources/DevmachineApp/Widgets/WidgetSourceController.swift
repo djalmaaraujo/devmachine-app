@@ -518,7 +518,7 @@ final class WidgetSourceController: ObservableObject {
         guard WidgetHistoryRule.keeps(view) else { return }
         var history = histories[id] ?? SparklineHistory()
         let bucket = WidgetHistoryRule.bucket(view)
-        if view.kind == MetricViews.uptime, let bucket {
+        if view.family == MetricViews.uptime, let bucket {
             let level = output.map { UptimeModel.level(of: $0, view: view) } ?? .bad
             history.append(level: level, at: now(), every: bucket)
         } else {

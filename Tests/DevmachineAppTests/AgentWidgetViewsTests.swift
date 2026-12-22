@@ -1,5 +1,6 @@
 import XCTest
 import SwiftUI
+import PainelKit
 import DevmachineCore
 @testable import DevmachineApp
 
@@ -79,6 +80,7 @@ enum AgentWidgetSamples {
                 .background(Color.dmContentBg)
                 .environment(\.dmMetrics, DMMetrics(scale: 1))
                 .dmThemed()
+                .painelStill()
             let renderer = ImageRenderer(content: gallery)
             renderer.scale = 2
             let image = try XCTUnwrap(renderer.nsImage)

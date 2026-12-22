@@ -13,7 +13,7 @@ public enum MetricViews {
 
     public static let kinds: Set<String> = [stat, progress, uptime, grid, top, timeseries, heatmap]
 
-    public static func isMetric(_ kind: String) -> Bool { kinds.contains(kind) }
+    public static func isMetric(_ kind: String) -> Bool { kinds.contains(PainelViews.family(of: kind)) }
 }
 
 /// Which way of a number is the good one.
@@ -56,20 +56,19 @@ public enum WidgetHistoryRule {
     public static let pointsPerWindow: Double = 100
 
     public static func keeps(_ view: WidgetView) -> Bool {
-        view.kind == "sparkline" || view.kind == MetricViews.stat || view.kind == MetricViews.uptime
-            || view.kind == MetricViews.timeseries
+        ["sparkline", MetricViews.stat, MetricViews.uptime, MetricViews.timeseries].contains(view.family)
     }
 
     /// A time series keeps one layer of points per range instead of one
     /// list: each range has its own bucket.
     public static func keepsLayers(_ view: WidgetView) -> Bool {
-        view.kind == MetricViews.timeseries
+        view.family == MetricViews.timeseries
     }
 
     /// Nil keeps every value as its own point, as a sparkline does. An
     /// uptime bar keeps one point per slice it draws.
     public static func bucket(_ view: WidgetView) -> TimeInterval? {
-        switch view.kind {
+        switch view.family {
         case MetricViews.stat: return view.windowSeconds / pointsPerWindow
         case MetricViews.uptime: return view.windowSeconds / Double(view.sliceCount)
         default: return nil
@@ -244,7 +243,8 @@ public enum ProgressLayout: Equatable, Sendable {
 /// or a service manager prints.
 public enum StateWords {
     public static let ok: Set<String> = [
-        "ok", "up", "healthy", "running", "online", "active", "pass", "passing", "success", "ready", "true", "yes", "on",
+        "ok", "up", "healthy", "running", "online", "active", "pass", "passing", "passed", "success", "succeeded", "ready",
+        "true", "yes", "on",
     ]
     public static let warn: Set<String> = ["warn", "warning", "degraded", "slow", "pending", "starting", "unknown"]
 
@@ -443,7 +443,10 @@ public struct StatusGridModel: Equatable, Sendable {
     /// The view's `ok` and `warn` rules judge each state; with neither, the
     /// usual words do (`StateWords`). An item no rule passes is down.
     public static func make(output: SourceOutput, view: WidgetView) throws -> StatusGridModel {
-        let elements = try ItemList.elements(of: output, at: view.items)
+        make(elements: try ItemList.elements(of: output, at: view.items), view: view)
+    }
+
+    public static func make(elements: [WidgetValue], view: WidgetView) -> StatusGridModel {
         let ruled = view.okRule != nil || view.warnRule != nil
         let cells = elements.enumerated().map { index, element -> Cell in
             let state = ItemList.value(view.stateTemplate ?? defaultState, of: element)

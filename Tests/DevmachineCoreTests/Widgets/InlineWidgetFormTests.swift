@@ -46,7 +46,7 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(InlineWidgetTemplate.offered(on: "slot"), [.command, .urlStatus])
         XCTAssertEqual(InlineWidgetTemplate.offered(on: "canvas"), InlineWidgetTemplate.allCases)
         XCTAssertEqual(InlineWidgetForm.views(for: "number", layout: "slot"), ["number", "status"])
-        XCTAssertEqual(InlineWidgetForm.views(for: "number", layout: "canvas"), ["gauge", "number", "sparkline", "status"])
+        XCTAssertEqual(InlineWidgetForm.views(for: "number", layout: "canvas"), ["gauge", "number", "painel.arc-gauge", "sparkline", "status"])
         XCTAssertTrue(InlineWidgetForm.views(for: "text", layout: "canvas").contains("text"))
         XCTAssertFalse(InlineWidgetForm.views(for: "text", layout: "canvas").contains { $0.hasPrefix("app.") })
     }
@@ -275,7 +275,7 @@ final class InlineWidgetFormTests: XCTestCase {
         XCTAssertEqual(filled(.session).fields, ["title", "target", "session", "every"])
         XCTAssertEqual(filled(.prompt).fields, ["title", "harness", "permissionMode", "prompt", "target", "every"])
         XCTAssertEqual(filled(.command).fields, ["title", "run", "args", "target", "every", "parse", "view"])
-        XCTAssertEqual(filled(.button).fields, ["title", "run", "args", "target", "icon", "label", "hold"])
+        XCTAssertEqual(filled(.button).fields, ["title", "run", "args", "target", "icon", "label", "hold", "view"])
         var shell = filled(.command)
         shell.commandStyle = .shell
         XCTAssertEqual(shell.fields, ["title", "shellLine", "target", "every", "parse", "view"])
@@ -413,7 +413,7 @@ final class InlineWidgetFormTests: XCTestCase {
         var form = filled(.toggle)
         form.target = .workspace("acme")
         form.isOn = "== \"on\""
-        XCTAssertEqual(form.fields, ["title", "shellLine", "isOn", "turnOnLine", "turnOffLine", "target", "every", "icon", "label"])
+        XCTAssertEqual(form.fields, ["title", "shellLine", "isOn", "turnOnLine", "turnOffLine", "target", "every", "icon", "label", "view"])
         let inline = try form.read(surface: "home", id: "check").get()
         guard case let .command(state) = inline.source else { return XCTFail("expected a command") }
         XCTAssertEqual(state.run, "cat /tmp/lamp")
@@ -656,7 +656,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     func testAStatCardWritesOnlyTheFieldsThatWereFilled() throws {
         var form = filled(.stat)
-        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "unit", "format", "window", "good", "warn", "crit"])
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "unit", "format", "window", "good", "warn", "crit", "view"])
         var text = form.yaml(surface: "home", id: "check").text
         XCTAssertTrue(text.contains("kind: stat"))
         XCTAssertTrue(text.contains("parse: number"))
@@ -701,7 +701,7 @@ final class InlineWidgetFormTests: XCTestCase {
 
     func testAProgressRingWritesItsGoalAsANumberOrATemplate() throws {
         var form = filled(.progress)
-        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "goal", "unit", "format", "warn", "crit"])
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "goal", "unit", "format", "warn", "crit", "view"])
         XCTAssertFalse(form.yaml(surface: "home", id: "check").text.contains("goal:"))
         XCTAssertNil(try form.read(surface: "home", id: "check").get().view.goal)
 
@@ -735,7 +735,7 @@ final class InlineWidgetFormTests: XCTestCase {
     func testAnUptimeBarWritesItsRulesAsTextAndGrows() throws {
         var form = filled(.uptime)
         XCTAssertEqual(form.parse, "text")
-        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "okRule", "warnRule", "window", "slices"])
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "parse", "okRule", "warnRule", "window", "slices", "view"])
         XCTAssertTrue(form.yaml(surface: "home", id: "check").text.contains("size: auto"), "an uptime bar is as tall as its strip")
         form.okRule = "== \"up\""
         form.warnRule = "== \"degraded\""
@@ -768,7 +768,7 @@ final class InlineWidgetFormTests: XCTestCase {
     func testAGridReadsJSONAndWritesOnlyItsOwnFields() throws {
         var form = filled(.grid)
         XCTAssertEqual(form.parse, "json")
-        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "items", "itemName", "itemState", "okRule", "warnRule"])
+        XCTAssertEqual(form.fields, ["title", "run", "args", "target", "every", "items", "itemName", "itemState", "okRule", "warnRule", "view"])
         let bare = form.yaml(surface: "home", id: "check").text
         for key in ["items:", "name:", "state:", "ok:", "warn:", "value:"] { XCTAssertFalse(bare.contains(key), key) }
         XCTAssertNoThrow(try form.read(surface: "home", id: "check").get())
@@ -795,6 +795,7 @@ final class InlineWidgetFormTests: XCTestCase {
         var form = filled(.top)
         XCTAssertEqual(form.fields, [
             "title", "run", "args", "target", "every", "value", "items", "itemName", "limit", "sort", "unit", "format", "warn", "crit",
+            "view",
         ])
         let bare = form.yaml(surface: "home", id: "check").text
         XCTAssertTrue(bare.contains("value: '{{item.cpu}}'"), bare)
@@ -831,5 +832,81 @@ final class InlineWidgetFormTests: XCTestCase {
         form.value = ""
         guard case let .failure(missing) = form.read(surface: "home", id: "check") else { return XCTFail("expected a problem") }
         XCTAssertTrue(missing.message.contains("needs view.value"), missing.message)
+    }
+
+    func testEachTemplateOffersItsPainelKitDrawings() {
+        XCTAssertEqual(InlineWidgetTemplate.top.drawings.first, "top")
+        XCTAssertTrue(InlineWidgetTemplate.top.drawings.contains("painel.donut"))
+        XCTAssertEqual(InlineWidgetTemplate.button.drawings, ["button", PainelViews.actionTile])
+        XCTAssertEqual(InlineWidgetTemplate.command.drawings, ["text", PainelViews.arcGauge])
+        XCTAssertEqual(InlineWidgetTemplate.urlStatus.drawings, [])
+        let drawn = Set(InlineWidgetTemplate.allCases.flatMap(\.drawings).filter(PainelViews.isPainel))
+        XCTAssertEqual(drawn, Set(PainelViews.all.map(\.name)), "every PainelKit view can be made in the form")
+        XCTAssertEqual(InlineWidgetTemplate.metric(for: "painel.donut"), .top)
+    }
+
+    func testAPainelDrawingIsWrittenWithItsOwnFieldsAndFilledBack() throws {
+        var form = filled(.top)
+        form.view = "painel.lines"
+        form.items = "{{json.hosts}}"
+        form.value = "{{item.points}}"
+        form.labels = "{{json.hours}}"
+        XCTAssertTrue(form.fields.contains("labels"))
+        XCTAssertFalse(form.fields.contains("itemDetail"))
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.kind, "painel.lines")
+        XCTAssertEqual(inline.view.labels, "{{json.hours}}")
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .top)
+        XCTAssertEqual(again.view, "painel.lines")
+        XCTAssertEqual(again.labels, "{{json.hours}}")
+
+        var events = filled(.grid)
+        events.view = "painel.event-list"
+        events.itemDetail = "{{item.note}}"
+        events.itemTime = "{{item.at}}"
+        XCTAssertTrue(events.fields.isSuperset(of: ["itemDetail", "itemTime"]))
+        let read = try events.read(surface: "home", id: "check").get()
+        XCTAssertEqual(read.view.detailTemplate, "{{item.note}}")
+        XCTAssertEqual(InlineWidgetForm(inline: read, surface: "home")?.itemTime, "{{item.at}}")
+    }
+
+    func testSwitchingToAPainelDrawingWithoutAFieldDropsItsStaleValue() throws {
+        var form = filled(.stat)
+        form.view = PainelViews.deltaCard
+        form.icon = "cpu"
+        XCTAssertEqual(try form.read(surface: "home", id: "check").get().view.icon, "cpu")
+        form.view = PainelViews.statusSpark
+        let spark = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(spark.view.kind, PainelViews.statusSpark)
+        XCTAssertNil(spark.view.icon)
+
+        var lines = filled(.top)
+        lines.view = PainelViews.lines
+        lines.items = "{{json.hosts}}"
+        lines.value = "{{item.points}}"
+        lines.labels = "{{json.hours}}"
+        lines.view = PainelViews.donut
+        XCTAssertNil(try lines.read(surface: "home", id: "check").get().view.labels)
+
+        var events = filled(.grid)
+        events.view = PainelViews.eventList
+        events.itemDetail = "{{item.note}}"
+        events.itemTime = "{{item.at}}"
+        events.view = PainelViews.statusHeader
+        let header = try events.read(surface: "home", id: "check").get()
+        XCTAssertNil(header.view.detailTemplate)
+        XCTAssertNil(header.view.timeTemplate)
+    }
+
+    func testAPainelControlTileIsStillAControl() throws {
+        var form = filled(.toggle)
+        form.view = PainelViews.toggleTile
+        let inline = try form.read(surface: "home", id: "check").get()
+        XCTAssertEqual(inline.view.kind, PainelViews.toggleTile)
+        XCTAssertEqual(inline.view.turnOn?.run, "echo on > /tmp/lamp")
+        let again = try XCTUnwrap(InlineWidgetForm(inline: inline, surface: "home"))
+        XCTAssertEqual(again.template, .toggle)
+        XCTAssertEqual(again.view, PainelViews.toggleTile)
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import DevmachineCore
+import PainelKit
 
 enum WidgetLevelColor {
     static func color(_ level: WidgetLevel) -> Color {
@@ -26,19 +27,18 @@ struct NumberWidgetView: View {
     let output: SourceOutput
     let density: WidgetDensity
     var hugs = false
+    @Environment(\.dmMetrics) private var m
 
     var body: some View {
         switch Result(catching: { try ValueExtraction.number(from: output, view: view) }) {
         case let .success(number) where view.hideZero && number == 0:
             Color.clear.frame(maxWidth: .infinity, maxHeight: hugs ? 0 : .infinity)
         case let .success(number):
-            Text(verbatim: NumberText.format(number, format: view.format, unit: view.unit))
-                .font(.dm(density == .full ? 44 : 26, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(Color.dmInk)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
+            PainelBigValue(
+                NumberText.format(number, format: view.format, unit: view.unit),
+                size: PainelBridge.size(density == .full ? 44 : 26), minimumScale: 0.4)
                 .frame(maxWidth: .infinity, maxHeight: hugs ? nil : .infinity)
+                .painelHosted(m)
         case let .failure(error):
             ValueErrorText(error: error, density: density)
         }
@@ -57,8 +57,9 @@ struct GaugeWidgetView: View {
             let model = GaugeModel(value: number, view: view)
             let color = WidgetLevelColor.color(model.level)
             if density == .full {
-                GaugeRing(model: model, color: color)
+                arc(model, color: color)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .painelHosted(m)
             } else {
                 VStack(alignment: .leading, spacing: m.space.sm) {
                     Text(verbatim: model.label)
@@ -67,46 +68,31 @@ struct GaugeWidgetView: View {
                         .foregroundStyle(Color.dmInk)
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    DMProgressBar(done: Int((model.fraction * 100).rounded()), total: 100, fillColor: color, barHeight: 6, cornerRadius: 3)
+                    PainelMeter(value: model.fraction * 100, height: m.pt(6), color: color)
+                        .accessibilityHidden(true)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .painelHosted(m)
             }
         case let .failure(error):
             ValueErrorText(error: error, density: density)
         }
     }
-}
 
-/// Sized from the space it gets, so the ring never draws past a large card.
-private struct GaugeRing: View {
-    let model: GaugeModel
-    let color: Color
-    @Environment(\.dmMetrics) private var m
+    private func arc(_ model: GaugeModel, color: Color) -> some View { Self.arc(view, model, color: color) }
 
-    var body: some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            let line = max(m.pt(6), side * 0.08)
-            ZStack {
-                Circle()
-                    .stroke(Color.dmDivider, lineWidth: line)
-                Circle()
-                    .trim(from: 0, to: model.fraction)
-                    .stroke(color, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(verbatim: model.label)
-                    .font(.dm(28, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.dmInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.3)
-                    .padding(.horizontal, line * 1.5)
-            }
-            .padding(line / 2)
-            .frame(width: side, height: side)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    /// The scale's ends in the view's own format, the value under the needle.
+    static func arc(_ view: WidgetView, _ model: GaugeModel, color: Color) -> some View {
+        let low = view.min
+        let scale = low...Swift.max(view.max ?? 100, low + 1e-9)
+        let zones = PainelBridge.zones(view, scale: scale).map {
+            PainelGaugeZone($0.range, color: WidgetLevelColor.color($0.level))
         }
-        .accessibilityElement(children: .combine)
+        return PainelArcGauge(
+            value: low + model.fraction * (scale.upperBound - low), scale: scale, zones: zones, color: color,
+            status: model.label, statusColor: zones.isEmpty ? Color.dmInk : color,
+            format: { NumberText.format($0, format: view.format, unit: nil) })
+            .accessibilityLabel(Text(verbatim: model.label))
     }
 }
 
@@ -121,9 +107,10 @@ struct StatusWidgetView: View {
         switch Result(catching: { try StatusModel.make(output: output, view: view) }) {
         case let .success(model):
             HStack(spacing: m.space.sm) {
-                Circle()
-                    .fill(WidgetLevelColor.color(model.level))
-                    .frame(width: m.pt(density == .full ? 14 : 10), height: m.pt(density == .full ? 14 : 10))
+                PainelIcon(
+                    PainelBridge.status(model.level).icon, size: PainelBridge.size(density == .full ? 18 : 13),
+                    color: WidgetLevelColor.color(model.level))
+                    .accessibilityHidden(true)
                 Text(verbatim: model.label)
                     .font(.dm(density == .full ? 22 : 15, weight: .semibold))
                     .monospacedDigit()
@@ -133,6 +120,7 @@ struct StatusWidgetView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: hugs ? nil : .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
+            .painelHosted(m)
         case let .failure(error):
             ValueErrorText(error: error, density: density)
         }
@@ -156,47 +144,16 @@ struct SparklineWidgetView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
             }
-            SparklineShape(values: history.map(\.value), top: view.max)
-                .stroke(Color.dmAccent, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+            PainelSparkline(history.map(\.value), max: view.max)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityHidden(true)
         }
+        .painelHosted(m)
     }
 }
 
 extension SparklineWidgetView {
     static func latest(history: [SparklinePoint], output: SourceOutput, view: WidgetView) -> Double? {
         history.last?.value ?? (try? ValueExtraction.number(from: output, view: view))
-    }
-}
-
-/// `fromZero` keeps 0 on the chart, as a sparkline of a load does; without
-/// it the line uses the whole height for the values it has, and a flat one
-/// runs through the middle. `closes` adds the area under the line.
-struct SparklineShape: Shape {
-    let values: [Double]
-    let top: Double?
-    var fromZero = true
-    var closes = false
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        guard values.count > 1 else { return path }
-        let least = values.min() ?? 0
-        let low = fromZero ? min(0, least) : least
-        let high = max(top ?? values.max() ?? 1, low + 1e-9)
-        let flat = !fromZero && high - low <= 1e-9
-        for (index, value) in values.enumerated() {
-            let x = rect.minX + rect.width * CGFloat(index) / CGFloat(values.count - 1)
-            let share = flat ? 0.5 : CGFloat((min(value, high) - low) / (high - low))
-            let y = rect.maxY - rect.height * share
-            if index == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
-        }
-        if closes {
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-            path.closeSubpath()
-        }
-        return path
     }
 }

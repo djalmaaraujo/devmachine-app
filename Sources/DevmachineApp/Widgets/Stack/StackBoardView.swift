@@ -338,7 +338,8 @@ struct StackBoardView: View {
                     onRetry: { controller.catalog.reloadSoon() },
                     templates: InlineWidgetTemplate.offered(on: WidgetContract.current.layout(of: controller.surface)),
                     canMakeWidgets: controller.canEdit,
-                    onNewWidget: NewWidgetHandoff.chooser($newWidget, closing: $showsGallery))
+                    onNewWidget: NewWidgetHandoff.chooser($newWidget, closing: $showsGallery),
+                    onNewDrawing: NewWidgetHandoff.drawnChooser($newWidget, closing: $showsGallery))
                 .opensNewWidget($newWidget, into: $editing)
             }
             .onChange(of: showsGallery) { _, open in if open { controller.catalog.reloadSoon() } }

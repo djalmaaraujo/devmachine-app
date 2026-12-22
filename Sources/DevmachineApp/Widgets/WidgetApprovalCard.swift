@@ -75,7 +75,9 @@ enum WidgetApprovalText {
 
     /// A control is named by what it is, not by the source under it.
     static func kind(_ source: ResolvedSource) -> String {
-        ControlViews.isControl(source.view.kind) ? source.view.kind : kind(source.source)
+        let view = source.view.kind
+        guard ControlViews.isControl(view) else { return kind(source.source) }
+        return PainelViews.kind(view)?.title.lowercased() ?? view
     }
 
     static func thirdParty(url: String) -> String {

@@ -355,7 +355,7 @@ extension WidgetContract {
     ]) { _, added in added }
 
     public static let engine17 = WidgetContract(
-        engine: "1.9",
+        engine: "1.10",
         layouts: ["canvas", "stack", "slot", "tabs"],
         unit: 80,
         snap: 8,
@@ -440,7 +440,7 @@ extension WidgetContract {
             returns: ["string", "number", "bool", "list", "object"], optional: "?", targets: ["machine", "workspace"],
             output: "json", with: "--<key> <value> after the command, keys sorted", approval: "third-party",
             trust: ["official", "local", "third-party"]),
-        views: [
+        views: PainelViews.adding(to: [
             "app.clock": ViewSpec(accepts: ["app/clock"]),
             "app.summary": ViewSpec(accepts: ["app/summary"], grows: true),
             "app.machines": ViewSpec(accepts: ["app/machines"], grows: true),
@@ -609,7 +609,7 @@ extension WidgetContract {
                 "label": FieldSpec(type: "string"),
                 "options": FieldSpec(type: "list", required: true, min: .int(2), max: .int(12), fields: selectOption),
             ]),
-        ],
+        ]),
         sourceKinds: ["provider", "command", "url", "prompt", "session", "none"],
         sources: [
             "provider": SourceSpec(minEvery: nil, approval: false, fields: [

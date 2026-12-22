@@ -157,6 +157,11 @@ public struct WidgetView: Hashable, Sendable {
     public var stateTemplate: String?
     /// Where a heatmap reads each item's day or moment; nil is `{{item.date}}`.
     public var dateTemplate: String?
+    /// A series view's x labels: one list in the JSON, like `{{json.hours}}`.
+    public var labels: String?
+    /// What an event or pipeline line writes after its name, and at its end.
+    public var detailTemplate: String?
+    public var timeTemplate: String?
     /// How many rows a top list keeps (nil is 5), and in which order.
     public var limit: Int?
     public var sort = TopSort.desc
@@ -168,8 +173,13 @@ public struct WidgetView: Hashable, Sendable {
 
     public init(kind: String) {
         self.kind = kind
-        if kind == "gauge" || kind == ControlViews.slider { max = 100 }
+        let family = PainelViews.family(of: kind)
+        if family == "gauge" || family == ControlViews.slider { max = 100 }
     }
+
+    /// The older view this one reads its data like (`PainelViews`); itself
+    /// for every other view.
+    public var family: String { PainelViews.family(of: kind) }
 
     /// Every command a press on this view can run, beside its source. The
     /// approval covers all of them.
@@ -179,7 +189,7 @@ public struct WidgetView: Hashable, Sendable {
         if kind == ControlViews.slider {
             return setValue.map { [ViewAction(key: SliderModel.set, command: $0)] } ?? []
         }
-        guard kind == ControlViews.toggle else { return [] }
+        guard family == ControlViews.toggle else { return [] }
         return [
             turnOn.map { ViewAction(key: ToggleModel.turnOn, command: $0) },
             turnOff.map { ViewAction(key: ToggleModel.turnOff, command: $0) },
@@ -191,7 +201,7 @@ public struct WidgetView: Hashable, Sendable {
     }
 
     public var windowSeconds: TimeInterval {
-        window ?? (kind == MetricViews.uptime ? UptimeModel.defaultWindow : StatModel.defaultWindow)
+        window ?? (family == MetricViews.uptime ? UptimeModel.defaultWindow : StatModel.defaultWindow)
     }
 
     public var sliceCount: Int {
@@ -239,12 +249,13 @@ public enum WidgetViewReader {
             }
             view.tail = Int(lines)
         }
-        if kind == MetricViews.top {
+        let family = PainelViews.family(of: kind)
+        if family == MetricViews.top {
             guard let written = try itemTemplate(fields, "value", known: known, parsesJSON: parsesJSON, scope: scope) else {
                 throw WidgetSpecProblem([], "a top view needs view.value: the number of each item, such as \"{{item.cpu}}\"")
             }
             view.value = written
-        } else if kind == MetricViews.heatmap {
+        } else if family == MetricViews.heatmap {
             view.value = try itemTemplate(fields, "value", known: known, parsesJSON: parsesJSON, scope: scope)
         } else if known["value"] != nil {
             view.value = try valueTemplate(fields["value"], parsesJSON: parsesJSON)
@@ -269,7 +280,7 @@ public enum WidgetViewReader {
         }
         view.min = try number(fields, "min") ?? view.min
         view.max = try number(fields, "max") ?? view.max
-        if kind == "gauge", let max = view.max, view.min >= max {
+        if family == "gauge", let max = view.max, view.min >= max {
             throw WidgetSpecProblem(["min"], "view.min must be below view.max")
         }
         if let border = fields["border"] {
@@ -305,6 +316,15 @@ public enum WidgetViewReader {
         view.nameTemplate = try itemTemplate(fields, "name", known: known, parsesJSON: parsesJSON, scope: scope)
         view.stateTemplate = try itemTemplate(fields, "state", known: known, parsesJSON: parsesJSON, scope: scope)
         view.dateTemplate = try itemTemplate(fields, "date", known: known, parsesJSON: parsesJSON, scope: scope)
+        view.detailTemplate = try itemTemplate(fields, "detail", known: known, parsesJSON: parsesJSON, scope: scope)
+        view.timeTemplate = try itemTemplate(fields, "time", known: known, parsesJSON: parsesJSON, scope: scope)
+        if known["labels"] != nil, let written = try words(fields, "labels") {
+            guard parsesJSON else { throw WidgetSpecProblem(["labels"], "view.labels only applies when source.parse is json") }
+            guard JSONPath.path(of: written) != nil else {
+                throw WidgetSpecProblem(["labels"], "view.labels \"\(written)\" names a list as one template, like \"{{json.hours}}\"")
+            }
+            view.labels = written
+        }
         if let spec = known["limit"], let written = fields["limit"], written != .null {
             let low = spec.min?.number.map(Int.init) ?? 1
             let high = spec.max?.number.map(Int.init) ?? 50
@@ -350,8 +370,8 @@ public enum WidgetViewReader {
                 throw WidgetSpecProblem(["goal"], "view.goal \(written.text) is a number, or a template such as \"{{json.total}}\"")
             }
         }
-        if kind == "button" { try checkButton(source) }
-        if kind == ControlViews.toggle {
+        if family == "button" { try checkButton(source) }
+        if family == ControlViews.toggle {
             view.isOnRule = try rule(fields, "is_on", source: source)
             view.turnOn = try action(fields, ToggleModel.turnOn, spec: known, kind: kind, scope: scope, contract: contract)
             view.turnOff = try action(fields, ToggleModel.turnOff, spec: known, kind: kind, scope: scope, contract: contract)

@@ -42,6 +42,13 @@ struct WidgetGalleryNewWidgets: Equatable {
         InlineWidgetTemplate.offered(on: WidgetContract.current.layout(of: DefaultBoard.surface))
     }
 
+    /// The PainelKit views the templates can be drawn with, in catalog order.
+    static func drawings(of templates: [InlineWidgetTemplate]) -> [(template: InlineWidgetTemplate, view: PainelViews.Kind)] {
+        templates.flatMap { template in
+            template.drawings.dropFirst().compactMap { name in PainelViews.kind(name).map { (template, $0) } }
+        }
+    }
+
     static func home(canEdit: Bool, sharedReason: String?) -> WidgetGalleryNewWidgets? {
         of(templates: homeTemplates, canMake: canEdit, sharedReason: sharedReason)
     }
@@ -58,6 +65,8 @@ struct WidgetGalleryView: View {
     var templates: [InlineWidgetTemplate] = []
     var canMakeWidgets = true
     var onNewWidget: (InlineWidgetTemplate) -> Void = { _ in }
+    /// Set where the PainelKit views are offered: a template and the view to draw it with.
+    var onNewDrawing: ((InlineWidgetTemplate, String) -> Void)?
     @Environment(\.dmMetrics) private var m
 
     var body: some View {
@@ -73,6 +82,7 @@ struct WidgetGalleryView: View {
             if let newWidgets = WidgetGalleryNewWidgets.of(
                 templates: templates, canMake: canMakeWidgets, sharedReason: sharedReason) {
                 newWidgetSection(newWidgets)
+                if let onNewDrawing { painelSection(newWidgets, onNewDrawing) }
             }
             switch WidgetGalleryContent.of(hasCatalog: catalog != nil, entries: entries.count, failure: failure) {
             case let .list(failure, loading):
@@ -108,6 +118,24 @@ struct WidgetGalleryView: View {
                         onNewWidget(template)
                     }
                     .help(Text(verbatim: template.summary))
+                }
+            }
+            .disabled(!offer.enabled)
+        }
+    }
+
+    /// Every PainelKit view of a template on offer, each opening that
+    /// template's form drawn with it.
+    private func painelSection(_ offer: WidgetGalleryNewWidgets, _ choose: @escaping (InlineWidgetTemplate, String) -> Void) -> some View {
+        let drawings = WidgetGalleryNewWidgets.drawings(of: offer.templates)
+        return VStack(alignment: .leading, spacing: m.space.xs) {
+            DMSectionLabel(text: "PAINELKIT")
+            FlowLayout(spacing: DMSpace.xs, rowSpacing: DMSpace.xs) {
+                ForEach(drawings, id: \.view.name) { drawing in
+                    DMButton(drawing.view.title, systemImage: "plus", variant: .outline, size: .small) {
+                        choose(drawing.template, drawing.view.name)
+                    }
+                    .help(Text(verbatim: drawing.view.summary))
                 }
             }
             .disabled(!offer.enabled)

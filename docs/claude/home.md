@@ -107,7 +107,7 @@ holds the rules that apply everywhere; this file is binding for its area.
   `YAMLScalarStyle.swift`, kept compatible with the CLI's `yaml.v3`. Cross-writer
   tests guard that: change the quoting and they fail.
 - **The golden fixture is the CLI's file.**
-  `Tests/DevmachineCoreTests/Fixtures/widget-contract-1.9.json` must stay
+  `Tests/DevmachineCoreTests/Fixtures/widget-contract-1.10.json` must stay
   byte-identical to `internal/widgets/testdata/contract.json` in the CLI repo.
   Change one, copy it to the other. `widgets schema --json` prints the same
   document re-indented, so the live test compares it as sorted-key JSON.
@@ -408,6 +408,15 @@ holds the rules that apply everywhere; this file is binding for its area.
   through `MetricColor`, and a colour is never the only cue: an arrow says
   which way a number moved. They came with engine 1.9, as the control
   views did.
+- **`painel.*` views draw a family's data another way** (`PainelViews`,
+  `PainelData`, Core; `PainelWidgetViews.swift`). Engine 1.10 added one
+  kind for each PainelKit component no older view uses. Each clones its
+  family's `ViewSpec` (`PainelViews.adding`) and may add a field: `labels`
+  for the series views (each item's value a list), `detail` and `time` for
+  the event and pipeline lists, `icon` for the cards. Parsing, history,
+  approvals, the control rules and the editor ask for `view.family`, never
+  the kind, so a new painel kind needs no change there. The golden contract
+  is `widget-contract-1.10.json`; the CLI clones the same specs.
   - **`warn` and `crit` read in the order written** (`ThresholdLevel`):
     `warn` below `crit` means a high value is the bad one, `crit` below
     `warn` means a low one is. With neither, nothing is coloured. `gauge`

@@ -1,44 +1,6 @@
 import DevmachineCore
+import PainelKit
 import SwiftUI
-
-/// Every cell of one level as one path, so a year of days is five shapes
-/// to fill, not 371 views.
-struct HeatmapCellsShape: Shape {
-    let cells: [HeatmapModel.Cell]
-    let layout: HeatmapLayout
-    /// Points per board point: the text size.
-    let scale: CGFloat
-    let radius: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        for cell in cells {
-            path.addRoundedRect(in: Self.frame(of: cell, layout: layout, scale: scale).offsetBy(dx: rect.minX, dy: rect.minY),
-                                cornerSize: CGSize(width: radius, height: radius))
-        }
-        return path
-    }
-
-    static func frame(of cell: HeatmapModel.Cell, layout: HeatmapLayout, scale: CGFloat) -> CGRect {
-        CGRect(
-            x: (layout.labelWidth + Double(cell.column) * (layout.cellWidth + HeatmapLayout.gap)) * scale,
-            y: Double(cell.row) * (layout.cellHeight + HeatmapLayout.gap) * scale,
-            width: layout.cellWidth * scale, height: layout.cellHeight * scale)
-    }
-}
-
-enum HeatmapColor {
-    /// Nothing is a faint cell; the rest is the accent, stronger by level.
-    static func level(_ level: Int) -> Color {
-        switch level {
-        case ...0: return Color.dmInk.opacity(0.08)
-        case 1: return Color.dmAccent.opacity(0.3)
-        case 2: return Color.dmAccent.opacity(0.52)
-        case 3: return Color.dmAccent.opacity(0.76)
-        default: return Color.dmAccent
-        }
-    }
-}
 
 /// Activity by day, or by hour in a wide frame. The legend gives the
 /// scale, and a press on a cell, or a finger slid across the cells, puts
@@ -49,7 +11,6 @@ struct HeatmapWidgetView: View {
     let density: WidgetDensity
     var calendar = Calendar.current
     var now = Date()
-    @State private var selected: Date?
     @Environment(\.dmMetrics) private var m
 
     var body: some View {
@@ -75,97 +36,36 @@ struct HeatmapWidgetView: View {
         }
     }
 
+    /// PainelKit's heatmap, its cells stretched to the frame: a row per
+    /// weekday, a column per week (or per hour in a wide frame). A press on
+    /// a cell outlines it; hovering names its day and value.
     private func content(_ model: HeatmapModel, _ layout: HeatmapLayout) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            grid(model, layout)
-            if layout.showsLegend {
-                Spacer(minLength: 0)
-                legend(model)
-                    .frame(height: m.pt(HeatmapLayout.legendHeight - 4))
-            }
+        let rows = (0..<model.rows).map { row in
+            PainelHeatmap.Row(
+                layout.labelWidth > 0 && layout.cellHeight >= 12 ? model.rowLabel(row, calendar: calendar) : "",
+                (0..<model.columns).map { column in
+                    guard let cell = model.cell(column: column, row: row), !cell.isFuture else { return 0 }
+                    return cell.value
+                })
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: Self.spoken(model, view: view)))
+        return PainelHeatmap(
+            columns: Self.columnLabels(model), rows: rows, gap: m.pt(HeatmapLayout.gap) * 2, less: "0",
+            more: NumberText.format(model.peak, format: view.format, unit: view.unit), square: false,
+            legend: layout.showsLegend)
+            .painelHosted(m)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: Self.spoken(model, view: view)))
+    }
+
+    /// Every sixth hour in a wide frame; the days need no column names.
+    static func columnLabels(_ model: HeatmapModel) -> [String] {
+        guard model.mode == .hours else { return Array(repeating: "", count: model.columns) }
+        return (0..<model.columns).map { $0 % 6 == 0 ? String($0) : "" }
     }
 
     static func spoken(_ model: HeatmapModel, view: WidgetView) -> String {
         let what = model.mode == .hours ? "the last 7 days by hour" : "\(model.cells.filter { !$0.isFuture }.count) days"
         let active = model.cells.filter { $0.level > 0 }.count
         return "\(what), \(active) with activity, the highest \(NumberText.format(model.peak, format: view.format, unit: view.unit))"
-    }
-
-    private func grid(_ model: HeatmapModel, _ layout: HeatmapLayout) -> some View {
-        let scale = m.scale
-        let radius = m.pt(2)
-        let picked = selected.flatMap { date in model.cells.first { $0.start == date } }
-        return ZStack(alignment: .topLeading) {
-            ForEach(0...HeatmapModel.levels, id: \.self) { level in
-                HeatmapCellsShape(
-                    cells: model.cells.filter { $0.level == level && !$0.isFuture }, layout: layout, scale: scale, radius: radius)
-                    .fill(HeatmapColor.level(level))
-            }
-            if let picked {
-                // The cell being read is outlined: a mark that is not its colour.
-                HeatmapCellsShape(cells: [picked], layout: layout, scale: scale, radius: radius)
-                    .stroke(Color.dmInk, lineWidth: m.pt(1.5))
-            }
-            if layout.labelWidth > 0 {
-                VStack(alignment: .leading, spacing: m.pt(HeatmapLayout.gap)) {
-                    ForEach(0..<model.rows, id: \.self) { row in
-                        Text(verbatim: model.rowLabel(row, calendar: calendar))
-                            .font(.dm(min(10, layout.cellHeight)))
-                            .foregroundStyle(Color.dmMuted)
-                            .lineLimit(1)
-                            .frame(width: m.pt(layout.labelWidth - 4), height: m.pt(layout.cellHeight), alignment: .leading)
-                    }
-                }
-            }
-        }
-        .frame(width: m.fit(layout.gridWidth), height: m.fit(layout.gridHeight), alignment: .topLeading)
-        .contentShape(Rectangle())
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { drag in
-                    guard let place = layout.cell(atX: Double(drag.location.x / scale), y: Double(drag.location.y / scale)),
-                          let cell = model.cell(column: place.column, row: place.row)
-                    else { return }
-                    if selected != cell.start { selected = cell.start }
-                })
-    }
-
-    private func legend(_ model: HeatmapModel) -> some View {
-        let picked = selected.flatMap { date in model.cells.first { $0.start == date } }
-        return HStack(spacing: m.space.sm) {
-            if let picked {
-                Text(verbatim: model.caption(picked, view: view, calendar: calendar))
-                    .font(.dm(10, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(Color.dmInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-            } else {
-                Text(verbatim: "0")
-                HStack(spacing: m.pt(HeatmapLayout.gap)) {
-                    ForEach(0...HeatmapModel.levels, id: \.self) { level in
-                        RoundedRectangle(cornerRadius: m.pt(2))
-                            .fill(HeatmapColor.level(level))
-                            .frame(width: m.pt(HeatmapLayout.smallest), height: m.pt(HeatmapLayout.smallest))
-                    }
-                }
-                Text(verbatim: NumberText.format(model.peak, format: view.format, unit: view.unit))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                if model.skipped > 0 {
-                    Text(verbatim: "\(model.skipped) not read")
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-            }
-        }
-        .font(.dm(10))
-        .monospacedDigit()
-        .foregroundStyle(Color.dmMuted)
     }
 }

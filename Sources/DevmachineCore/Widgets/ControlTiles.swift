@@ -11,7 +11,7 @@ public enum ControlViews {
 
     public static let kinds: Set<String> = [button, toggle, buttons, launcher, slider, select]
 
-    public static func isControl(_ kind: String) -> Bool { kinds.contains(kind) }
+    public static func isControl(_ kind: String) -> Bool { kinds.contains(PainelViews.family(of: kind)) }
 
     /// The SF Symbol a tile draws when its view names none.
     public static func defaultIcon(_ kind: String) -> String {

@@ -288,6 +288,10 @@ final class SourceWidgetLayoutTests: XCTestCase {
             run: "df", script: nil, args: [], shell: false, target: .local, every: .interval(60), timeout: 30,
             mode: .poll, keep: 200, parse: .text))
         XCTAssertEqual(WidgetApprovalText.kind(command), "command")
+        let tile = ResolvedSource(
+            source: command, view: WidgetView(kind: PainelViews.actionTile), every: .manual, needsApproval: true,
+            package: nil, packagePath: nil)
+        XCTAssertEqual(WidgetApprovalText.kind(tile), "action tile")
         XCTAssertEqual(WidgetApprovalText.thirdParty(url: "https://example.com/acme/acme-tools.git"),
                        "From a third-party package: https://example.com/acme/acme-tools.git")
         XCTAssertEqual(WidgetApprovalText.thirdParty(url: ""), "From a third-party package.")

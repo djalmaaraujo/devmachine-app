@@ -5,7 +5,7 @@ final class WidgetContractTests: XCTestCase {
     private func fixture() throws -> Data {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/widget-contract-1.9.json")
+            .appendingPathComponent("Fixtures/widget-contract-1.10.json")
         return try Data(contentsOf: url)
     }
 
@@ -13,7 +13,7 @@ final class WidgetContractTests: XCTestCase {
         let decoded = try JSONDecoder().decode(WidgetContract.self, from: fixture())
         XCTAssertEqual(decoded, WidgetContract.engine17)
         XCTAssertEqual(WidgetContract.current, WidgetContract.engine17)
-        XCTAssertEqual(WidgetContract.current.engine, "1.9")
+        XCTAssertEqual(WidgetContract.current.engine, "1.10")
     }
 
     func testHomeGrowsForTheViewsWithANaturalHeight() {
