@@ -37,4 +37,13 @@ final class PainelBridgeTests: XCTestCase {
         XCTAssertEqual(PainelBridge.size(Double(PainelBridge.unit)), 1)
         XCTAssertEqual(PainelBridge.size(Double(PainelBridge.unit) * 2.5), 2.5)
     }
+
+    func testEachRangeLabelsItsTimeAxisAtItsOwnStep() {
+        XCTAssertEqual(TimeSeriesWidgetView.axis(.hour).unit, .minute)
+        XCTAssertEqual(TimeSeriesWidgetView.axis(.hour).every, 15)
+        XCTAssertEqual(TimeSeriesWidgetView.axis(.day).unit, .hour)
+        XCTAssertEqual(TimeSeriesWidgetView.axis(.day).every, 6)
+        XCTAssertEqual(TimeSeriesWidgetView.axis(.week).unit, .day)
+        XCTAssertEqual(TimeSeriesWidgetView.axis(.week).every, 1)
+    }
 }

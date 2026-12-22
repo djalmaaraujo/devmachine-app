@@ -1,4 +1,5 @@
 import DevmachineCore
+import PainelKit
 import SwiftUI
 
 /// A line through points placed by time, so a gap in the history is a
@@ -89,18 +90,13 @@ struct TimeSeriesWidgetView: View {
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(Text(verbatim: Self.spoken(model)))
                 }
-                HStack(alignment: .top, spacing: m.space.sm) {
+                if model.isCollecting {
                     chart(model)
-                    if !model.isCollecting {
-                        VStack(alignment: .trailing, spacing: 0) {
-                            note(model.maxText)
-                            Spacer(minLength: 0)
-                            note(model.minText)
-                        }
-                        .accessibilityHidden(true)
-                    }
+                } else {
+                    trend(series[range.rawValue] ?? [])
                 }
             }
+            .painelHosted(m)
         }
     }
 
@@ -144,6 +140,29 @@ struct TimeSeriesWidgetView: View {
             .padding(.vertical, m.pt(2))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityHidden(true)
+        }
+    }
+
+    /// The whole range with its axes: a hover reads a point, a click pins it.
+    /// The value axis spans what was drawn, as the small chart does.
+    private func trend(_ history: [SparklinePoint]) -> some View {
+        let points = history.map { PainelPoint($0.at, $0.value) }
+        let values = points.map(\.v)
+        let low = values.min() ?? 0, high = values.max() ?? 1
+        let pad = Swift.max((high - low) * 0.1, Swift.abs(high) * 0.01, 1e-9)
+        let axis = Self.axis(range)
+        return PainelAreaTrend(
+            points, domain: (low - pad)...(high + pad), axisUnit: axis.unit, axisEvery: axis.every,
+            format: { NumberText.format($0, format: view.format, unit: nil) })
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityHidden(true)
+    }
+
+    static func axis(_ range: TimeSeriesRange) -> (unit: Calendar.Component, every: Int) {
+        switch range {
+        case .hour: return (.minute, 15)
+        case .day: return (.hour, 6)
+        case .week: return (.day, 1)
         }
     }
 
