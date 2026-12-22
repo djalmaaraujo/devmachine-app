@@ -100,6 +100,7 @@ fi
 # Every nested executable/dylib/framework first, then the app that seals them.
 # A future embedded binary joins this list before the final "${SIGN[@]}" "$APP" line.
 "${SIGN[@]}" "$APP/Contents/Resources/zmx/zmx"
+"${SIGN[@]}" "$APP/Contents/Resources/zmx/zmx-legacy"
 "${SIGN[@]}" "$APP/Contents/Helpers/mosh-client"
 "${SIGN[@]}" "$APP"
 
