@@ -1,0 +1,21 @@
+docs/RELEASING.md
+  s_a03a01f733f843::t_956554e45e8682 158
+scripts/package_app.sh
+  s_a03a01f733f843::t_c788676b74f389 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9251892d81eab9995460ade87a3c65f7def01b7d",
+  "prompts": {},
+  "sessions": {
+    "s_a03a01f733f843": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "21f065e4-fac2-461b-b284-ee518236ec8d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Djalma Araújo <3402+djalmaaraujo@users.noreply.github.com>"
+    }
+  }
+}
