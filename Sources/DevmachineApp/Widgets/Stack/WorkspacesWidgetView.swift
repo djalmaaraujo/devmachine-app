@@ -983,13 +983,17 @@ enum WorkspaceGroupActions {
     }
 }
 
-/// Tells its content whether the pointer is over it.
-private struct GroupHover<Content: View>: View {
+/// Tells its content whether the pointer is over it. Inside a scroll view
+/// the gap between a header's name and its buttons is not hit without a
+/// content shape, so the buttons would hide on the way to them.
+struct GroupHover<Content: View>: View {
     @ViewBuilder let content: (Bool) -> Content
     @State private var hovering = false
 
     var body: some View {
-        content(hovering).onHover { hovering = $0 }
+        content(hovering)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
     }
 }
 
